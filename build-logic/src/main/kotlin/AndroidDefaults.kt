@@ -18,5 +18,6 @@ internal fun Project.androidDefaults(android: CommonExtension) {
         }
         // Robolectric and screenshot tests need the real resources.
         testOptions.unitTests.isIncludeAndroidResources = true
+        sourceSets.getByName("test").resources.directories.add("${rootDir}/gradle/test-resources")
     }
 }
