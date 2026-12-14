@@ -1,0 +1,288 @@
+# Parity with Link Vault 1.2
+
+One row per feature in section 4 of the [master prompt](MASTER_PROMPT.md) and per behaviour found in the old code.
+A release is blocked until every row is `done`, or the user has agreed to drop it. New features (sections 5 to 10)
+are tracked as tasks in [PLAN.md](PLAN.md).
+
+**How to read it**
+
+- *Source* is relative to `reference/LinkVault/app/src/main/java/com/linkvault/app/`. Folder names are left out because
+  file names are unique. `:120-140` are line numbers. Never open `reference/LinkVault/signing/`.
+- *Module*: `model`, `data`, `domain`, `ai`, `share`, `security`, `design`, `ui` are `:core:*`. `f:home` is `:feature:home`.
+- *Test*: a class name is an automated test to write. `Manual:` is a check on a phone. Pin the old behaviour with the
+  test **before** changing ported code.
+- **[change]** = behaviour differs from v1.2 because the master prompt asks for it, or because of a fix in
+  [PLAN.md section 8](PLAN.md#8-problems-found-in-v12-fix-while-porting) (`FIX-01` and so on).
+- **[ask]** = the change drops something from v1.2 that the prompt does not mention. The user must agree first.
+- *Status*: `todo`, `doing`, `done`, `dropped (user agreed)`.
+- Old text says "vault", new text says "stash". Regular has no decorative emoji; Girly may keep the old playful text.
+
+## A. Entry points and saving
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| A01 | Android Share (`SEND`, `text/plain`) saves the link. Label becomes "Save to Stashista" | AndroidManifest.xml:39-43, MainActivity.kt:46-78 | app | IncomingIntentParserTest | todo |
+| A02 | "Open with" (`VIEW`, http and https, any host) saves the link | AndroidManifest.xml:46-52 | app | IncomingIntentParserTest | todo |
+| A03 | A launch intent is used once: not again after rotation, process restart or opening from recents | MainActivity.kt:46-78 | app | IncomingIntentParserTest | todo |
+| A04 | URL is read from the text, then the subject. Title comes from the subject unless it looks like the URL | MainActivity.kt:46-88 | app | IncomingIntentParserTest | todo |
+| A05 | Message "No link found in shared content" | MainActivity.kt:46-78 | app | IncomingIntentParserTest | todo |
+| A06 | `singleTask` main activity; browser activity is not exported | AndroidManifest.xml:28-60 | app | ManifestSecurityTest | todo |
+| A07 | Finds the link inside free text: first an http(s) URL, then a bare domain. File names such as `photo.jpg` are ignored. Quotes and trailing punctuation are cut, balanced brackets kept | UrlUtils.kt:16-40, 102-168 | model | UrlUtilsTest | todo |
+| A08 | Adds `https://` when missing; rejects other schemes and blank text | UrlUtils.kt:122-150 | model | UrlUtilsTest | todo |
+| A09 | **[change FIX-13]** localhost and IP addresses can be saved, but are never fetched | UrlUtils.kt:170-178 | model, domain | UrlUtilsTest, GuardedHttpPrivateAddressTest | todo |
+| A10 | Unwraps redirect wrappers, up to 3 deep: Google `/url`, l./lm.facebook, l.messenger, l.instagram, l.threads, YouTube `/redirect`, out.reddit, LinkedIn `/redir`, href.li | UrlUtils.kt:180-200 | model | UrlUtilsTest | todo |
+| A11 | Removes tracking: `utm_*`, the fixed list, per-site ones (YouTube `si` `feature` `pp`; Spotify `si`; X `s` `t`; Amazon list and `/ref=`); drops `:~:` text fragments | UrlUtils.kt:81-92, 202-251 | model | UrlUtilsTest | todo |
+| A12 | **[change FIX-01, FIX-02]** One pipeline for Share, Open with, Add dialog and browser. `submit` returns only after the queue row is stored, and never blocks the main thread | LinkProcessor.kt:94-133 | domain | SavePipelineTest.submitSurvivesKill | todo |
+| A13 | Results: added, already saved (with title, cut to 60 characters), already being processed, invalid. Each has a message | Models.kt:218-223, LinkActions.kt:111-130 | model, ui | SaveResultTextTest | todo |
+| A14 | The user's title is kept (max 200 characters); ignored when it looks like a URL | LinkProcessor.kt:53, 704-707 | domain | SavePipelineTest | todo |
+| A15 | Queue survives restart. Same URL is one row; a new title updates it. Attempts are counted. **[change]** the last error is stored as a reason code, not as text (was max 500 characters) | SqlitePendingRepository.kt:33-84 | data | PendingRepositoryTest | todo |
+| A16 | Queue runs oldest first, one loop at a time. Links added while running are picked up. A failed link is skipped for the rest of that run | LinkProcessor.kt:150-230 | domain | SavePipelineTest | todo |
+| A17 | **[change FIX-20]** Queue also continues when the app is closed or the network returns. v1.2 continued only at app start | LinkVaultApp.kt:46-52 | domain, app | PendingWorkerTest; Manual: aeroplane mode | todo |
+| A18 | Progress "Processing 3/7…", pending count, Sync button, result message for 4.5 s | LinkActions.kt:1091-1219, Models.kt:139-152 | ui | ProcessingBannerTest | todo |
+| A19 | Sync taps within 800 ms are ignored | LinkProcessor.kt:52, 139-148 | domain | SavePipelineTest | todo |
+| A20 | Run messages: "No pending links", "Processed n links", "Processed n of m – k still pending (tap Sync to retry)", "Processing stopped: …", "Network error: …", "Invalid URL" | LinkProcessor.kt:205-224, 427 | domain, ui | SavePipelineTest | todo |
+| A21 | Short links (37 known hosts) and Instagram/Facebook `/share/` links are resolved first, then keyed by the final URL. Login-wall addresses are never stored | LinkProcessor.kt:58-92, 625-647 | domain | ShareLinkResolveTest | todo |
+| A22 | A saved link deleted while it is being processed again is saved again (the user queued it) | LinkProcessor.kt:405-421 | domain | SavePipelineTest | todo |
+| A23 | Titles for pages without one: "Instagram reel", "Instagram post", "YouTube video", "<App> link", "Untitled link". Image links: the file name if it has 3 to 60 characters with a letter, else "Image from <domain>" | LinkProcessor.kt:669-702 | domain | FallbackTitleTest | todo |
+| A24 | **[change, user agreed 15 Dec 2026]** Missing site icons came from Google's icon service, which learns every saved domain. Plan: the site's own icon, else a letter | LinkProcessor.kt:709-711, Scraper.kt:378 | domain | ScraperTest | todo |
+| A25 | Add link dialog: link, optional title, Paste. "Enter a link", "That doesn't look like a valid link", "Clipboard is empty" | LinkActions.kt:973-1085 | ui | AddLinkDialogTest | todo |
+| A26 | **[change FIX-17]** v1.2 read the clipboard when the dialog opened ("Pasted from clipboard"). Now a Paste button appears when the clipboard holds text, and it is read only on tap | LinkActions.kt:983-995 | ui | AddLinkDialogTest | todo |
+
+## B. Duplicates
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| B01 | Check comes before any page load or AI call: memory set, then a database check before saving (key, URL, original URL) | DuplicateGuard.kt:349-366, LinkProcessor.kt:94-133, 440-443 | domain | DuplicateGuardTest | todo |
+| B02 | Host prefixes `www.` `m.` `mobile.` `mbasic.` `web.` are ignored | DuplicateGuard.kt:48-53, 84-97 | model | CanonicalKeyTest | todo |
+| B03 | Instagram: `/p/` `/reel/` `/reels/` `/tv/` with the same code are one item; stories; users (reserved names excluded). `/share/` is keyed by URL until resolved | DuplicateGuard.kt:106-121 | model | CanonicalKeyTest | todo |
+| B04 | YouTube: watch, youtu.be, shorts, live, embed share one video ID; channels; playlists | DuplicateGuard.kt:122-136 | model | CanonicalKeyTest | todo |
+| B05 | TikTok video, photo, user; X status, user (also fxtwitter, vxtwitter, fixupx); Facebook reel, videos, watch; Pinterest pin; Threads post; Reddit post, redd.it | DuplicateGuard.kt:137-180 | model | CanonicalKeyTest | todo |
+| B06 | Shop items: Amazon ASIN per host, Flipkart `pid` or `itm…`, Myntra number before `/buy` | DuplicateGuard.kt:181-201 | model | CanonicalKeyTest | todo |
+| B07 | Everything else: host, path and sorted parameters, without `utm_*` and the ignored list. IDs keep upper and lower case. Different products or posts are never duplicates | DuplicateGuard.kt:55-61, 204-226 | model | CanonicalKeyTest | todo |
+| B08 | "Already in your stash: <title>", also when a short link resolves to a saved item | LinkProcessor.kt:101-115 | domain | SavePipelineTest | todo |
+| B09 | **[change FIX-11]** Deleting a link forgets its key at once, for **every** way of deleting (menu, orders, folder delete, shred) | DuplicateGuard.kt:388-393, LinkActions.kt:437-440, OrdersScreen.kt:163-165 | domain, data | DuplicateGuardTest.deleteThenSaveAgain | todo |
+| B10 | Speed stays near the old benchmark: lookup 0.035 µs, key 4.2 µs, loading 10,000 keys about 30 ms | reference `docs/BENCHMARK_DUPLICATES.md` | domain | DuplicateGuardBenchmark | todo |
+| B11 | Merging duplicates keeps the oldest row and any cart, order, price, tags, locked title and product type. **[new]** also profile links and AI queue rows | StartupUpgrader.kt:95-175 | model, data | MergeDuplicatesTest | todo |
+| B12 | **[change]** The one-time startup upgrade (fill keys, merge) is not needed: the key column is UNIQUE from day one. The merge rule stays, for import and re-keying | StartupUpgrader.kt:46-120 | data | MergeDuplicatesTest | todo |
+
+## C. Sorting and classification
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| C01 | Product, Website and Social are strictly separate. Social beats everything and is never a product. Images are never products | Classifier.kt:137-151 | domain | ClassifierTest | todo |
+| C02 | Product when a price was found, the URL looks like a product page, or AI says so. Listing pages do not become products through a price or AI | Classifier.kt:152-244 | domain | ClassifierTest | todo |
+| C03 | Social sites: Instagram, Facebook, YouTube, X, WhatsApp, Telegram, TikTok, Pinterest, LinkedIn, Reddit, Snapchat, Threads, Discord, with their hosts | UrlUtils.kt:44-79, 288-294, FolderNormalizer.kt:37-51 | model | UrlUtilsTest | todo |
+| C04 | Image links are detected and marked; title "Image from <domain>" | UrlUtils.kt:319-350, Scraper.kt:381-392 | model, domain | UrlUtilsTest | todo |
+| C05 | A stored product that is in the cart, ordered or priced stays a product when reprocessed | LinkMerge.kt:69-72 | model | LinkMergeTest | todo |
+| C06 | A type chosen by the user is locked; a social link can never become a product | SqliteLinkRepository.kt:347-373 | data | LinkRepositoryTest | todo |
+| C07 | Titles are cleaned (site name, shop phrases, captions, junk titles); max 8 words or 80 characters | Classifier.kt:106-130, 274-438, 459-478 | domain | TitleCleanerTest | todo |
+| C08 | Descriptions: max 20 words (200 characters for Chinese, Japanese, Korean) | Classifier.kt:295-312 | domain | TitleCleanerTest | todo |
+| C09 | "Re-check classification" tool: 6 repair rules. "All links are correctly classified", "Fixed n links", "Re-check failed: …" | Reclassifier.kt:21-163, SettingsScreen.kt:343-363 | domain, f:settings | ReclassifierTest | todo |
+| C10 | **[change FIX-10]** v1.2 re-checked all links at every start. Now only from Settings | LinkVaultApp.kt:28-32 | app | StartupWorkTest | todo |
+
+## D. Folders
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| D01 | Default folders: Social, Social/<app>, Social/Instagram/Reels, Social/<app>/Users (YouTube: Channels) for creator sites, Shopping, Shopping/Products, Websites. Added again when missing | FolderNormalizer.kt:57-69, VaultDatabase.kt:363-371 | data | FolderRepositoryTest | todo |
+| D02 | Websites go to `Websites/<domain>` | Classifier.kt:246-272 | domain | ClassifierTest | todo |
+| D03 | Name rules: max 5 levels, 40 characters per name, no `\ : * ? " < > \|` or control characters, title case, domains in lower case. Cleaning twice changes nothing | FolderNormalizer.kt:30-31, 135-185, 229-249 | model | FolderNormalizerTest | todo |
+| D04 | Aliases: insta, ig → Instagram; twitter, xcom → X; yt, fb, wa, tg, snap; web, sites → Websites; shop, shops → Shopping; socials → Social; reel → Reels; product → Products. A social app at the top moves under Social, Products under Shopping | FolderNormalizer.kt:92-172 | model | FolderNormalizerTest | todo |
+| D05 | Generic names (Others, Other, Misc, Miscellaneous, General, Uncategorized, Unsorted, Untitled) count as automatic folders, so they vanish when empty | FolderNormalizer.kt:77-90 | model, data | FolderNormalizerTest | todo |
+| D06 | Folder names compare without upper/lower case; the stored spelling wins | VaultDatabase.kt:304-361 | data | FolderRepositoryTest | todo |
+| D07 | A link has one main folder plus any number of tag folders. Counts are distinct links, per folder and for everything below it | FolderDialogs.kt:715-749, SqliteLinkRepository.kt:119-134 | data | FolderStatsTest | todo |
+| D08 | Origins AUTO, USER, DEFAULT only get stronger. Renaming makes an AUTO folder USER | VaultDatabase.kt:320-355, SqliteFolderRepository.kt:186-243 | data | FolderRepositoryTest | todo |
+| D09 | Empty AUTO folders are removed at once, from the bottom up, in the same transaction as the change. USER and DEFAULT never | VaultDatabase.kt:547-600, SqliteFolderRepository.kt:58 | data | FolderRepositoryTest | todo |
+| D10 | Create. "Folder name cannot be empty", "Invalid parent folder", "Folders can be nested at most 5 levels deep", "Invalid folder name", "Folder already exists" | SqliteFolderRepository.kt:61-84 | data, ui | FolderRepositoryTest | todo |
+| D11 | Rename takes links, tags and subfolders along. An existing name merges the folders. "Folder not found", "A folder cannot be moved inside itself" | SqliteFolderRepository.kt:86-113, 186-243 | data | FolderRepositoryTest | todo |
+| D12 | **New.** Move a folder to another parent. Section 4 of the prompt lists it, but v1.2 could not do it | none | data, ui | FolderRepositoryTest.move | todo |
+| D13 | Delete, keep links: they move to the parent, or for a top folder to the default folder of their type | SqliteFolderRepository.kt:115-166, 246-270 | data | FolderRepositoryTest | todo |
+| D14 | Delete with links: only links whose **main** folder is inside. Links only tagged there lose the tag. Default folders are added back | SqliteFolderRepository.kt:115-166, SqliteLinkRepository.kt:295-313 | data | FolderRepositoryTest | todo |
+| D15 | Delete dialog shows subfolder and link counts and two choices; "keep links" is preselected. **[change FIX-21]** counts are distinct, and tag-only links are named separately | FolderDialogs.kt:101-114, 341-464 | ui | FolderDeleteDialogTest | todo |
+| D16 | Name dialog: "Enter a folder name", "A name can't contain “/”. Create a subfolder instead.", "Use at most 40 characters"; text preselected; shows the parent | FolderDialogs.kt:247-334 | ui | FolderNameDialogTest | todo |
+| D17 | "Created …", "Renamed to …", "Deleted …", "Could not create/rename/delete folder". An open dialog survives rotation | FolderDialogs.kt:79-98, 121-243 | ui | FolderDialogsTest | todo |
+| D18 | Folders tab: Social, Shopping, Websites first, then A to Z. Expand and collapse each; "Expand all", "Collapse all" | FoldersScreen.kt:104-130, 258-276 | ui | FolderBrowserTest | todo |
+| D19 | Empty folders are hidden except the three main roots, USER folders ("Empty · your folder"), Users folders with creators, and parents of visible folders. "Show empty folders" option | FoldersScreen.kt:137-161, 277-290 | ui | FolderVisibilityTest | todo |
+| D20 | A collapsed top folder previews its 4 fullest subfolders with counts | FoldersScreen.kt:555-576 | ui | FolderBrowserTest | todo |
+| D21 | Folder search by name or path; names that start with the text come first; results show the path | FoldersScreen.kt:208-220, 321-388 | ui | FolderBrowserTest | todo |
+| D22 | Folder menu and long-press: New subfolder, Rename, Delete (now also Move). Summary "n folders · n links" | FoldersScreen.kt:345-354, 686-728 | ui | FolderBrowserTest | todo |
+| D23 | Expanded folders follow a rename or delete | FoldersScreen.kt:417-438 | ui | FolderBrowserTest | todo |
+| D24 | Folder page shows the whole subtree: products as cards (2 per row) under "Products · n", other links as tiles (3 per row) under "Links · n" | FolderDetailScreen.kt:110-181, 417-466 | ui | FolderPageTest | todo |
+| D25 | Folder page sort: Newest, Oldest, Title | FolderDetailScreen.kt:98-108 | ui | LinkSortTest | todo |
+| D26 | Subfolder filter: "All" plus direct subfolders that have links, fullest first; "n of m links"; "Open “<name>”"; falls back to All when the subfolder disappears | SubfolderMenu.kt:54-190, FolderDetailScreen.kt:150-165, 334-360 | ui | SubfolderFilterTest | todo |
+| D27 | Filter motion about 0.5 s: leave 168 ms, slide 347 ms, enter 257 ms, scale 0.82 to 1. Off with reduced motion | SubfolderMenu.kt:40-44, 194-258 | ui | StagedListTest; Manual | todo |
+| D28 | Breadcrumb; each part opens that folder; scrolls to the end | FolderDetailScreen.kt:626-663 | ui | FolderPageTest | todo |
+| D29 | Folder page menu: Organize / Tidy up, Send folder to AI, New subfolder, Rename, Delete (leaves the page) | FolderDetailScreen.kt:240-300, 515-526 | ui, f:folders | FolderPageTest | todo |
+| D30 | Folder icon by name: known names, then 22 keyword groups, else a folder. Girly shows emoji, Regular line icons | FolderDialogs.kt:470-529 | ui | FolderIconTest | todo |
+| D31 | A social folder shows a "Users" card with up to 3 overlapping photos and the creator count | FolderDetailScreen.kt:133-144, 362-372, 571-617 | ui | FolderPageTest | todo |
+
+## E. Links, long-press menu and editing
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| E01 | Long-press menu with haptic: Open, Open in external browser, Share, Send to AI, Move to folder, Add to other folders, Remove from <tag>, Move to Products, Move to Websites, Edit title, Reprocess, Refresh price, Add to / remove from cart, Mark as ordered / remove from orders, Delete | LinkActions.kt:108-450 | ui | LinkActionsSheetTest | todo |
+| E02 | "Move to Products" is off for social links and images | LinkActions.kt:135-450 | ui | LinkActionsSheetTest | todo |
+| E03 | Delete asks "Delete link?" first | LinkActions.kt:425-448 | ui | LinkActionsSheetTest | todo |
+| E04 | Moving sets `userSorted`, makes the folder USER, and drops a tag equal to the new main folder | SqliteLinkRepository.kt:315-332 | data | LinkRepositoryTest | todo |
+| E05 | Editing a title locks it against scraping and AI; blank is ignored | SqliteLinkRepository.kt:334-345, LinkActions.kt:620-655 | data, ui | LinkRepositoryTest | todo |
+| E06 | Adding a tag by hand sets `userSorted`; a tag equal to the main folder is not stored | SqliteLinkRepository.kt:441-464, 511-525 | data | LinkRepositoryTest | todo |
+| E07 | Folder picker: tree, filter box, "New folder" (a path, or inside the selected folder), multi-select with the main folder fixed | LinkActions.kt:678-965 | ui | FolderPickerTest | todo |
+| E08 | Changing the type away from Product removes the link from the cart. **[change FIX-16]** also clears the order mark | SqliteLinkRepository.kt:347-373 | data | LinkRepositoryTest | todo |
+| E09 | Saving the same URL again updates it but keeps id, date, cart, order, locked title and type, and the folder when `userSorted`; tags are only added | SqliteLinkRepository.kt:202-257 | data | LinkRepositoryTest | todo |
+| E10 | **[change FIX-03]** Slow work never overwrites an edit: read again and merge in **one** transaction. Groups: placement, price, cart, title. A value changed meanwhile wins | LinkMerge.kt:16-67, LinkProcessor.kt:405-412 | model, data | LinkMergeTest, LostUpdateTest | todo |
+| E11 | Move, title, type, cart and order edits set `updatedAt`; adding or removing a tag does not. Backup import (L09) relies on this: the newer row wins | SqliteLinkRepository.kt:315-500 | data | LinkRepositoryTest | todo |
+| E12 | Reprocess refreshes details, only adds folders, keeps edited titles | LinkProcessor.kt:511-620 | domain | ReprocessTest | todo |
+| E13 | Picture: image, then site icon, then a coloured letter. Play mark on videos | LinkComponents.kt:85-296 | ui | LinkImageTest | todo |
+| E14 | Row, tile and product card with "Price n/a", "Unavailable", "In stock", "Sold out", "−n%", "+N" tags, "Add to cart" / "In cart" / "Ordered" | LinkComponents.kt:300-800 | ui | Screenshots | todo |
+| E15 | Plain share: title, new line, URL; subject is the title; chooser "Share link". "No app available to share" | LinkOpener.kt:69-86 | domain | LinkOpenerTest | todo |
+| E16 | **[change]** v1.2 opened Instagram and YouTube in their apps, all else in the in-app browser. Now every social link opens its own app, with the web as fallback. A setting picks app or browser | LinkOpener.kt:25-115 | domain | LinkOpenerTest; Manual | todo |
+| E17 | "Open in external browser" never opens Stashista itself. "No app can open this link". **[change]** an invalid address is refused, not opened as raw text | LinkOpener.kt:43-67, 117-152 | domain | LinkOpenerRejectsNonWebTest | todo |
+| E18 | Search with several words: up to 16, all must match title, description, domain or URL. This existed in the database layer but no screen used it. One shared matcher replaces it and the per-screen searches | SqliteLinkRepository.kt:104-117, 543, HomeScreen.kt:106-112 | model | LinkMatcherTest | todo |
+
+## F. Home, Products, Websites, navigation
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| F01 | Home: all links, newest first, adaptive grid (min 104 dp), no prices | HomeScreen.kt:202-444 | f:home | HomeScreenTest | todo |
+| F02 | Home sort: Newest, Oldest, Title A–Z, Domain A–Z | HomeScreen.kt:82-104 | f:home | LinkSortTest | todo |
+| F03 | Home search over title, description, domain, URL; waits 250 ms after typing | HomeScreen.kt:106-112, 202-260 | f:home | HomeScreenTest | todo |
+| F04 | Home categories: All, Products, Websites, Social, each social app, then up to 12 fullest folders; entries with the same links appear once. **[change]** in the list button at the top right | HomeScreen.kt:114-200 | f:home | HomeCategoriesTest | todo |
+| F05 | Home: Open folder, Add link, browser and Sync buttons; empty and no-result texts | HomeScreen.kt:202-444 | f:home | HomeScreenTest | todo |
+| F06 | Products: 2-column cards of products that are not ordered | ProductsScreen.kt:156-260, SqliteLinkRepository.kt:65 | f:products | ProductsScreenTest | todo |
+| F07 | Products sort: Newest, Oldest, Price low to high, high to low (no price last), Name A–Z | ProductsScreen.kt:100-153 | f:products | LinkSortTest | todo |
+| F08 | Products filter: All, In stock, Sold out, Missing price | ProductsScreen.kt:109-121 | f:products | ProductsScreenTest | todo |
+| F09 | Products search over title, description, shop; waits 220 ms | ProductsScreen.kt:124-128 | f:products | ProductsScreenTest | todo |
+| F10 | Cart button with a badge (max 99); "View cart" after adding | ProductsScreen.kt:156-490 | f:products | ProductsScreenTest | todo |
+| F11 | Menu: Refresh missing prices, Open cart; progress banner; result message | ProductsScreen.kt:236-260, 572-606 | f:products | ProductsScreenTest | todo |
+| F12 | **[change]** Price filter. v1.2: one handle starting in the middle, unpriced products hidden, sorting switched to price. Now the two-way slider ([PLAN section 6](PLAN.md#6-two-way-slider)). "No product prices yet" stays | ProductsScreen.kt:186-233, 492-570 | f:products, ui | StepRangeTest, ProductsScreenTest | todo |
+| F13 | Subfolders of Shopping/Products as a filter. **[change]** in the list button | ProductsScreen.kt:190-195 | f:products | ProductsScreenTest | todo |
+| F14 | Websites: everything that is not a product; subfolders of Websites plus a Social entry | WebsitesScreen.kt:100-349 | f:websites | WebsitesScreenTest | todo |
+| F15 | Websites search matches the site name or domain only. Site name in a title: the part before " - " or " \| ", or a title of at most 3 words | WebsitesScreen.kt:71-89 | f:websites | SiteNameMatchTest | todo |
+| F16 | Shop price range badge ("₹99–₹15K", "~" when approximate), matched with or without `www.` | WebsitesScreen.kt:91-97, SitePriceService.kt:282-304 | f:websites | PriceRangeTextTest | todo |
+| F17 | Websites price filter. **[change]** v1.2 always showed unknown ranges; now the slider rules apply | WebsitesScreen.kt:100-260 | f:websites | StepRangeTest | todo |
+| F17b | Websites sort: Newest, Oldest, Title A–Z, Domain A–Z; returns to the top when changed | WebsitesScreen.kt:123-185, 303; HomeScreen.kt:81-95 | f:websites | WebsitesScreenTest | todo |
+| F18 | Visible shops refresh their range after 700 ms. **[change FIX-05]** never with AI | WebsitesScreen.kt:169-178 | f:websites, domain | NoAiOnOpenTest | todo |
+| F19 | Five tabs: Home, Products, Websites, Folders, Settings. Each keeps its scroll and state. The bar hides on inner pages | AppNavigation.kt:61-354 | app | NavigationTest | todo |
+| F20 | **[change]** Page change was a 693 ms fade. Now 150–350 ms, none with reduced motion | AppNavigation.kt:87 | design, app | Manual | todo |
+| F21 | Back from an inner page with nothing behind it goes to Home | AppNavigation.kt:345-354 | app | NavigationTest | todo |
+
+## G. Reading pages and prices
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| G01 | Limits: page 1.5 MB, JSON 200 KB, scripts 600,000 characters, 4,000 characters of text kept (price lines first, 60,000 scanned, 300 per line); connect 15 s, read 20 s, call 45 s. **[change]** size and total time follow [SECURITY_PLAN section 9.3](SECURITY_PLAN.md) | Scraper.kt:60-99, 366-376, 603-661, AppContainer.kt:54-61 | domain | GuardedHttpLimitsTest | todo |
+| G02 | **[change, user agreed 15 Dec 2026]** Instagram, Facebook and Threads were read with Facebook's crawler name first, then as a phone browser. The security plan advises an honest browser name; some social titles and follower counts would then be missing | Scraper.kt:63-95, 268-360, CreatorResolver.kt:66 | domain | ScraperTest | todo |
+| G03 | Bot walls and login pages are not used as content | Scraper.kt:453-456, 268-315 | domain | ScraperTest | todo |
+| G04 | Details from meta tags, JSON-LD, YouTube and TikTok oEmbed; first large image; best icon | Scraper.kt:411-600, 680-750 | domain | ScraperTest | todo |
+| G05 | Price order: Shopify `/products/<name>.js`, JSON-LD, meta, itemprop, then on product pages shop selectors, data attributes, scripts, plain text | Scraper.kt:506-600, 753-1135 | domain | PriceExtractionTest | todo |
+| G06 | Original price only when higher, at most 10 times; struck-through text is not the price | Scraper.kt:990-1001, 1137-1188 | domain | PriceExtractionTest | todo |
+| G07 | Sold out from availability data, disabled or missing buy button, page text | Scraper.kt:901-917, 1190-1258 | domain | SoldOutTest | todo |
+| G08 | Price text: many currencies and separators, Indian grouping, currencies without decimals, max 1,000,000,000 | Scraper.kt:1260-1441 | model | PriceTextTest | todo |
+| G09 | **[change FIX-15]** A second parser in the UI disagreed for some prices. One parser remains | LinkComponents.kt:1134-1204 | model | PriceTextTest | todo |
+| G10 | Shown price: swaps reversed sale and original price; discount 1–99% | LinkComponents.kt:802-843 | model | PriceDisplayTest | todo |
+| G11 | Refresh prices for some or all unpriced products: 700 ms between pages, one run at a time, never clears a known price, summary message | PriceRefresher.kt:30-170 | domain | PriceRefresherTest | todo |
+| G12 | Shop range sources: own saved products, Shopify `products.json` (250), WooCommerce store API, JSON-LD, then AI; combined with saved products | SitePriceService.kt:111-304, 447-529 | domain | SitePriceTest | todo |
+| G13 | Shop range cache 7 days (AI 30); retry after 1, 2, 4, then 7 days; 2 shops at once; 1 request per second per host; 30 shops per pass; 2 MB; call 6 s, connect and read 5 s; after 429/430 wait 1 hour | SitePriceService.kt:77-87, 306-445 | domain | SitePriceTest | todo |
+| G14 | Marketplaces never get a shop-wide range, only the range of saved products | SitePriceService.kt:88-109 | domain | SitePriceTest | todo |
+| G15 | AI values must appear in the page text, or be marked "~" | AiClient.kt:985-1050, SitePriceService.kt:511-529 | ai, domain | AiAnswerCheckTest | todo |
+| G16 | One request per host at a time (1 s apart), with a wait after 429/403 | HostThrottle.kt:12-52 | domain | HostThrottleTest | todo |
+| G17 | All known shop ranges refresh in the background 20 s after start. **[change FIX-05]** without AI | LinkVaultApp.kt:56-58, SitePriceService.kt:369-392 | domain, app | StartupWorkTest | todo |
+
+## H. Cart and orders
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| H01 | Cart list with price, sold-out mark, remove, mark as ordered, long-press menu, empty text | CartScreen.kt:79-296 | f:cart | CartScreenTest | todo |
+| H02 | Total only when all prices share one currency; "Mixed currencies", "Total unavailable", "Estimated · n of m priced" | CartScreen.kt:298-372 | f:cart | CartSummaryTest | todo |
+| H03 | Checkout asks, then moves everything to Orders; "Moved n items to Orders" with View | CartScreen.kt:93-102, 178-204 | f:cart | CartScreenTest | todo |
+| H04 | **New.** Hand-off to the shop. The prompt lists it, but v1.2 only opened a product when tapped. Checkout gets an "Open <shop>" button per shop, before items move to Orders | none | f:cart | CartScreenTest | todo |
+| H05 | Orders: newest first, "Ordered <date>", count, Open, Remove from orders, Delete with question | OrdersScreen.kt:76-283 | f:cart | OrdersScreenTest | todo |
+| H06 | Ordering clears the cart mark and stores the time; undo puts the link back in Products | SqliteLinkRepository.kt:385-411 | data | LinkRepositoryTest | todo |
+
+## I. Creators
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| I01 | Creators for Instagram, YouTube, TikTok, X, Threads, Pinterest. ID is `platform:handle` in lower case | FolderNormalizer.kt:55, Models.kt:183-200 | model | CreatorIdTest | todo |
+| I02 | Creator found from the URL, page data, oEmbed, then AI (the handle must appear in the text) | CreatorResolver.kt:176-304, 329-430, AiClient.kt:998-1008 | domain | CreatorResolverTest | todo |
+| I03 | Follower counts in many forms: 1.2K, 3M, lakh, crore, Mio. Unknown stays unknown. X profiles are never fetched, so X followers are always unknown | CreatorResolver.kt:127-160, 569-618 | domain | FollowerCountTest | todo |
+| I04 | Refresh after 7 days, or 24 hours when incomplete; 25 per pass; 1 request per second; 1.5 MB; call 8 s, read 6 s; a blocked site rests 30 minutes; up to 40 links without a creator per pass, 8 s after start | CreatorResolver.kt:57-66, 432-536, StartupUpgrader.kt:43-63 | domain | CreatorResolverTest | todo |
+| I05 | An update never replaces a known value with unknown | SqliteCreatorRepository.kt:43-98 | data | CreatorRepositoryTest | todo |
+| I06 | List per site: ringed photo or letter, handle, name, followers, saved count; only creators with saved links | CreatorsScreen.kt:110-160, 372-515 | f:folders | CreatorsScreenTest | todo |
+| I07 | Sort: Most followers, Most saved, A–Z (unknown followers last). Search by handle or name | CreatorsScreen.kt:93-97, 301-333 | f:folders | CreatorSortTest | todo |
+| I08 | **[change]** Follower filter: v1.2 minimum only. Now the two-way slider on every creator list | CreatorsScreen.kt:143-147, 336-369 | f:folders, ui | StepRangeTest | todo |
+| I09 | Creator page: photo, name, saved count, followers ("subscribers" on YouTube, "–" when unknown), Open profile, Share, all saved posts, long-press menu | CreatorDetailScreen.kt:71-273 | f:folders | CreatorPageTest | todo |
+| I10 | Opening a creator refreshes missing or 7-day-old data in the background, without AI | CreatorDetailScreen.kt:86-98 | domain | NoAiOnOpenTest | todo |
+| I11 | "Social/<app>/Users" opens the creator list instead of a folder page | FoldersScreen.kt:233-236, CreatorResolver.kt:110-120 | ui | FolderBrowserTest | todo |
+
+## J. AI
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| J01 | Optional, off by default; rules always work without a key. **[change FIX-04]** off means off: v1.2 still used AI for reels, prices and reprocessing | SettingsStore.kt:207, LinkProcessor.kt:281-283, 335-349, 523-539, PriceRefresher.kt:141 | domain | AiOffTest | todo |
+| J02 | "Auto-sort Instagram Reels" switch, default on, only active with AI on | SettingsStore.kt:208, SettingsScreen.kt:255-261 | f:settings, domain | AiSettingsTest | todo |
+| J03 | Additive: at most 2 new tag folders per link; never moves a link the user placed, removes a folder or changes an edited title | FolderTagger.kt:55-142, LinkProcessor.kt:461-472 | domain | AdditiveSortingTest | todo |
+| J04 | Similar folders are reused: word groups, singular/plural, word overlap of 0.6 or more, one-letter differences | FolderSimilarity.kt:18-216 | domain | FolderSimilarityTest | todo |
+| J05 | **[change FIX-06]** For unsure matches v1.2 asked AI up to 3 more times. Now the model sees the folder list and picks in the same answer; if still unsure, the existing folder is used | FolderTagger.kt:87-106, AiClient.kt:575-598 | domain | FolderSimilarityTest, AiCallCountTest | todo |
+| J06 | Suggested folders must fit the link's type; Users folders and bare main folders are refused | FolderTagger.kt:13-46, 79-86, 127-142 | domain | AdditiveSortingTest | todo |
+| J07 | Rule topics without AI: 14 topics, at most 2 per link | FolderSimilarity.kt:160-241 | domain | RuleTopicsTest | todo |
+| J08 | Organize / Tidy up (library or folder): only links never sorted before; question first; progress "n of m links"; result message; one run at a time | AiOrganizer.kt:74-279, FolderDialogs.kt:551-698 | domain, ui | OrganizerTest | todo |
+| J09 | Send a folder or one link to AI: also sorted links, still additive. "Turn on AI mode and add an API key in Settings first". **[change FIX-06]** in batches, not one call per link | AiOrganizer.kt:84-96, 281-350, FolderDetailScreen.kt:255-267, 533-566 | domain, ui | OrganizerTest, AiCallCountTest | todo |
+| J10 | Groq address, 4 known models, order per job, at most 3 models per call (2 for small jobs, 4 for the test) | AiClient.kt:121-192 | ai | ModelPickTest | todo |
+| J11 | Model list from the provider: 24 h cache, retry after 10 min, chat models only, unknown models last | AiClient.kt:132-135, 197-224, 349-415 | ai | ModelListTest | todo |
+| J12 | JSON mode, output limit per job, temperature 0 or 0.2, low or no reasoning; a rejected parameter is dropped and the call repeated once | AiClient.kt:194, 226-247, 694-766 | ai | GroqProviderTest | todo |
+| J13 | Prompt sizes: text 1,500 characters (reels 600, price 2,500, shop 1,500, creator 500), 60 folders (organize 120). **[change]** price also max 1,500 | AiClient.kt:141-151, 249-314, 830-950 | ai | PromptTest | todo |
+| J14 | Answers are checked: JSON found inside extra text, only IDs that were sent, price must parse, texts cut to size | AiClient.kt:953-1157 | ai | AiAnswerCheckTest, AiInjectionTest | todo |
+| J15 | Test key: "Connected – model … replied" or a clear reason; "Enter or save an API key first" | AiClient.kt:421-452, 800-824, SettingsScreen.kt:660-681, 837-875 | ai, f:settings | KeyTestMessagesTest | todo |
+| J16 | Key field: "Paste your API key first", "An API key can't contain spaces", show/hide, no autocorrect, link to console.groq.com/keys. **[change]** shows the last 4 characters only | SettingsScreen.kt:642-811, SettingsStore.kt:119-131 | f:settings | AiSettingsTest | todo |
+| J17 | Model list, time of the last check, model per job. **[change]** inside a collapsed section; the 7 old jobs become 2 (sorting, prices), because one answer now holds folders, shop range and creator | SettingsScreen.kt:878-968 | f:settings | AiSettingsTest | todo |
+| J18 | Removing a key asks first | SettingsScreen.kt:813-834 | f:settings | AiSettingsTest | todo |
+| J19 | Shop range by AI: max 10 shops a day, once per 30 days. **[change FIX-05]** only as part of saving a shop's page, or Reprocess | SitePriceService.kt:78-84, 511-529, SettingsStore.kt:157-178 | domain, ai | NoAiOnOpenTest, AiCallCountTest | todo |
+
+## K. In-app browser, Fill and history
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| K01 | Back, forward, reload/stop, home (close), save, history; menu: Save, Fill form, external browser, Share, Copy link, History, Clear history | BrowserScreen.kt:647-765 | f:browser | BrowserScreenTest | todo |
+| K02 | Address bar: URLs and bare domains open; other text searches DuckDuckGo | BrowserWebView.kt:230-245 | f:browser | AddressInputTest | todo |
+| K03 | Title, domain, lock icon or "Not secure", progress line | BrowserScreen.kt:306-313, 400-492 | f:browser | BrowserScreenTest | todo |
+| K04 | Start page: intro, address field, 12 recent pages, "See all" | BrowserScreen.kt:536-602 | f:browser | BrowserScreenTest | todo |
+| K05 | Back order: close history, stop editing, page back, close browser | BrowserScreen.kt:251-261 | f:browser | BrowserScreenTest | todo |
+| K06 | The last page is restored after the system closes the app; the page pauses with the app | BrowserScreen.kt:116-171, 239-249 | f:browser | Manual | todo |
+| K07 | JavaScript and DOM storage on; file and content access off; no pop-up windows; video needs a tap. **[change FIX-18]** other settings as in SECURITY_PLAN section 8 | BrowserWebView.kt:63-81 | f:browser | BrowserSettingsTest | todo |
+| K08 | `intent:`, `tel:`, `mailto:`, `market:` open other apps, with web fallback, then Play Store; "No app found to open this link". **[change FIX-18]** only after a tap and a question | BrowserWebView.kt:88-98, 175-224 | f:browser | BrowserIntentRebuildTest | todo |
+| K09 | File upload fields work ("No app available to pick files"). Downloads go to another app ("No app can download this file", "This download can't be opened") | BrowserScreen.kt:140-171, BrowserWebView.kt:139-158 | f:browser | Manual | todo |
+| K10 | Save uses the normal pipeline; "Open a web page first" | BrowserScreen.kt:195-202 | f:browser | BrowserScreenTest | todo |
+| K11 | Fill: fields are scored by autocomplete, type, name and label, minimum score 40; skips password, card, one-time code, hidden and filled fields; first and last name derived. "Filled n fields", "No matching fields found", "Add personal data in Settings first", "Open a page with a form first" | FormFiller.kt:19-405, BrowserScreen.kt:204-236 | f:browser | FieldMatcherTest | todo |
+| K12 | **[change FIX-18]** Fill becomes two steps with a confirmation, https only, matching in Kotlin, no frames | BrowserScreen.kt:204-236 | f:browser | FillHostilePageTest | todo |
+| K13 | History: newest 500 shown, 1,000 kept; the same page twice in a row is one entry; only web pages | SqliteHistoryRepository.kt:9-78 | data | HistoryRepositoryTest | todo |
+| K14 | History page by day (Today, Yesterday, date): open, copy, delete one, clear all with question | HistoryScreen.kt:65-277 | f:browser | HistoryScreenTest | todo |
+
+## L. Settings, backup, look
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| L01 | Stats: links, products, websites, social, pending, in cart, orders, folders. **[change]** under Backup and storage | SettingsScreen.kt:136-148, 419-498 | f:settings | LibraryStatsTest | todo |
+| L02 | Shortcuts: Cart, Orders, Manage folders, Personal data, Browser history, Open browser | SettingsScreen.kt:178-215 | f:settings | SettingsScreenTest | todo |
+| L03 | Theme System, Light, Dark; system bar icons follow; wallpaper colours are not used | SettingsScreen.kt:218-244, Theme.kt:124-150 | design, f:settings | ThemeTest | todo |
+| L04 | The pink look (colours, heart pattern, round shapes, bold titles) becomes the Girly style, light and dark | Theme.kt:28-113, Hearts.kt:37-194, Type.kt:13-29 | design | ContrastTest, screenshots | todo |
+| L05 | Duplicate protection is explained | SettingsScreen.kt:297-305 | f:settings | SettingsScreenTest | todo |
+| L06 | Tools with live status: Refresh missing prices, Re-check classification, Process pending now | SettingsScreen.kt:313-386 | f:settings | SettingsScreenTest | todo |
+| L07 | Personal details: 12 field types; add, edit, delete with question; next type suggested; label from the type; keyboard per type; "Enter a label", "Enter a value". **[change FIX-09]** stored encrypted | PersonalDataScreen.kt:83-454 | f:settings, data | PersonalDetailsTest | todo |
+| L08 | Personal details keep the order they were added; saving one deleted meanwhile adds it again | SqlitePersonalDataRepository.kt:23-49 | data | PersonalDataRepositoryTest | todo |
+| L09 | **[change]** Backup was open JSON. Now encrypted. Kept merge rules: one transaction, nothing deleted, a link is replaced only by a newer one, tags only added, folder origins only get stronger, personal details by label and value, history by URL and time, waiting links skipped when already saved | BackupManager.kt:83-410 | data, security | BackupMergeTest | todo |
+| L10 | Import lists what was added; "everything was already in your stash"; waiting links start afterwards; a newer format is refused clearly | BackupManager.kt:31-60, 195-236, SettingsScreen.kt:502-620 | f:settings | BackupScreenTest | todo |
+| L11 | File name with the date (`…-yyyyMMdd`), system file picker | SettingsScreen.kt:509-547 | f:settings | BackupScreenTest | todo |
+| L12 | API key encrypted with the Keystore. **[change]** the encrypted backup now contains keys. **[change FIX-08]** a failed read never deletes a key | SecureKeyStore.kt:22-138 | security, data | SecretStoreTest | todo |
+| L13 | About: version and privacy text. **[change]** plus "Made by Kandregula Sharvin", licences, what's new, report a problem | SettingsScreen.kt:393-412 | f:settings | SettingsScreenTest | todo |
+| L14 | No Android cloud backup | AndroidManifest.xml:20 | app | ManifestSecurityTest | todo |
+| L15 | Loading, empty and no-result state on every list; sort menu marks the current choice; search boxes have a clear button | LinkComponents.kt:893-1130 | ui | Screenshots | todo |
+
+## M. Data layer
+
+| ID | Feature / behaviour | Source | Module | Test | Status |
+|---|---|---|---|---|---|
+| M01 | Lists update at once and after every change; no work on the main thread | VaultDatabase.kt:250-300 | data | DatabaseObserveTest | todo |
+| M02 | Write-ahead logging; a change and its clean-up share one transaction; screens are told only after it is stored | VaultDatabase.kt:37-48, 283-300 | data | DatabaseObserveTest | todo |
+| M03 | At most 900 values per query, tags loaded in groups, special search characters escaped | VaultDatabase.kt:418-500, 601-612 | data | LinkRepositoryTest.bigLists | todo |
+| M04 | Database upgrades only add things and are tested on a real older file ([PLAN section 5](PLAN.md#5-database)) | VaultDatabase.kt:140-188 | data | MigrationTest | todo |
