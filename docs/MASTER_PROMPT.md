@@ -12,19 +12,32 @@ It says which skill and which subagent to use for each job.
 
 ## 0. Start here
 
+0. **Resuming?** If `docs/PROGRESS.md` exists, read it, check the branch and last test result, and continue
+   from the next unfinished task. Do not start over.
 1. Read this whole file, `CLAUDE.md` and the `stashista-master` skill.
 2. Check the inputs:
    - **Original source:** `reference/LinkVault/` (from `LinkVault.zip`, v1.2.0). It is git-ignored.
      If it is missing, ask the user for it and wait. Do not guess at old behaviour.
+     Its `docs/V3_CONTRACTS.md`, `docs/V2_CONTRACTS.md`, `docs/ARCHITECTURE.md` and
+     `docs/BENCHMARK_DUPLICATES.md` explain how it behaves.
+     **It has no test files**, and its `signing/` folder holds the old app's key: never use, print, copy or
+     commit anything from that folder. Stashista gets its own new key.
    - **Tools:** Git; GitHub CLI at `%USERPROFILE%\tools\gh\bin\gh.exe`; Java 17 under
-     `%USERPROFILE%\tools\jdk`; Android SDK (API 36) at `%USERPROFILE%\tools\android-sdk`.
-     Ask before any single download larger than 3 GB.
+     `%USERPROFILE%\tools\jdk`; Android SDK (platform 37.1, build tools 37.0.0) at
+     `%USERPROFILE%\tools\android-sdk`; Gradle 9.9.4 under `%USERPROFILE%\tools\gradle`, only for creating the
+     project's own Gradle wrapper. `JAVA_HOME` and `ANDROID_HOME` are set for the user.
+     To add SDK packages use `cmdline-tools\latest\bin\android.exe --no-metrics sdk install <package>`, with
+     names such as `platforms/android-37.1`. Ask before any single download larger than 3 GB.
    - **Groq test key:** read it only from the `GROQ_TEST_KEY` environment variable. If it is unset,
      skip live AI tests and say so. Never write a key to a file, log, commit or message.
 3. Run Phase 0 (section 12), show the user the mockups and plan, and wait for approval.
    After that, work through the phases without stopping unless you are truly blocked.
 
 Report honestly. Never claim something works unless you ran it. Say what was not tested.
+
+**Work so it can be interrupted.** This build spans several sessions and may hit a usage limit at any time.
+After each finished task, commit, push the branch and update `docs/PROGRESS.md`: what is done, what is in
+progress, the next task, and any known problem. Keep it short.
 
 ---
 
@@ -49,15 +62,20 @@ Principles, in priority order:
 | Language and UI | Kotlin, Jetpack Compose, Material 3 | Same as the original; best access to Android sharing and security |
 | Structure | Multi-module Gradle, version catalog, convention plugins | Keeps a change in one tab away from the others |
 | Async | Coroutines and Flow | Same as the original |
-| Storage | Port the tested v1.2 SQLite repositories behind interfaces | Already covered by tests; do not rewrite into another library without a measured reason |
+| Storage | Port the v1.2 SQLite repositories behind interfaces | They already work; do not rewrite into another library without a measured reason |
 | Background work | WorkManager plus the durable pending queue | Survives the app being closed |
 | Images | Coil | Same as the original |
 | Secrets | Android Keystore, AES-256-GCM | Platform standard |
 | Dependency wiring | Manual `AppContainer` | Simple and already works |
 
 - `applicationId` and root package: `com.stashista.app`. Version `1.0.0`, versionCode 1.
-- `compileSdk` and `targetSdk` at least 36 (current Play requirement; re-check it). `minSdk` 26.
-- Use the newest stable, mutually compatible versions. Check release notes; do not rely on memory.
+- `targetSdk` at least 36 (current Play requirement; re-check it). `minSdk` 26.
+- **This set was test-built on the user's PC on 15 December 2026, so start with it:** Gradle 9.9.4, Android
+  Gradle Plugin 9.5.3, Kotlin Compose plugin 2.5.0, Compose BOM 2026.12.00, Java 17, and
+  `compileSdk { version = release(37) { minorApiLevel = 1 } }` (this Compose version will not build against
+  37.0 or 36). With this plugin version, do not also apply the separate Kotlin Android plugin.
+- The old app uses much older libraries (Compose compiler 1.5.10, Coil 2, Navigation 2.7). Expect to adapt
+  ported code. Choose current stable versions and check release notes; do not rely on memory.
 - Every new dependency needs a one-line reason in the pull request.
 
 ### Modules
@@ -89,8 +107,11 @@ Rules:
 ## 3. How to rebuild
 
 Build a new app, but **port** the tested v1.2 logic instead of reinventing it: canonical keys and
-duplicate guard, scraper, price parsing, creators, folder rules, additive AI sorting, repositories
-and their tests. Rewrite the UI layer cleanly into modules.
+duplicate guard, scraper, price parsing, creators, folder rules, additive AI sorting, repositories. Rewrite the UI layer cleanly into modules.
+
+The old tests are not in the zip, so before changing a ported file, write tests that pin down its current
+behaviour: duplicate keys, migrations and repositories, folder rules, additive sorting, price parsing,
+creators, the step scale and lost-update protection.
 
 Before porting, create `docs/PARITY.md`: one row per feature in section 4 and per public behaviour
 found in the reference code, with columns *source file*, *new module*, *test*, *status*. The release
@@ -157,7 +178,7 @@ send to AI, reprocess, refresh price, add to or remove from cart, delete.
 - Social links open in their own app with a web fallback.
 - Light, dark and girly looks; stats in Settings; backup export and import.
 
-Data-safety rules that fixed real bugs; keep them and their tests:
+Data-safety rules that fixed real bugs; keep them and test them:
 - Re-read a row right before writing and three-way merge, so a slow scrape cannot overwrite an edit.
 - Merging duplicates must keep cart, order, price and tags.
 - Database upgrades are additive and tested against a real older database.
@@ -384,7 +405,7 @@ transfer for app data. Never log URLs, keys or personal details in release build
   motion. Shared helpers only.
 - **Logo:** an original mark that reads at 24 px, works in one colour, and does not resemble the old app.
   Adaptive and monochrome icons.
-- **Tests:** port all v1.2 tests. Add tests for sharing, import limits, backup (right password, wrong
+- **Tests:** the behaviour tests from section 3, plus tests for sharing, import limits, backup (right password, wrong
   password, other phone, damaged file), shred, the slider, key switching, AI call counts, profiles and
   joining creators. Screen tests for each tab. Screenshot tests for both styles in light and dark.
 - **Real phone:** test sharing between two phones through WhatsApp, opening the received file, app
@@ -424,7 +445,7 @@ palettes and logo options. A fresh reviewer who has not seen the discussion revi
 elephant-goldfish method). **Stop and get the user's approval of the plan, look and logo.**
 
 ### Phase 1: foundation
-Gradle modules, checks, CI, `:core:model`, `:core:data` with ported tests, design system, empty tabs in
+Gradle modules, checks, CI, `:core:model`, `:core:data` with behaviour tests, design system, empty tabs in
 the navigation shell. The app builds and opens.
 
 ### Phase 2: save and browse
