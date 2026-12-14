@@ -895,7 +895,7 @@ drawing our own. Light haptic tick when a handle reaches a new stop, at most one
 visible, but disabled at full range. TalkBack: each handle has its own name ("Lowest price"), spoken value, and up/down steps by one stop. Filtering runs
 150 ms after the last move; labels follow at once.
 
-**Larger steps above 1M (Q1, approved), because** with the v1.2 steps, one creator with 100 million followers gives 2,036 stops, and 10K–1M covers only 1.3% of the line.
+**Larger steps above 1M (Q1, approved).** Reason: with the v1.2 steps, one creator with 100 million followers gives 2,036 stops, and 10K–1M covers only 1.3% of the line.
 With 650 million the v1.2 limit of 5,000 stops is reached at 248 million. Prices are fine (₹150,000 gives 39 stops). Steps above 1M: 500K to 10M, 5M to 100M,
 then 50M. Prices and values up to 1M keep the v1.2 steps.
 
@@ -1070,12 +1070,12 @@ Together: P4-01, P4-02, P4-04, P4-05, P4-06. Then P4-07, P4-08, P4-09.
 
 | ID | Module | Work | Needs | Proof | Agent | Area branch |
 |---|---|---|---|---|---|---|
-| P5-01 | core:data | `BackupContent` for every table; write gate; `ShredTarget` | P4-12 | `BackupContentTest` (every table and column is covered or listed as left out), `BackupMergeTest` | FB | core/foundation |
+| P5-01 | core:data | `BackupContent` for every table; write gate; `ShredTarget` | P4-12 | `BackupContentTest` (every table and column is covered or listed as left out), `BackupMergeTest` (also more than 3 profiles, and person numbers) | FB | core/foundation |
 | P5-02 | core:security | `BackupService` | P5-01 | All `Backup…Test` in SECURITY_PLAN 11 | SE | core/foundation |
 | P5-03 | core:security | `ShredService`, interrupted shred | P5-01 | `ShredSelectedTest`, `ShredCrashResumeTest`, `ShredKeystoreTest` | SE | core/foundation |
 | P5-04 | core:designsystem | Girly style, all palettes, custom accent | P4-12 | `ContrastTest` for every palette, light and dark | PD | tab/settings |
 | P5-05 | core:ui | Girly texts and folder emoji, reduced motion, density, text size 200% | P5-04 | Screenshots in both styles | FB | tab/settings |
-| P5-06 | feature:settings | All 8 groups, search, backup and shred screens, About | P5-02, P5-03 | `SettingsSearchTest`, `BackupScreenTest`, `ShredScreenTest` | FB | tab/settings |
+| P5-06 | feature:settings | All 8 groups, search, backup and shred screens, About | P5-02, P5-03 | `SettingsSearchTest`, `BackupScreenTest`, `ShredScreenTest` (also the 5-second hold without a phone lock) | FB | tab/settings |
 | P5-07 | app | App lock, hide in recents, shred targets for WebView, images and workers | P5-03, P5-06 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest`, `ShredWebViewTest` | SE | core/foundation |
 | P5-08 | all | Phase check, APK, report | all | as P1-12 | GK | |
 
