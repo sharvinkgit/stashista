@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Look for secrets and private files
+        run: |
+          if git grep -nIE 'gsk_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' -- . ':!.github/workflows/ci.yml'; then
+            echo "A secret is in the repository."; exit 1
+          fi
+          if git ls-files | grep -iE '\.(jks|keystore)$|keystore\.properties|AUTHORSHIP_PROOF|^reference/'; then
+            echo "A private file is in the repository."; exit 1
+          fi
+
+      - name: Is there an app to build yet?
+        id: app
+        run: if [ -f gradlew ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-java@v4
+        if: steps.app.outputs.ready == 'true'
+        with:
+          distribution: microsoft
+          java-version: '17'
+          cache: gradle
+
+      - name: Test and build
+        if: steps.app.outputs.ready == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest lintDebug assembleDebug

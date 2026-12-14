@@ -1,0 +1,28 @@
+# Secrets and signing
+*.jks
+*.keystore
+keystore.properties
+local.properties
+.env*
+*private-keep-safe*
+*AUTHORSHIP_PROOF*
+
+# Old app, kept locally for porting
+reference/
+LinkVault*.zip
+
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+captures/
+.cxx/
+
+# Editors and system
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
