@@ -2,7 +2,7 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 0 approved, 1 starting. **Branch:** `docs/phase-0-plan`. **App code:** none yet.
+**Phase:** 1 (foundation). **Branch:** `core/foundation`; tasks on `task/P1-…`.
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is not set (needed in Phase 3).
@@ -17,4 +17,10 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- Merge this branch into `develop`, then P1-01.
+- P1-02, then P1-03, P1-05, P1-08 and P1-09 (order in `PLAN.md` section 10).
+
+## Phase 1 tasks done
+- P1-01 project, 18 empty modules, module check, CI. Debug and unsigned release build pass.
+
+## Known problems
+- Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.
