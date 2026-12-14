@@ -895,8 +895,9 @@ drawing our own. Light haptic tick when a handle reaches a new stop, at most one
 visible, but disabled at full range. TalkBack: each handle has its own name ("Lowest price"), spoken value, and up/down steps by one stop. Filtering runs
 150 ms after the last move; labels follow at once.
 
-**Open point:** with the v1.2 steps, one creator with 100 million followers gives 2,036 stops, and 10K–1M covers only 1.3% of the line.
-With 650 million the v1.2 limit of 5,000 stops is reached at 248 million. Prices are fine (₹150,000 gives 39 stops). See question Q1.
+**Larger steps above 1M (Q1, approved), because** with the v1.2 steps, one creator with 100 million followers gives 2,036 stops, and 10K–1M covers only 1.3% of the line.
+With 650 million the v1.2 limit of 5,000 stops is reached at 248 million. Prices are fine (₹150,000 gives 39 stops). Steps above 1M: 500K to 10M, 5M to 100M,
+then 50M. Prices and values up to 1M keep the v1.2 steps.
 
 ## 7. Site names
 
@@ -1014,7 +1015,7 @@ Together: after P1-02 → P1-03, P1-05, P1-08, P1-09. `core:model` and `core:dat
 | P2-04 | core:domain | Folder similarity, rule topics, organizer without AI, re-check tool, `LinkOpener` | P2-03 | `FolderSimilarityTest`, `AdditiveSortingTest`, `OrganizerTest`, `ReclassifierTest`, `LinkOpenerTest` | FB | core/foundation |
 | P2-05 | core:domain | Prices and shop ranges; creators | P2-03 | `PriceRefresherTest`, `SitePriceTest`, `CreatorResolverTest`, `FollowerCountTest`, `NoAiOnOpenTest` | FB | core/foundation |
 | P2-06 | core:data | Library `FolderSource`, distinct counts, `deleteImpact` | P1-12 | `FolderStatsTest`, `FolderSourceContractTest` | FB | core/foundation |
-| P2-07 | core:ui | `StepRangeSlider` (old steps until Q1 is answered) | P1-12 | `StepRangeSliderTest` with TalkBack actions, screenshots | FB | core/foundation |
+| P2-07 | core:ui | `StepRangeSlider` | P1-12 | `StepRangeSliderTest` with TalkBack actions, screenshots | FB | core/foundation |
 | P2-08 | core:ui | Long-press menu, folder picker, dialogs, multi-select for every list, Add link, progress banner | P1-12 | `LinkActionsSheetTest`, `FolderPickerTest`, `FolderDialogsTest`, `AddLinkDialogTest`, `ProcessingBannerTest` | FB | core/foundation |
 | P2-09 | core:ui | Folder browser and folder page from any `FolderSource`; filter motion | P2-07, P2-08 | `FolderBrowserTest`, `FolderPageTest`, `FolderVisibilityTest`, `StagedListTest` | FB | tab/folders |
 | P2-10 | feature:home | Home | P2-08 | `HomeScreenTest`, `HomeCategoriesTest` | FB | tab/home |
@@ -1104,13 +1105,13 @@ Together: P5-01 and P5-04 first; then P5-02 and P5-05; P5-03 after P5-02 (same m
 | **Reading Instagram, TikTok and others** | These sites answer differently by country, time and network. Tests use saved pages; live results are never guaranteed |
 | **Play Console** | Only if the app goes to the Play Store |
 
-## 12. Questions for the user
+## 12. Decisions by the user
 
-The plan works with the proposed answer until you decide.
+Approved on 15 December 2026: this plan, look **B Shelf**, default palette **Harbour**, logo **C1 Magpie**, and the *proposal* in
+each of Q1 to Q4 below. The user can still change Q1 to Q4; ask again if one turns out to cost more than described.
 
 - **Q1 Follower slider.** With the old steps, one very big creator makes the slider almost unusable between 10K and 1M (section 6).
   *Proposal:* above 1M use larger steps: 500K to 10M, 5M to 100M, then 50M. Then 650M followers need 103 stops instead of 5,000.
-  Until you answer, the old steps stay.
 - **Q2 Crawler name (PARITY G02).** The old app reads some social pages by calling itself Facebook's crawler. The security plan advises an honest
   name. *Proposal:* honest name; some Instagram and Facebook titles, pictures and follower counts will then be missing.
 - **Q3 Site icons (PARITY A24).** The old app asks Google for missing icons, so Google learns which sites you save. *Proposal:* stop.

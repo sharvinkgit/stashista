@@ -44,7 +44,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | A21 | Short links (37 known hosts) and Instagram/Facebook `/share/` links are resolved first, then keyed by the final URL. Login-wall addresses are never stored | LinkProcessor.kt:58-92, 625-647 | domain | ShareLinkResolveTest | todo |
 | A22 | A saved link deleted while it is being processed again is saved again (the user queued it) | LinkProcessor.kt:405-421 | domain | SavePipelineTest | todo |
 | A23 | Titles for pages without one: "Instagram reel", "Instagram post", "YouTube video", "<App> link", "Untitled link". Image links: the file name if it has 3 to 60 characters with a letter, else "Image from <domain>" | LinkProcessor.kt:669-702 | domain | FallbackTitleTest | todo |
-| A24 | **[ask]** Missing site icons came from Google's icon service, which learns every saved domain. Plan: the site's own icon, else a letter | LinkProcessor.kt:709-711, Scraper.kt:378 | domain | ScraperTest | todo |
+| A24 | **[change, user agreed 15 Dec 2026]** Missing site icons came from Google's icon service, which learns every saved domain. Plan: the site's own icon, else a letter | LinkProcessor.kt:709-711, Scraper.kt:378 | domain | ScraperTest | todo |
 | A25 | Add link dialog: link, optional title, Paste. "Enter a link", "That doesn't look like a valid link", "Clipboard is empty" | LinkActions.kt:973-1085 | ui | AddLinkDialogTest | todo |
 | A26 | **[change FIX-17]** v1.2 read the clipboard when the dialog opened ("Pasted from clipboard"). Now a Paste button appears when the clipboard holds text, and it is read only on tap | LinkActions.kt:983-995 | ui | AddLinkDialogTest | todo |
 
@@ -171,7 +171,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
 | G01 | Limits: page 1.5 MB, JSON 200 KB, scripts 600,000 characters, 4,000 characters of text kept (price lines first, 60,000 scanned, 300 per line); connect 15 s, read 20 s, call 45 s. **[change]** size and total time follow [SECURITY_PLAN section 9.3](SECURITY_PLAN.md) | Scraper.kt:60-99, 366-376, 603-661, AppContainer.kt:54-61 | domain | GuardedHttpLimitsTest | todo |
-| G02 | **[ask]** Instagram, Facebook and Threads were read with Facebook's crawler name first, then as a phone browser. The security plan advises an honest browser name; some social titles and follower counts would then be missing | Scraper.kt:63-95, 268-360, CreatorResolver.kt:66 | domain | ScraperTest | todo |
+| G02 | **[change, user agreed 15 Dec 2026]** Instagram, Facebook and Threads were read with Facebook's crawler name first, then as a phone browser. The security plan advises an honest browser name; some social titles and follower counts would then be missing | Scraper.kt:63-95, 268-360, CreatorResolver.kt:66 | domain | ScraperTest | todo |
 | G03 | Bot walls and login pages are not used as content | Scraper.kt:453-456, 268-315 | domain | ScraperTest | todo |
 | G04 | Details from meta tags, JSON-LD, YouTube and TikTok oEmbed; first large image; best icon | Scraper.kt:411-600, 680-750 | domain | ScraperTest | todo |
 | G05 | Price order: Shopify `/products/<name>.js`, JSON-LD, meta, itemprop, then on product pages shop selectors, data attributes, scripts, plain text | Scraper.kt:506-600, 753-1135 | domain | PriceExtractionTest | todo |

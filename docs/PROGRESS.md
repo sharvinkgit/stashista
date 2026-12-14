@@ -2,7 +2,7 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 0 (plan). **Branch:** `docs/phase-0-plan`. **App code:** none yet.
+**Phase:** 0 approved, 1 starting. **Branch:** `docs/phase-0-plan`. **App code:** none yet.
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is not set (needed in Phase 3).
@@ -11,9 +11,10 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
   After those edits the SQL schema was run again (works); the Kotlin contracts were not compiled again.
 
 ## Waiting for the user
-- Approval of the plan, and a look, palette and logo (recommended: B Shelf, Harbour, C1 Magpie)
-- Answers to Q1 to Q4 in `PLAN.md` section 12. Until then the proposals are not applied.
+- Nothing blocks Phase 1. Before P2-19 the user makes the release signing key (P2-00).
+
+## Decisions (15 December 2026)
+- Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- Record the answers here and in `PLAN.md`, open the pull request to `develop`, then start P1-01.
-- Before P2-19 the user makes the release signing key (P2-00).
+- Merge this branch into `develop`, then P1-01.
