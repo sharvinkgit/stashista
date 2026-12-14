@@ -943,12 +943,12 @@ Files are in `reference/LinkVault/app/src/main/java/com/linkvault/app/`. Securit
 
 ### Newer libraries
 
-Versions below are the newest stable ones listed in the Maven repositories on 15 December 2026. Only the set in the master prompt
-was test-built. P1-01 must build with all of them and write the result into `libs.versions.toml`.
+Versions below are the newest stable ones listed in the Maven repositories on 15 December 2026. P1-01 built all
+of them together (debug and minified release) without changing a version; they are in `libs.versions.toml`.
 
 | Library | v1.2 → now | What changes in ported code |
 |---|---|---|
-| Android Gradle Plugin, Kotlin | 8.2.2, 1.9.22 → 9.5.3, 2.5.0 | No Kotlin Android plugin, no `composeOptions`; `compilerOptions` instead of `kotlinOptions`. `:core:model` uses the Kotlin **JVM** plugin: prove in P1-01, else make it an Android library |
+| Android Gradle Plugin, Kotlin | 8.2.2, 1.9.22 → 9.5.3, 2.5.0 | No Kotlin Android plugin, no `composeOptions`; `compilerOptions` instead of `kotlinOptions`. `:core:model` uses the Kotlin **JVM** plugin (proven in P1-01, with test fixtures) |
 | Compose BOM | 2024.02 → 2026.12.00 | `animateItemPlacement` → `animateItem`; `LocalClipboardManager` → `LocalClipboard` (suspend); `menuAnchor()` needs a type; `autoCorrect` → `autoCorrectEnabled`; the icon library is no longer developed: own icons |
 | Coil | 2.5.0 → 3.7.0 | New package `coil3`, separate OkHttp network part, loader built in `:app` on `GuardedHttp` |
 | OkHttp | 4.12.0 → 5.5.1 | Response body is never null; separate Android and JVM parts |
@@ -958,7 +958,7 @@ was test-built. P1-01 must build with all of them and write the result into `lib
 | New: WorkManager 2.12.0 | | Background queue (required by the prompt) |
 | New: Biometric 1.4.0 | | App lock and Shred confirmation |
 | New: core-splashscreen 1.2.0 | | Waits for settings, so the theme does not flash |
-| Tests only: Robolectric 4.18.1, Roborazzi 1.82.0, Turbine 1.2.1, OkHttp MockWebServer | | Fast database and screenshot tests without a phone. Google's own screenshot tool is still alpha |
+| Tests only: Robolectric 4.18.1, Roborazzi 1.82.0, Turbine 1.2.1, OkHttp `mockwebserver3` | | Fast database and screenshot tests without a phone. With Java 17 they run as Android 15 (SDK 35); newer versions need Java 21. Google's own screenshot tool is still alpha |
 
 ## 9. Risks
 
