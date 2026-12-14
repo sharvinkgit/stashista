@@ -321,8 +321,8 @@ A factory reset, another user profile, or an app signed with another key also lo
 2. Pass 1: check every piece, apply `JsonGuardInputStream`, count and preview what will be added.
 3. Pass 2: after **Import**, encrypt secrets for Keystore again and write everything in **one SQLite transaction**.
    An error, missing last piece or cancel rolls back.
-4. Settings and photos are not in SQLite. Write photos to a staging folder and put an `import_journal` row in the
-   same transaction. After commit apply settings and move the files, then delete the row. If the app dies,
+4. Settings are in SQLite and join the same transaction. Photos are files: write them to a staging folder and put an
+   `import_journal` row in the transaction. After commit move the files, then delete the row. If the app dies,
    finish from the journal at next start.
 5. Keep the v1.2 merge rules. Never overwrite an existing key or personal detail without showing it.
 6. Data from the user's own backup still goes through `UrlSafety` and the normal repositories.
@@ -333,7 +333,7 @@ A factory reset, another user profile, or an app signed with another key also lo
 
 - Two AES-256-GCM Keystore keys: `stashista.apikeys.v1` and `stashista.personal.v1`, so Shred can destroy one only.
   Encrypt and decrypt only, GCM, no padding, randomised encryption required.
-- Stored value: `version(1) | nonce(12) | ciphertext + tag`. AAD is the table, row ID and column, so values
+- Stored value: `version(1) | nonce(12) | ciphertext + tag`. AAD is the table, a random `secret_id` made before the row, and the column, so values
   cannot be swapped between rows. Let the Keystore choose the nonce.
 - **No** `setUserAuthenticationRequired`: adding a fingerprint or removing the screen lock would destroy the key and
   the user's data. **No** `setUnlockedDeviceRequired`: background AI work would fail. No StrongBox: slow, not on all phones.
@@ -369,8 +369,9 @@ A factory reset, another user profile, or an app signed with another key also lo
 
 ### 6.4 `ShredService`
 
-`:core:security` defines `ShredTarget`. Each module registers what it owns, so nothing is forgotten.
-After the backup offer, typing **SHRED** and the lock check:
+`ShredTarget` is defined in `:core:model` ([PLAN 4.7](PLAN.md)). Each module registers what it owns, so nothing is forgotten.
+After the backup offer and typing **SHRED**, the user confirms with fingerprint or phone PIN. If the phone has no lock, they hold
+the button for 5 seconds instead; letting go early cancels.
 
 **Everything**
 1. Write a marker file (`shred.pending`, with the choices) to `noBackupFilesDir`. Flush it to disk.
@@ -389,7 +390,7 @@ The app **closes**; the next open is first launch. Say so before the last tap.
 3. `PRAGMA secure_delete = ON` and read it back. Delete the rows in one transaction.
 4. Delete the files, temporary files and memory caches in the table.
 5. Close other database connections. `VACUUM`, then `PRAGMA wal_checkpoint(TRUNCATE)`; require `busy = 0`.
-6. Reset in-memory state, open the gate, remove the marker last.
+6. Reset in-memory state, call `resume()` on every target (opens the gate, restarts work), remove the marker last.
 
 | Choice | Deletes |
 |---|---|
@@ -412,7 +413,9 @@ The app **closes**; the next open is first launch. Say so before the last tap.
 
 ## 7. Ways into the app
 
-One exported activity (`MainActivity`, `singleTask`, `taskAffinity=""`). Everything else is `exported="false"`.
+One exported activity (`MainActivity`, `singleTask`, `taskAffinity=""`). Everything else of ours is `exported="false"`.
+Libraries such as WorkManager add a few permission-protected parts and permissions to the final manifest; `ManifestSecurityTest`
+has a short list of exactly those and fails on anything new.
 `IncomingIntentParser` (`:app`) turns an intent into `SaveUrl`, `PreviewLink`, `PreviewFile` or `Ignore`. It runs in
 `onCreate` **and** `onNewIntent`, ignores unknown extras, catches `BadParcelableException`, and skips launches from history.
 
@@ -435,7 +438,7 @@ One exported activity (`MainActivity`, `singleTask`, `taskAffinity=""`). Everyth
 - Android's share sheet cannot be told to put WhatsApp first. Show our own **WhatsApp** button (explicit package,
   listed under `<queries>`) next to **More apps**.
 - Every `PendingIntent` is `FLAG_IMMUTABLE` and names its target.
-- Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `USE_BIOMETRIC`. No storage, contacts or location. Do not add
+- Permissions we ask for ourselves: `INTERNET`, `ACCESS_NETWORK_STATE`, `USE_BIOMETRIC`. No storage, contacts or location. Do not add
   `ACCESS_LOCAL_NETWORK`: with target SDK 37, Android itself then blocks local devices, also in WebView **[checked]**.
 
 **"Open with" needs a clear description.** On Android 12 and newer, normal taps on web links go to the default browser
@@ -522,7 +525,6 @@ Only HTML, XML, JSON and images are read. No SVG from the web. Regular expressio
 ### 9.5 Adult sites (creator websites only; never applied to links the user saves)
 - Bundled list with exact and sub-domain match, plus whole-word checks on host, path and title.
 - Check every redirect hop. If a short link cannot be followed, or the check fails, do not show it.
-- Ship the list as hashes so it is not readable in the app.
 
 ## 10. Photos
 
@@ -609,7 +611,7 @@ file access off in WebView, no JavaScript bridge, no nested intents.
 
 1. **Backup encryption uses pieces** instead of one encryption (§5.1). Needed for safe memory use.
 2. **`about` in shared profiles:** section 10 gives profiles a description, section 7 does not list it as shared. This plan
-   includes it and shows it before sending. Remove it if unwanted.
+   includes it and shows it before sending. The user decides (PLAN Q4).
 3. **Facebook crawler name:** v1.2 gets some social previews by pretending to be Facebook. Section 8 of the prompt says not to
    bypass blocks. Recommendation: use an honest browser name; some social titles and follower counts will then be missing.
 4. **Favicons:** section 1 says data leaves only when needed. Stop using Google's icon service.

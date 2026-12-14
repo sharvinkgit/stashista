@@ -260,7 +260,7 @@ Sizes in sp, line height in sp, weight. Map once in `Typography`; screens never 
 - Check that the bundled files draw ₹, €, £ and accented Latin. Other scripts fall back to the phone's font; test Hindi and Telugu titles for clipped marks.
 - Prices and counts use tabular, lining figures (`fontFeatureSettings = "tnum, lnum"`).
 - Sentence case. No letter spacing changes below 20 sp.
-- A title that does not fit goes one step smaller (C 34 to 27, B 26 to 23), then wraps to two lines.
+- A title that does not fit goes one step smaller (C 34 to 27, B 26 to 23), then wraps to two lines. Profile names too: the mockup cuts them on very narrow screens.
 
 ## 4. Shape, spacing, elevation
 

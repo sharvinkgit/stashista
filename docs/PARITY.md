@@ -43,7 +43,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | A20 | Run messages: "No pending links", "Processed n links", "Processed n of m – k still pending (tap Sync to retry)", "Processing stopped: …", "Network error: …", "Invalid URL" | LinkProcessor.kt:205-224, 427 | domain, ui | SavePipelineTest | todo |
 | A21 | Short links (37 known hosts) and Instagram/Facebook `/share/` links are resolved first, then keyed by the final URL. Login-wall addresses are never stored | LinkProcessor.kt:58-92, 625-647 | domain | ShareLinkResolveTest | todo |
 | A22 | A saved link deleted while it is being processed again is saved again (the user queued it) | LinkProcessor.kt:405-421 | domain | SavePipelineTest | todo |
-| A23 | Titles for pages without one: "Instagram reel", "Instagram post", "YouTube video", "<App> link", "Image from <domain>", "Untitled link" | LinkProcessor.kt:669-702 | domain | FallbackTitleTest | todo |
+| A23 | Titles for pages without one: "Instagram reel", "Instagram post", "YouTube video", "<App> link", "Untitled link". Image links: the file name if it has 3 to 60 characters with a letter, else "Image from <domain>" | LinkProcessor.kt:669-702 | domain | FallbackTitleTest | todo |
 | A24 | **[ask]** Missing site icons came from Google's icon service, which learns every saved domain. Plan: the site's own icon, else a letter | LinkProcessor.kt:709-711, Scraper.kt:378 | domain | ScraperTest | todo |
 | A25 | Add link dialog: link, optional title, Paste. "Enter a link", "That doesn't look like a valid link", "Clipboard is empty" | LinkActions.kt:973-1085 | ui | AddLinkDialogTest | todo |
 | A26 | **[change FIX-17]** v1.2 read the clipboard when the dialog opened ("Pasted from clipboard"). Now a Paste button appears when the clipboard holds text, and it is read only on tap | LinkActions.kt:983-995 | ui | AddLinkDialogTest | todo |
@@ -62,7 +62,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | B08 | "Already in your stash: <title>", also when a short link resolves to a saved item | LinkProcessor.kt:101-115 | domain | SavePipelineTest | todo |
 | B09 | **[change FIX-11]** Deleting a link forgets its key at once, for **every** way of deleting (menu, orders, folder delete, shred) | DuplicateGuard.kt:388-393, LinkActions.kt:437-440, OrdersScreen.kt:163-165 | domain, data | DuplicateGuardTest.deleteThenSaveAgain | todo |
 | B10 | Speed stays near the old benchmark: lookup 0.035 µs, key 4.2 µs, loading 10,000 keys about 30 ms | reference `docs/BENCHMARK_DUPLICATES.md` | domain | DuplicateGuardBenchmark | todo |
-| B11 | Merging duplicates keeps the oldest row and any cart, order, price, tags, locked title and product type | StartupUpgrader.kt:95-175 | model, data | MergeDuplicatesTest | todo |
+| B11 | Merging duplicates keeps the oldest row and any cart, order, price, tags, locked title and product type. **[new]** also profile links and AI queue rows | StartupUpgrader.kt:95-175 | model, data | MergeDuplicatesTest | todo |
 | B12 | **[change]** The one-time startup upgrade (fill keys, merge) is not needed: the key column is UNIQUE from day one. The merge rule stays, for import and re-keying | StartupUpgrader.kt:46-120 | data | MergeDuplicatesTest | todo |
 
 ## C. Sorting and classification
@@ -130,7 +130,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | E08 | Changing the type away from Product removes the link from the cart. **[change FIX-16]** also clears the order mark | SqliteLinkRepository.kt:347-373 | data | LinkRepositoryTest | todo |
 | E09 | Saving the same URL again updates it but keeps id, date, cart, order, locked title and type, and the folder when `userSorted`; tags are only added | SqliteLinkRepository.kt:202-257 | data | LinkRepositoryTest | todo |
 | E10 | **[change FIX-03]** Slow work never overwrites an edit: read again and merge in **one** transaction. Groups: placement, price, cart, title. A value changed meanwhile wins | LinkMerge.kt:16-67, LinkProcessor.kt:405-412 | model, data | LinkMergeTest, LostUpdateTest | todo |
-| E11 | Small edits (move, cart, tag, title) do not change `updatedAt` | SqliteLinkRepository.kt:315-500 | data | LinkRepositoryTest | todo |
+| E11 | Move, title, type, cart and order edits set `updatedAt`; adding or removing a tag does not. Backup import (L09) relies on this: the newer row wins | SqliteLinkRepository.kt:315-500 | data | LinkRepositoryTest | todo |
 | E12 | Reprocess refreshes details, only adds folders, keeps edited titles | LinkProcessor.kt:511-620 | domain | ReprocessTest | todo |
 | E13 | Picture: image, then site icon, then a coloured letter. Play mark on videos | LinkComponents.kt:85-296 | ui | LinkImageTest | todo |
 | E14 | Row, tile and product card with "Price n/a", "Unavailable", "In stock", "Sold out", "−n%", "+N" tags, "Add to cart" / "In cart" / "Ordered" | LinkComponents.kt:300-800 | ui | Screenshots | todo |
@@ -160,6 +160,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | F15 | Websites search matches the site name or domain only. Site name in a title: the part before " - " or " \| ", or a title of at most 3 words | WebsitesScreen.kt:71-89 | f:websites | SiteNameMatchTest | todo |
 | F16 | Shop price range badge ("₹99–₹15K", "~" when approximate), matched with or without `www.` | WebsitesScreen.kt:91-97, SitePriceService.kt:282-304 | f:websites | PriceRangeTextTest | todo |
 | F17 | Websites price filter. **[change]** v1.2 always showed unknown ranges; now the slider rules apply | WebsitesScreen.kt:100-260 | f:websites | StepRangeTest | todo |
+| F17b | Websites sort: Newest, Oldest, Title A–Z, Domain A–Z; returns to the top when changed | WebsitesScreen.kt:123-185, 303; HomeScreen.kt:81-95 | f:websites | WebsitesScreenTest | todo |
 | F18 | Visible shops refresh their range after 700 ms. **[change FIX-05]** never with AI | WebsitesScreen.kt:169-178 | f:websites, domain | NoAiOnOpenTest | todo |
 | F19 | Five tabs: Home, Products, Websites, Folders, Settings. Each keeps its scroll and state. The bar hides on inner pages | AppNavigation.kt:61-354 | app | NavigationTest | todo |
 | F20 | **[change]** Page change was a 693 ms fade. Now 150–350 ms, none with reduced motion | AppNavigation.kt:87 | design, app | Manual | todo |

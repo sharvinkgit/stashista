@@ -29,7 +29,8 @@ The work has six phases. After each one you get an app file to try and a short r
 | 6 Release | install the signed app |
 
 You will be asked for: approval of this plan and the look, four answers (section 12), your website, a phone with a
-cable, a Groq test key, and the password for the signing key, which only you type.
+cable, a Groq test key, and the password for the signing key, which only you type. The signing key is needed early, before the
+Phase 2 app: Android only updates an app signed with the same key, so a late change would wipe the links you saved while testing.
 
 ## 2. Modules
 
@@ -114,7 +115,7 @@ Package `com.stashista.core.model`. Section 4 is the truth for task P1-02; later
 changes this file. `LinkCategory`, `FolderOrigin`, `TagSource`, `FieldType`, `ThemeMode`, `FolderDeleteMode` and `HistoryEntry`
 keep their v1.2 form (`Models.kt`) and are not repeated.
 
-The Kotlin blocks below compile together (Kotlin 2.5.0, Java 17, checked 15 December 2026). The schema in section 5 was run on a
+The Kotlin blocks below compiled together (Kotlin 2.5.0, Java 17) before the review changes of 15 December 2026; P1-02 checks them again. The schema in section 5 was run on a
 computer with SQLite 3.49, not yet on Android 8.
 
 ### 4.1 Results and loading
@@ -194,7 +195,8 @@ interface LinkRepository {
     suspend fun addNew(links: List<LinkItem>): CopyResult
     /** Reads, changes and writes in one transaction. Null from [change] = no change. Returns the stored row, or null if gone. */
     suspend fun mutate(id: Long, change: (LinkItem) -> LinkItem?): LinkItem?
-    /** Gives a link a new URL and key. If the key belongs to another link, both are merged (PARITY B11). Returns the ID that stays. */
+    /** Gives a link a new URL and key. If the key belongs to another link, both are merged (PARITY B11):
+     *  profile links and AI queue rows are moved to the ID that stays, in the same transaction. Returns that ID. */
     suspend fun rekey(id: Long, url: String, key: String): Long?
 
     // User edits. They work on several links at once, for multi-select.
@@ -261,7 +263,7 @@ interface SavePipeline {
     /** Copies rows that already have their details (saved profile, import preview). Duplicate check, no page reads, no AI. */
     suspend fun copyIntoLibrary(source: FolderSource, linkIds: Set<Long>, folderPath: String?): CopyResult
 }
-data class CopyResult(val added: Int, val alreadySaved: Int)
+data class CopyResult(val added: Int, val alreadySaved: Int, val linkIds: List<Long>)   // library IDs of both kinds, for "add to a profile"
 
 data class PendingLink(val id: Long, val url: String, val title: String?, val folderPath: String?, val addedAt: Long, val attempts: Int, val lastError: Failure?)
 interface PendingRepository {
@@ -278,6 +280,10 @@ interface PendingRepository {
 return. The worker (network needed, one at a time, `APPEND_OR_REPLACE`): take the oldest row → resolve short and `/share/` links → key
 again → read the page → rules → `links.save(link, pendingId, forAi)`; `forAi` is set only if rules left a gap and AI is allowed. When the queue is empty or 20 links wait, one AI request sorts up to 20 of them. The link is
 visible before AI answers.
+
+**Retry.** The worker tries each waiting row once and always ends as finished, so new links never wait behind an old failure. If rows
+are left, a second unique work (`save-retry`) starts it again after 1 min, 10 min, 1 h, then every 6 h with a network. Sync and a new
+saved link also start it. Failed rows are never deleted by themselves.
 
 A "memory set" hit is confirmed with one database read by ID, so a deleted link can never be reported as saved.
 
@@ -315,6 +321,7 @@ interface CreatorRepository {
 interface CreatorService {
     fun refreshSoon(creatorIds: Collection<String>? = null)     // throttled, background, no AI
     suspend fun addSite(creatorId: String, url: String): Outcome<Unit>       // checked; adult or unclear = SITE_BLOCKED
+    suspend fun fetchProfilePhoto(profileUrl: String): Outcome<String>       // temporary file for PhotoSanitizer; often SITE_BLOCKED
 }
 
 enum class RangeSource { LOCAL, SHOPIFY, WOOCOMMERCE, JSONLD, AI }
@@ -448,13 +455,16 @@ interface AiStore {
     suspend fun enqueue(item: AiItem, job: AiJob)               // one row per link and job
     suspend fun nextBatch(job: AiJob, limit: Int, now: Long): List<QueuedAi>
     suspend fun finish(linkIds: Collection<Long>, job: AiJob)
-    suspend fun retryAfter(linkIds: Collection<Long>, job: AiJob, until: Long)
+    suspend fun retryAfter(linkIds: Collection<Long>, job: AiJob, until: Long, countsAsAttempt: Boolean)
+    suspend fun nextDue(): Long?                                // earliest not_before, to plan the next run
 }
 ```
 
 **Key switching.** For the first model of the job, try the usable keys in order. `RateLimited` → `rest(key, model)`, next key.
 `KeyRejected` → `markNotWorking`, next key, tell the user. `ServerError` → one retry after 2 s. `ModelUnavailable`, or every key
-resting → next model. Nothing left → `stop`, links stay queued with `retryAfter`.
+resting → next model. Nothing left → `stop`, links stay queued with `retryAfter`, and delayed
+work is planned for `nextDue()`. A missing or unusable answer counts as an attempt; a resting key, daily limit or no internet does not.
+After 3 attempts the link leaves the queue and keeps its rule-based folders.
 A repeat with a rejected parameter removed (v1.2) counts as a request too.
 
 **Batch size.** At most 20 links **and** 12,000 characters of page text per request, so 600 to 1,500 characters per link. Twenty
@@ -496,7 +506,7 @@ interface ProfileRepository {
     suspend fun addLinks(id: Long, linkIds: Collection<Long>)
     suspend fun removeLinks(id: Long, linkIds: Collection<Long>)
     fun observeSaved(): Flow<List<SavedProfile>>
-    suspend fun saveSnapshot(staged: StagedImport): Outcome<SavedProfile>       // one transaction; same title = date added
+    suspend fun saveSnapshot(staged: StagedImport): Outcome<SavedProfile>       // one transaction; same title = date added, then "(2)", "(3)"
     suspend fun deleteSaved(id: Long)
 }
 ```
@@ -533,12 +543,18 @@ interface LinkPayloadCodec {
 }
 interface StashistaFileWriter { suspend fun write(profile: SharedProfile, folders: List<String>, links: Flow<SharedLink>, out: OutputStream) }
 interface StashistaFileReader { suspend fun read(input: InputStream): Decoded<StagedImport> }
+/** Holds open previews by token, so a screen only needs the token. Null = gone (app restarted): ask to open the file again. */
+interface ImportInbox {
+    suspend fun open(source: String): Decoded<StagedImport>     // content:// address
+    fun find(token: String): StagedImport?
+}
 interface StagedImport {                    // rows are in a temporary database, not in memory
     val token: String
     val profile: SharedProfile
     val linkCount: Int
     val folderCount: Int
     val skipped: Int
+    suspend fun folders(): List<String>     // also the empty ones
     fun links(): Flow<SharedLink>
     suspend fun discard()
 }
@@ -557,7 +573,7 @@ sealed interface SecretRead {
     data object Lost : SecretRead                               // key gone or value changed: the row is kept and marked
 }
 interface SecretStore {
-    /** [place] is "table/rowId/column" and is bound to the value, so rows cannot be swapped. */
+    /** [place] is "table/secretId/column". It is bound to the value, so rows cannot be swapped. Call before opening a transaction. */
     suspend fun seal(purpose: SecretPurpose, place: String, plain: String): Outcome<ByteArray>
     suspend fun open(purpose: SecretPurpose, place: String, sealed: ByteArray): SecretRead
     suspend fun destroy(purpose: SecretPurpose)
@@ -598,6 +614,7 @@ interface ShredTarget {
     val parts: Set<ShredPart>
     suspend fun stop()
     suspend fun erase(parts: Set<ShredPart>)
+    suspend fun resume()                                        // after a partial shred: open the write gate, restart work
 }
 interface PhotoSanitizer { suspend fun clean(source: String): Outcome<String> }       // new 512 px file name, no metadata
 ```
@@ -661,6 +678,7 @@ interface AppServices {
     val opener: LinkOpener
     val linkCodec: LinkPayloadCodec
     val sharing: SharePlanner
+    val imports: ImportInbox
     val backup: BackupService
     val shred: ShredService
     val photos: PhotoSanitizer
@@ -674,8 +692,10 @@ Received links and files are opened by `:app` itself (`PreviewLink`, `PreviewFil
 
 Every screen has one `ViewModel` with `val state: StateFlow<XState>` and plain functions for actions. Filtering and sorting run on
 `Dispatchers.Default`. Search text, sort, chosen category and slider values survive process death (`SavedStateHandle`).
+Every list of links supports multi-select (prompt section 7) through one shared `SelectionState` in `:core:ui`.
 
 ```kotlin
+data class SelectionState(val selectedIds: Set<Long> = emptySet())   // held next to the state of every list: Home, Products, Websites, folder, creator
 enum class LinkSort { NEWEST, OLDEST, TITLE, DOMAIN, PRICE_LOW, PRICE_HIGH }
 enum class StockFilter { ALL, IN_STOCK, SOLD_OUT, NO_PRICE }
 /** One row of the list button at the top right. */
@@ -688,12 +708,12 @@ data class HomeState(val links: Load<List<LinkItem>> = Load.Loading, val totalLi
 data class ProductsState(val products: Load<List<LinkItem>> = Load.Loading, val totalProducts: Int = 0, val query: String = "", val sort: LinkSort = LinkSort.NEWEST,
     val stock: StockFilter = StockFilter.ALL, val menu: CategoryMenu = CategoryMenu(emptyList()), val price: RangeFilter? = null,   // null = no prices yet
     val cartCount: Int = 0, val refresh: RefreshState = RefreshState())
-data class WebsitesState(val sites: Load<List<LinkItem>> = Load.Loading, val query: String = "", val menu: CategoryMenu = CategoryMenu(emptyList()),
+data class WebsitesState(val sites: Load<List<LinkItem>> = Load.Loading, val query: String = "", val sort: LinkSort = LinkSort.NEWEST, val menu: CategoryMenu = CategoryMenu(emptyList()),
     val ranges: Map<String, SitePriceRange> = emptyMap(), val price: RangeFilter? = null)
 data class FolderTreeState(val info: SourceInfo? = null, val tree: Load<FolderTree> = Load.Loading, val expanded: Set<String> = emptySet(),
     val query: String = "", val showEmpty: Boolean = false, val organize: OrganizeState = OrganizeState(), val aiReady: Boolean = false)
 data class FolderPageState(val path: String, val links: Load<List<LinkItem>> = Load.Loading, val totalLinks: Int = 0, val sort: LinkSort = LinkSort.NEWEST,
-    val menu: CategoryMenu = CategoryMenu(emptyList()), val price: RangeFilter? = null, val selectedIds: Set<Long> = emptySet())
+    val menu: CategoryMenu = CategoryMenu(emptyList()), val price: RangeFilter? = null)
 data class CreatorRow(val creator: Creator, val saved: Int)
 enum class CreatorSort { FOLLOWERS, SAVED, NAME }
 data class CreatorsState(val platform: String, val rows: Load<List<CreatorRow>> = Load.Loading, val query: String = "", val sort: CreatorSort = CreatorSort.FOLLOWERS, val followers: RangeFilter? = null)
@@ -730,7 +750,7 @@ interface MergeRules {                      // `object LinkMerge`
     fun mergeDuplicates(keep: LinkItem, others: List<LinkItem>): LinkItem
 }
 data class StepRange(val stops: List<Double>, val low: Int = 0, val high: Int = stops.lastIndex) {   // section 6
-    init { require(stops.isNotEmpty() && low in stops.indices && high in stops.indices && low <= high) }
+    init { require(stops.size >= 2 && low in stops.indices && high in stops.indices && low < high) }
 }
 ```
 
@@ -807,7 +827,8 @@ CREATE INDEX idx_saved_links_profile ON saved_links(profile_id);
 
 -- AI
 CREATE TABLE api_keys(
-  id INTEGER PRIMARY KEY AUTOINCREMENT, provider TEXT NOT NULL, nickname TEXT NOT NULL, last4 TEXT NOT NULL, secret BLOB NOT NULL,
+  id INTEGER PRIMARY KEY AUTOINCREMENT, provider TEXT NOT NULL, nickname TEXT NOT NULL, last4 TEXT NOT NULL,
+  secret_id TEXT NOT NULL UNIQUE, secret BLOB NOT NULL,
   enabled INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'OK', created_at INTEGER NOT NULL);
 CREATE TABLE api_key_rests(
   key_id INTEGER NOT NULL REFERENCES api_keys(id) ON DELETE CASCADE, model TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(key_id, model));
@@ -821,7 +842,7 @@ CREATE TABLE ai_queue(                               -- saved links waiting for 
   not_before INTEGER NOT NULL DEFAULT 0, added_at INTEGER NOT NULL, PRIMARY KEY(link_id, job));
 
 -- personal, browser, app
-CREATE TABLE personal_details(id INTEGER PRIMARY KEY AUTOINCREMENT, secret BLOB NOT NULL, sort_order INTEGER NOT NULL);   -- label, value, type
+CREATE TABLE personal_details(id INTEGER PRIMARY KEY AUTOINCREMENT, secret_id TEXT NOT NULL UNIQUE, secret BLOB NOT NULL, sort_order INTEGER NOT NULL);   -- label, value, type
 CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', visited_at INTEGER NOT NULL);
 CREATE INDEX idx_history_visited ON history(visited_at);
 CREATE TABLE settings(name TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -831,8 +852,11 @@ CREATE TABLE import_journal(id INTEGER PRIMARY KEY, step TEXT NOT NULL, files TE
 Notes:
 - Settings are in the database, not in SharedPreferences: no read on the main thread, and backup, import and shred treat them in
   the same transaction. The journal in SECURITY_PLAN 5.4 is then only needed for photo files.
-- A sealed value is bound to its row ID, so `insert` writes the row, then the secret, in one transaction.
+- A sealed value is bound to `secret_id`, a random ID made first. So `seal` (which suspends) runs **before** the transaction, never
+  inside it. Import also seals all secrets before its one transaction starts.
 - `creator_id` has no foreign key: a creator may be unknown when the link is saved.
+- Backup import and the newer tables: `person_id` gets new numbers, so people are never mixed up. A profile with the same `share_id` is
+  merged. If that would make more than 3 profiles, the extra ones become Saved profiles and the preview says so; nothing is lost.
 - Staging data of an import is a separate file in `cache/import/`, never this database.
 
 ### Upgrades
@@ -853,21 +877,22 @@ The way v1.2 did its 1 → 2 upgrade (`VaultDatabase.kt:140-248`) is the model t
 
 Values, `:core:model`, no Android:
 - Stops: `StepScale.steps(max)` from v1.2, always from 0 to exactly the largest known value. Evenly spaced on screen.
-- `StepRange(stops, low, high)` starts at `0 … lastIndex` = full range. A handle stops at the other one; both may be on the same stop.
+- `StepRange(stops, low, high)` starts at `0 … lastIndex` = full range. Handles stay at least one stop apart. With no known value above zero
+  there is no slider.
 - **Remember values, not positions.** When links change, an end position stays at the end; other handles go to the nearest stop.
 - Filter for a value `v`: known → `stops[low] <= v`, and `v <= stops[high]` unless the handle is at the end (then there is no
   upper limit). Unknown → kept only while `low == 0`, listed after all known ones in the chosen sort order.
 - A shop has a range, not a price: keep it when the two ranges overlap.
-- **Currency:** the most common one is used; a small switch shows the others. Links in another currency count as unknown for this
-  filter. (v1.2 compared all currencies with one limit: FIX-15.)
+- **Currency:** the most common one is used; a small switch shows the others. Links in another currency are listed before
+  the unknown ones at full range, and hidden and counted in a note once either handle moves. (v1.2 compared all currencies with one limit: FIX-15.)
 - Folders: only products have a price. Other links count as unknown.
 
-Labels: full range → "Any price" / "Any number of followers". Otherwise "₹500 – ₹2,000", "10K – 1M followers"; upper handle at the
-end → "₹500 and more"; both equal → one value. One formatter for everything (`PriceDisplay`).
+Labels: full range → "All, ₹0 – ₹64,990" / "Any number of followers". Otherwise "₹500 – ₹2,000", "10K – 1M followers". One formatter for
+everything (`PriceDisplay`).
 
 Control, `:core:ui` (`StepRangeSlider(range, label, onChange, onReset)`): Material 3 `RangeSlider` with the stop index as its value; try this before
-drawing our own. Light haptic tick when a handle reaches a new stop, at most one per 40 ms. Reset appears when the range is
-not full. TalkBack: each handle has its own name ("Lowest price"), spoken value, and up/down steps by one stop. Filtering runs
+drawing our own. Light haptic tick when a handle reaches a new stop, at most one per 40 ms. Reset is always
+visible, but disabled at full range. TalkBack: each handle has its own name ("Lowest price"), spoken value, and up/down steps by one stop. Filtering runs
 150 ms after the last move; labels follow at once.
 
 **Open point:** with the v1.2 steps, one creator with 100 million followers gives 2,036 stops, and 10K–1M covers only 1.3% of the line.
@@ -972,10 +997,10 @@ GK code-gatekeeper, GH github-manager.
 | P1-06 | core:data | Link, folder and queue repositories | P1-03, P1-05 | `LinkRepositoryTest`, `FolderRepositoryTest`, `PendingRepositoryTest`, `LostUpdateTest`, `MergeDuplicatesTest` | FB | core/foundation |
 | P1-07 | core:data | Creator, price, history, settings, personal details | P1-06 | one test class each, with a fake `SecretStore` | FB | core/foundation |
 | P1-08 | core:security | `SecretStore` | P1-02 | `SecretStoreTest` (emulator) | SE | core/foundation |
-| P1-09 | core:designsystem | Regular theme, palettes, type, icons, motion | approval, P1-02 | `ContrastTest`, screenshots | PD | core/foundation |
+| P1-09 | core:designsystem | Regular theme, palettes, type, icons, motion; the approved logo as adaptive, round and monochrome icon | approval, P1-02 | `ContrastTest`, screenshots | PD | core/foundation |
 | P1-10 | core:ui | `LocalAppServices`, loading/empty/error, tile, row, product card, search, sort menu, category menu, texts for `Failure` | P1-04, P1-09 | Screenshots, `LinkImageTest` | FB | core/foundation |
 | P1-11 | app | `AppContainer`, 5 empty tabs, navigation, splash, manifest, StrictMode in debug | P1-07, P1-08, P1-10 | `NavigationTest`, `ManifestSecurityTest`; opens on emulator | FB | core/foundation |
-| P1-12 | all | Phase check, APK, report | all | Section 12 of the prompt | GK | |
+| P1-12 | all | Phase check, **debug** APK to look at (tell the user: do not keep links in it), report | all | Section 12 of the prompt; release mode builds unsigned | GK | |
 
 Together: after P1-02 → P1-03, P1-05, P1-08, P1-09. `core:model` and `core:data` each have one builder at a time.
 
@@ -990,7 +1015,7 @@ Together: after P1-02 → P1-03, P1-05, P1-08, P1-09. `core:model` and `core:dat
 | P2-05 | core:domain | Prices and shop ranges; creators | P2-03 | `PriceRefresherTest`, `SitePriceTest`, `CreatorResolverTest`, `FollowerCountTest`, `NoAiOnOpenTest` | FB | core/foundation |
 | P2-06 | core:data | Library `FolderSource`, distinct counts, `deleteImpact` | P1-12 | `FolderStatsTest`, `FolderSourceContractTest` | FB | core/foundation |
 | P2-07 | core:ui | `StepRangeSlider` (old steps until Q1 is answered) | P1-12 | `StepRangeSliderTest` with TalkBack actions, screenshots | FB | core/foundation |
-| P2-08 | core:ui | Long-press menu, folder picker, dialogs, multi-select, Add link, progress banner | P1-12 | `LinkActionsSheetTest`, `FolderPickerTest`, `FolderDialogsTest`, `AddLinkDialogTest`, `ProcessingBannerTest` | FB | core/foundation |
+| P2-08 | core:ui | Long-press menu, folder picker, dialogs, multi-select for every list, Add link, progress banner | P1-12 | `LinkActionsSheetTest`, `FolderPickerTest`, `FolderDialogsTest`, `AddLinkDialogTest`, `ProcessingBannerTest` | FB | core/foundation |
 | P2-09 | core:ui | Folder browser and folder page from any `FolderSource`; filter motion | P2-07, P2-08 | `FolderBrowserTest`, `FolderPageTest`, `FolderVisibilityTest`, `StagedListTest` | FB | tab/folders |
 | P2-10 | feature:home | Home | P2-08 | `HomeScreenTest`, `HomeCategoriesTest` | FB | tab/home |
 | P2-11 | feature:products | Products | P2-07, P2-08 | `ProductsScreenTest` | FB | tab/products |
@@ -1001,7 +1026,8 @@ Together: after P1-02 → P1-03, P1-05, P1-08, P1-09. `core:model` and `core:dat
 | P2-16 | feature:settings | Theme mode, personal details, tools, stats (simple layout) | P2-08 | `PersonalDetailsTest`, `SettingsScreenTest` | FB | tab/settings |
 | P2-17 | app | Wire everything; `IncomingIntentParser`; background work | P2-03 to P2-16 | `IncomingIntentParserTest`, `StartupWorkTest`; share a link on the emulator | FB | core/foundation |
 | P2-18 | app | 5,000 made-up links: scrolling and start time; baseline profile | P2-17 | Macrobenchmark numbers in PROGRESS | FB | core/foundation |
-| P2-19 | all | Phase check, freeze `v1.db`, APK, report | all | as P1-12 | GK | |
+| P2-00 | build | User makes the release key and types its password (never the agent); signing read from `keystore.properties` outside the repo; debug builds get the ID suffix `.debug` so they install next to the real app | user | APK fingerprint matches the key; a release build without the key fails | LA | core/foundation |
+| P2-19 | all | Phase check, freeze `v1.db`, first APK signed with the release key, update test over an older build, report | P2-00, all | as P1-12 | GK | |
 
 Together: one builder in `core:domain` (P2-01 to P2-05 in order), one in `core:ui` (P2-07 to P2-09), one for P2-06. After
 P2-09 all six features can be built at the same time against `FakeAppServices`.
@@ -1030,10 +1056,10 @@ Together: P3-01, P3-02, P3-05.
 | P4-04 | core:security | `PhotoSanitizer` | P3-07 | `PhotoSanitizerTest` | SE | tab/profiles |
 | P4-05 | core:domain | Creator matching, creator sites, adult filter, public profile photo | P3-07 | `CreatorMatchTest`, `CreatorSitesTest`, `AdultSiteFilterTest` | FB | core/foundation |
 | P4-06 | core:ui | Avatar parts and builder; share and "Add to profile" in the long-press menu | P3-07 | `AvatarTest`, screenshots, `LinkActionsSheetTest` | PD, FB | tab/profiles |
-| P4-07 | feature:onboarding | Username and photo at first start | P4-04, P4-06 | `UsernameTest`, `OnboardingScreenTest` | FB | tab/profiles |
-| P4-08 | feature:profiles | My and saved profiles, share screen, link and file preview | P4-01, P4-03, P4-06 | `ProfilesScreenTest`, `ImportPreviewTest`, `PreviewLoadsNothingTest` | FB | tab/profiles |
+| P4-07 | feature:onboarding | Username and photo at first start | P4-04, P4-05, P4-06 | `UsernameTest`, `OnboardingScreenTest` | FB | tab/profiles |
+| P4-08 | feature:profiles | My and saved profiles, share screen, link and file preview | P4-01, P4-03, P4-04, P4-05, P4-06 | `ProfilesScreenTest`, `ImportPreviewTest`, `PreviewLoadsNothingTest` | FB | tab/profiles |
 | P4-09 | feature:folders | Three-dot menu entries; "Same creator?", joined people, creator websites | P4-01, P4-05 | `FoldersMenuTest`, `CreatorPageTest` | FB | tab/folders |
-| P4-10 | web (user's site repo) | `l.html`, `l.js`, `assetlinks.json` | P4-02, website | `LinkPayloadGoldenTest` in the browser, `WebPageSafetyTest` | SE | in that repo |
+| P4-10 | web (user's site repo) | `l.html`, `l.js`, `assetlinks.json` with the release fingerprint | P2-00, P4-02, website | `LinkPayloadGoldenTest` in the browser, `WebPageSafetyTest` | SE | in that repo |
 | P4-11 | app | Intents for links and files, FileProvider, flood limit, wiring | P4-03, P4-08 | `IncomingIntentParserTest`; send and open a file between two emulators | SE | core/foundation |
 | P4-12 | all | Phase check, APK, report | all | as P1-12 | GK | |
 
@@ -1065,7 +1091,7 @@ Together: P5-01 and P5-04 first; then P5-02 and P5-05; P5-03 after P5-02 (same m
 | P6-05 | docs | Privacy policy, data safety answers, permissions, What's new | P6-02 | Play policy check | ST | develop |
 | P6-06 | app | Real-phone tests (section 11) | user, phone | Filled-in checklist | LA | develop |
 | P6-07 | all | Authorship line | P6-02 | Only the first lines change | signature-keeper | develop |
-| P6-08 | app | Signing key made by the user, signed APK, update test, GitHub release | approval | Installs and updates | GH | main |
+| P6-08 | app | Signed APK, update test from the Phase 5 APK, GitHub release | P6-01 to P6-07, approval | Installs and updates | GH | main |
 
 ## 11. What cannot be tested without the user
 
@@ -1074,7 +1100,7 @@ Together: P5-01 and P5-04 first; then P5-02 and P5-05; P5-03 after P5-02 (same m
 | **A real phone with USB debugging** (two are better) | WhatsApp sending and opening, the file type it reports, app-link check, start time, dropped frames, haptics, Keystore on real hardware, Fill on real sites, fingerprint, Shred everything |
 | **Groq test key** in `GROQ_TEST_KEY` | Live sorting, real limits and headers, batch size. Without it only a fake server is tested |
 | **`<username>.github.io` repository** | Web page, `assetlinks.json`, verified app links |
-| **Signing key and its password** (typed by the user) | Certificate fingerprint, release APK, backup after reinstall, update test |
+| **Signing key and its password** (typed by the user, before P2-19) | Every APK the user keeps data in, certificate fingerprint, backup after reinstall, update test |
 | **Reading Instagram, TikTok and others** | These sites answer differently by country, time and network. Tests use saved pages; live results are never guaranteed |
 | **Play Console** | Only if the app goes to the Play Store |
 
