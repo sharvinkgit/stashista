@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
@@ -92,7 +93,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ProductsScreen(services: AppServices, nav: AppNavigator) {
-    val vm: ProductsViewModel = viewModel(factory = viewModelFactory { initializer { ProductsViewModel(services) } })
+    val vm: ProductsViewModel = viewModel(factory = viewModelFactory { initializer { ProductsViewModel(services, createSavedStateHandle()) } })
     val view by vm.view.collectAsStateWithLifecycle()
     val selection by vm.selection.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
@@ -310,7 +311,7 @@ internal fun ProductsContent(
         )
     }
     picking?.let { (kind, ids) ->
-        FolderDialog(kind, folders, mainFolder = products?.singleOrNull { it.id in ids }?.folderPath, onDismiss = { picking = null }) { paths ->
+        FolderDialog(kind, folders, actions::createFolder, mainFolder = products?.singleOrNull { it.id in ids }?.folderPath, onDismiss = { picking = null }) { paths ->
             if (kind == Picker.MOVE) actions.move(ids, paths.first()) else actions.addToFolders(ids, paths)
             picking = null
             actions.stopSelecting()
@@ -423,14 +424,14 @@ private fun Empty(state: ProductsState, rangeMoved: Boolean, actions: ProductsAc
 }
 
 @Composable
-private fun FolderDialog(kind: Picker, folders: List<String>, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
+private fun FolderDialog(kind: Picker, folders: List<String>, onCreate: (String) -> Unit, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     val multi = kind == Picker.TAGS
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (multi) R.string.products_tags_title else R.string.products_move_title)) },
         text = {
-            FolderPicker(folders, chosen, { chosen = it }, onCreate = {}, multi = multi, mainFolder = mainFolder.takeIf { multi })
+            FolderPicker(folders, chosen, { chosen = it }, onCreate = onCreate, multi = multi, mainFolder = mainFolder.takeIf { multi })
         },
         confirmButton = {
             TextButton({ onDone(chosen) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = chosen.isNotEmpty()) {

@@ -1,5 +1,6 @@
 package com.stashista.feature.products
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AppServices
@@ -31,7 +32,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
+import com.stashista.core.model.FolderOrigin
+import com.stashista.core.model.StepScale
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -60,21 +66,40 @@ internal interface ProductsActions {
     fun move(ids: Set<Long>, path: String)
     fun addToFolders(ids: Set<Long>, paths: Set<String>)
     fun problemShown()
+    fun createFolder(path: String)
+}
+
+/** The handles as values, not positions, so they survive a restart and a change of stops. */
+internal data class KeptRange(val low: Double, val high: Double, val highAtEnd: Boolean) {
+    fun on(stops: List<Double>): StepRange {
+        val last = stops.lastIndex
+        var l = StepScale.nearestIndex(stops, low)
+        var h = if (highAtEnd) last else StepScale.nearestIndex(stops, high)
+        if (l >= h) { if (h == last) l = h - 1 else h = l + 1 }
+        return StepRange(stops, l, h)
+    }
+
+    companion object {
+        fun of(r: StepRange) = KeptRange(r.stops[r.low], r.stops[r.high], r.high == r.stops.lastIndex)
+    }
 }
 
 private data class Pick(
     val key: String = KEY_ALL,
     val stock: StockFilter = StockFilter.ALL,
     val sort: LinkSort = LinkSort.NEWEST,
-    val range: StepRange? = null, // null = full range
+    val range: KeptRange? = null, // null = full range
     val currency: String? = null, // null = the most common
 )
 
 /** Products state over [AppServices] only. Order: search, list, stock, sort, then the price slider. */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-internal class ProductsViewModel(private val services: AppServices) : ViewModel(), ProductsActions {
-    private val typed = MutableStateFlow("")
-    private val pick = MutableStateFlow(Pick())
+internal class ProductsViewModel(
+    private val services: AppServices,
+    private val saved: SavedStateHandle = SavedStateHandle(),
+) : ViewModel(), ProductsActions {
+    private val typed = MutableStateFlow(saved.get<String>(Q) ?: "")
+    private val pick = MutableStateFlow(restore())
     private val reload = MutableStateFlow(0)
 
     /** Null = not selecting. */
@@ -104,7 +129,7 @@ internal class ProductsViewModel(private val services: AppServices) : ViewModel(
         val currency = p.currency?.takeIf { it in currencies } ?: currencies.firstOrNull()
         val top = all.mapNotNull { measureOf(it)?.takeIf { m -> m.currency == currency }?.max }.maxOrNull()
         val full = top?.let { StepRange.of(it) }
-        val range = full?.let { p.range?.withStops(it.stops) ?: it }
+        val range = full?.let { p.range?.on(it.stops) ?: it }
         val result = StepRange.filter(wanted, range, currency, ::measureOf)
         ProductsView(
             ProductsState(
@@ -113,20 +138,20 @@ internal class ProductsViewModel(private val services: AppServices) : ViewModel(
             ),
             result.hiddenOtherCurrency,
         )
-    }
+    }.flowOn(Dispatchers.Default)
 
     val view: StateFlow<ProductsView> = combine(
         shown, typed, services.links.observeCart().map { it.size }.catch { emit(0) }, services.prices.state,
     ) { v, query, cart, refresh -> v.copy(state = v.state.copy(query = query, cartCount = cart, refresh = refresh)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProductsView())
 
-    override fun setQuery(text: String) { typed.value = text }
-    override fun setSort(sort: LinkSort) = pick.update { it.copy(sort = sort) }
-    override fun setStock(stock: StockFilter) = pick.update { it.copy(stock = stock) }
-    override fun select(key: String) = pick.update { it.copy(key = key) }
-    override fun setRange(range: StepRange) = pick.update { it.copy(range = range) }
+    override fun setQuery(text: String) { typed.value = text; saved[Q] = text }
+    override fun setSort(sort: LinkSort) = change { it.copy(sort = sort) }
+    override fun setStock(stock: StockFilter) = change { it.copy(stock = stock) }
+    override fun select(key: String) = change { it.copy(key = key) }
+    override fun setRange(range: StepRange) = change { it.copy(range = KeptRange.of(range)) }
     // A new currency has its own stops, so the range starts again at full (DESIGN.md section 6).
-    override fun setCurrency(currency: String) = pick.update { it.copy(currency = currency, range = null) }
+    override fun setCurrency(currency: String) = change { it.copy(currency = currency, range = null) }
     override fun retry() { reload.value++ }
     override fun refreshPrices() { services.prices.refresh(null) }
     override fun problemShown() { problem.value = null }
@@ -134,7 +159,26 @@ internal class ProductsViewModel(private val services: AppServices) : ViewModel(
     override fun setSelection(selection: SelectionState) { this.selection.value = selection }
     override fun stopSelecting() { selection.value = null }
 
-    private fun MutableStateFlow<Pick>.update(f: (Pick) -> Pick) { value = f(value) }
+    private fun change(f: (Pick) -> Pick) {
+        pick.update(f)
+        pick.value.let { p ->
+            saved[KEY] = p.key; saved[STOCK] = p.stock.name; saved[SORT] = p.sort.name; saved[CURRENCY] = p.currency
+            saved[LOW] = p.range?.low; saved[HIGH] = p.range?.high; saved[AT_END] = p.range?.highAtEnd
+        }
+    }
+
+    private fun restore() = Pick(
+        key = saved.get<String>(KEY) ?: KEY_ALL,
+        stock = StockFilter.entries.firstOrNull { it.name == saved.get<String>(STOCK) } ?: StockFilter.ALL,
+        sort = LinkSort.entries.firstOrNull { it.name == saved.get<String>(SORT) } ?: LinkSort.NEWEST,
+        range = saved.get<Double>(LOW)?.let { lo ->
+            saved.get<Double>(HIGH)?.let { hi -> KeptRange(lo, hi, saved.get<Boolean>(AT_END) == true) }
+        },
+        currency = saved.get<String>(CURRENCY),
+    )
+
+    /** A folder made in the picker is saved now, so it exists when the move or tag is applied. */
+    override fun createFolder(path: String) = launchSafely { services.folders.ensure(path, FolderOrigin.USER) }
 
     override fun add(url: String, title: String?) = launchSafely {
         services.pipeline.submit(SaveRequest(url, SaveSource.ADD_DIALOG, title))
@@ -192,3 +236,12 @@ internal class ProductsViewModel(private val services: AppServices) : ViewModel(
         }
     }
 }
+
+private const val Q = "q"
+private const val KEY = "key"
+private const val STOCK = "stock"
+private const val SORT = "sort"
+private const val CURRENCY = "currency"
+private const val LOW = "low"
+private const val HIGH = "high"
+private const val AT_END = "atEnd"

@@ -133,7 +133,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | E11 | Move, title, type, cart and order edits set `updatedAt`; adding or removing a tag does not. Backup import (L09) relies on this: the newer row wins | SqliteLinkRepository.kt:315-500 | data | LinkRepositoryTest.movingSetsUserSortedMakesTheFolderUserAndDropsTheEqualTag_e04_e11, cartAndOrderEditsSetUpdatedAt_e11, aHandAddedTagSetsUserSortedButNotUpdatedAt_e06_e11 | done |
 | E12 | Reprocess refreshes details, only adds folders, keeps edited titles | LinkProcessor.kt:511-620 | domain | ReprocessTest | todo |
 | E13 | Picture: image, then site icon, then a coloured letter. Play mark on videos | LinkComponents.kt:85-296 | ui | LinkImageTest | todo |
-| E14 | Row, tile and product card with "Price n/a", "Unavailable", "In stock", "Sold out", "−n%", "+N" tags, "Add to cart" / "In cart" / "Ordered" | LinkComponents.kt:300-800 | ui | Screenshots | todo |
+| E14 | Row, tile and product card with "Price n/a", "Unavailable", "In stock", "Sold out", "−n%", "+N" tags, "Add to cart" / "In cart" / "Ordered" | LinkComponents.kt:300-800 | ui | Screenshots | partly: product card tested in ProductsScreenTest and Products screenshots; row and tile in other tabs todo |
 | E15 | Plain share: title, new line, URL; subject is the title; chooser "Share link". "No app available to share" | LinkOpener.kt:69-86 | domain | LinkOpenerTest | todo |
 | E16 | **[change]** v1.2 opened Instagram and YouTube in their apps, all else in the in-app browser. Now every social link opens its own app, with the web as fallback. A setting picks app or browser | LinkOpener.kt:25-115 | domain | LinkOpenerTest; Manual | todo |
 | E17 | "Open in external browser" never opens Stashista itself. "No app can open this link". **[change]** an invalid address is refused, not opened as raw text | LinkOpener.kt:43-67, 117-152 | domain | LinkOpenerRejectsNonWebTest | todo |
@@ -148,14 +148,14 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | F03 | Home search over title, description, domain, URL; waits 250 ms after typing | HomeScreen.kt:106-112, 202-260 | f:home | HomeScreenTest | todo |
 | F04 | Home categories: All, Products, Websites, Social, each social app, then up to 12 fullest folders; entries with the same links appear once. **[change]** in the list button at the top right | HomeScreen.kt:114-200 | f:home | HomeCategoriesTest | todo |
 | F05 | Home: Open folder, Add link, browser and Sync buttons; empty and no-result texts | HomeScreen.kt:202-444 | f:home | HomeScreenTest | todo |
-| F06 | Products: 2-column cards of products that are not ordered | ProductsScreen.kt:156-260, SqliteLinkRepository.kt:65 | f:products | ProductsScreenTest | todo |
-| F07 | Products sort: Newest, Oldest, Price low to high, high to low (no price last), Name A–Z | ProductsScreen.kt:100-153 | f:products | LinkSortTest | todo |
-| F08 | Products filter: All, In stock, Sold out, Missing price | ProductsScreen.kt:109-121 | f:products | ProductsScreenTest | todo |
-| F09 | Products search over title, description, shop; waits 220 ms | ProductsScreen.kt:124-128 | f:products | ProductsScreenTest | todo |
-| F10 | Cart button with a badge (max 99); "View cart" after adding | ProductsScreen.kt:156-490 | f:products | ProductsScreenTest | todo |
-| F11 | Menu: Refresh missing prices, Open cart; progress banner; result message | ProductsScreen.kt:236-260, 572-606 | f:products | ProductsScreenTest | todo |
-| F12 | **[change]** Price filter. v1.2: one handle starting in the middle, unpriced products hidden, sorting switched to price. Now the two-way slider ([PLAN section 6](PLAN.md#6-two-way-slider)). "No product prices yet" stays | ProductsScreen.kt:186-233, 492-570 | f:products, ui | StepRangeTest, ProductsScreenTest, StepRangeSliderTest | todo (control done, P2-07) |
-| F13 | Subfolders of Shopping/Products as a filter. **[change]** in the list button | ProductsScreen.kt:190-195 | f:products | ProductsScreenTest | todo |
+| F06 | Products: 2-column cards of products that are not ordered | ProductsScreen.kt:156-260, SqliteLinkRepository.kt:65 | f:products | ProductsScreenTest | done: ProductsScreenTest.showsProductsAsCardsWithPrices_f06, orderedProductsAreNotListed_f06 |
+| F07 | Products sort: Newest, Oldest, Price low to high, high to low (no price last), Name A–Z | ProductsScreen.kt:100-153 | f:products | LinkSortTest | done: ProductsFiltersTest.priceSortsKeepUnpricedLast_f07 |
+| F08 | Products filter: All, In stock, Sold out, Missing price | ProductsScreen.kt:109-121 | f:products | ProductsScreenTest | done: ProductsScreenTest.soldOutFilter_f08, ProductsFiltersTest.stockFilters_f08 |
+| F09 | Products search over title, description, shop; waits 220 ms | ProductsScreen.kt:124-128 | f:products | ProductsScreenTest | done: ProductsScreenTest.searchWaitsThenFiltersByTitle_f09 |
+| F10 | Cart button with a badge (max 99); "View cart" after adding | ProductsScreen.kt:156-490 | f:products | ProductsScreenTest | done: ProductsScreenTest.addToCartButtonAddsAndOffersViewCart_f10, cartButtonShowsTheCount_f10 |
+| F11 | Menu: Refresh missing prices, Open cart; progress banner; result message | ProductsScreen.kt:236-260, 572-606 | f:products | ProductsScreenTest | done: ProductsScreenTest.moreMenuRefreshesMissingPrices_f11 |
+| F12 | **[change]** Price filter. v1.2: one handle starting in the middle, unpriced products hidden, sorting switched to price. Now the two-way slider ([PLAN section 6](PLAN.md#6-two-way-slider)). "No product prices yet" stays | ProductsScreen.kt:186-233, 492-570 | f:products, ui | StepRangeTest, ProductsScreenTest, StepRangeSliderTest | done: ProductsScreenTest.raisingTheLowHandleHidesCheaperUnknownAndOtherCurrency_f12, currencySwitchShowsTheOtherCurrencyAndResets_f12, ProductsViewModelTest (slider restored) |
+| F13 | Subfolders of Shopping/Products as a filter. **[change]** in the list button | ProductsScreen.kt:190-195 | f:products | ProductsScreenTest | done: ProductsFiltersTest.menuListsSubfoldersOfShoppingProductsByCount_f13 |
 | F14 | Websites: everything that is not a product; subfolders of Websites plus a Social entry | WebsitesScreen.kt:100-349 | f:websites | WebsitesScreenTest | todo |
 | F15 | Websites search matches the site name or domain only. Site name in a title: the part before " - " or " \| ", or a title of at most 3 words. **[change]** also the `SiteNames` name of the domain | WebsitesScreen.kt:71-89 | model | LinkMatcherTest.websitesSearchSiteNamesOnly_f15 | done |
 | F16 | Shop price range badge ("₹99–₹15K", "~" when approximate), matched with or without `www.` | WebsitesScreen.kt:91-97, SitePriceService.kt:282-304 | f:websites | PriceRangeTextTest | todo |
@@ -165,6 +165,8 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | F19 | Five tabs: Home, Products, Websites, Folders, Settings. Each keeps its scroll and state. The bar hides on inner pages | AppNavigation.kt:61-354 | app | NavigationTest | todo |
 | F20 | **[change]** Page change was a 693 ms fade. Now 150–350 ms, none with reduced motion | AppNavigation.kt:87 | design, app | Manual | todo |
 | F21 | Back from an inner page with nothing behind it goes to Home | AppNavigation.kt:345-354 | app | NavigationTest | todo |
+
+Note: multi-share in selection mode (Products and the other lists) is deferred to P4-06 and P4-08; the Products bulk bar leaves Share out until then.
 
 ## G. Reading pages and prices
 

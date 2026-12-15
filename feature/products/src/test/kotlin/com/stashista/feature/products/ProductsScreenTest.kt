@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -146,6 +147,9 @@ class ProductsScreenTest {
         rule.onNode(card("Desk lamp")).performClick()
         rule.onNodeWithText("2 selected").assertIsDisplayed()
         rule.onNodeWithContentDescription("Delete").performClick()
+        rule.waitForIdle()
+        assertEquals(6, repo.all.value.size) // asks first
+        rule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
         rule.waitUntil(3_000) { repo.all.value.size == 4 }
     }
 
