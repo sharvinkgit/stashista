@@ -2,7 +2,7 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 1 (foundation). **Branch:** `core/foundation`; tasks on `task/P1-…`.
+**Phase:** 1 done (merged into `develop`), 2 next. **Branch:** `core/foundation` and area branches; tasks on `task/P2-…`.
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is not set (needed in Phase 3).
@@ -17,7 +17,10 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- P1-12 phase check by the gatekeeper, then debug APK and report to the user.
+- Phase 2, starting with P2-01 (`GuardedHttp`), P2-06 and P2-07. P2-00 (signing key) needs the user before P2-19.
+
+## Phase 1 result (15 Dec 2026)
+- Gatekeeper approved. 349 tests pass on a clean run (1 skipped by design). Debug APK given to the user.
 
 ## Phase 1 tasks done
 - P1-01 project, 18 empty modules, module check, CI. Debug and unsigned release build pass.
