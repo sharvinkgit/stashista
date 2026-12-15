@@ -43,7 +43,8 @@ data class ScrapeResult(
 )
 
 sealed interface ScrapeOutcome {
-    data class Read(val result: ScrapeResult) : ScrapeOutcome
+    /** [status] is the page's HTTP status (a bot wall or rate limit is still read); null for pictures and files. */
+    data class Read(val result: ScrapeResult, val status: Int? = null) : ScrapeOutcome
 
     /** Nothing was read. [failed] has the problem and, for a rate limit, the status (429). */
     data class Failed(val failed: FetchResult.Failed) : ScrapeOutcome
@@ -71,6 +72,7 @@ class Scraper(private val http: GuardedHttp) {
         if (UrlUtils.isImageUrl(target)) return ScrapeOutcome.Read(imageResult(httpUrl).safe())
 
         val fetched = http.fetch(target, FetchKind.PAGE)
+        var status: Int? = null
         val page = when (fetched) {
             is FetchResult.Failed ->
                 // A PDF, video or archive: the file name is the title (v1.2). Any other problem gives no result.
@@ -79,14 +81,14 @@ class Scraper(private val http: GuardedHttp) {
                 } else {
                     ScrapeOutcome.Failed(fetched)
                 }
-            is FetchResult.Ok -> readPage(fetched)
+            is FetchResult.Ok -> readPage(fetched).also { status = fetched.status }
         }
         var result = page.result
         val social = UrlUtils.socialAppFor(target)
         if (social == "YouTube" && !result.isImage) result = enrichYouTube(target, result)
         if (social == "TikTok" && !result.isImage) result = enrichOEmbed("https://www.tiktok.com/oembed", target, result)
         page.shopifyJs?.let { js -> fetchJson(js.toString())?.let { result = withShopify(result, it, page) } }
-        return ScrapeOutcome.Read(result.safe())
+        return ScrapeOutcome.Read(result.safe(), status)
     }
 
     private fun readPage(ok: FetchResult.Ok): Page {
