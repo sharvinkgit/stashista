@@ -21,6 +21,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 
 ## Phase 1 tasks done
 - P1-01 project, 18 empty modules, module check, CI. Debug and unsigned release build pass.
+- P1-02 contracts of PLAN section 4 in `:core:model`, with in-memory fakes (`FakeAppServicesTest`).
 
 ## Known problems
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.
