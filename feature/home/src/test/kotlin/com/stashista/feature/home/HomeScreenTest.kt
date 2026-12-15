@@ -95,6 +95,8 @@ class HomeScreenTest {
         rule.onNode(tile("Sambar powder")).performClick()
         rule.onNodeWithText("2 selected").assertIsDisplayed()
         rule.onNodeWithContentDescription("Delete").performClick()
+        rule.onNodeWithText("Delete 2 links?").assertExists() // asks first
+        rule.onNodeWithText("Delete").performClick()
         rule.waitUntil(3_000) { (services.links as FakeLinkRepository).all.value.size == 4 }
         rule.onNodeWithContentDescription("Select links").assertIsDisplayed()
     }
