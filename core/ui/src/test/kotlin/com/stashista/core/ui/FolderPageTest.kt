@@ -167,6 +167,8 @@ class FolderPageTest {
         rule.onNodeWithText("Brownies").performClick()
         rule.onNodeWithText("2 selected").assertExists()
         rule.onNodeWithContentDescription("Delete").performClick()
+        assertEquals(emptyList<Any>(), bulk) // asks first
+        rule.onNodeWithText("Delete").performClick()
         assertEquals(listOf(LinkAction.DELETE to setOf(1L, 3L)), bulk)
         rule.onNodeWithText("Select").assertExists()
     }
