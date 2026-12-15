@@ -29,7 +29,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | A06 | `singleTask` main activity; browser activity is not exported | AndroidManifest.xml:28-60 | app | ManifestSecurityTest | todo |
 | A07 | Finds the link inside free text: first an http(s) URL, then a bare domain. File names such as `photo.jpg` are ignored. Quotes and trailing punctuation are cut, balanced brackets kept | UrlUtils.kt:16-40, 102-168 | model | UrlUtilsTest.extractUrlFromText_a07, fileNamesAreNotDomains_a07 | done |
 | A08 | Adds `https://` when missing; rejects other schemes and blank text | UrlUtils.kt:122-150 | model | UrlUtilsTest.normalizeAddsSchemeAndLowercasesHost, normalizeRejectsUnusableInput | done |
-| A09 | **[change FIX-13]** localhost and IP addresses can be saved, but are never fetched | UrlUtils.kt:170-178 | model, domain | UrlUtilsTest, GuardedHttpPrivateAddressTest | todo |
+| A09 | **[change FIX-13]** localhost and IP addresses can be saved, but are never fetched | UrlUtils.kt:170-178 | model, domain | UrlUtilsTest, GuardedHttpPrivateAddressTest (fetch part: literals in every form, DNS answers, IPv4 inside IPv6, NAT64, redirects, connected address; saving part: P2-03) | doing |
 | A10 | Unwraps redirect wrappers, up to 3 deep: Google `/url`, l./lm.facebook, l.messenger, l.instagram, l.threads, YouTube `/redirect`, out.reddit, LinkedIn `/redir`, href.li | UrlUtils.kt:180-200 | model | UrlUtilsTest.redirectWrappersAreUnwrapped_a10, redirectUnwrapStopsAtThreeLevels | done |
 | A11 | Removes tracking: `utm_*`, the fixed list, per-site ones (YouTube `si` `feature` `pp`; Spotify `si`; X `s` `t`; Amazon list and `/ref=`); drops `:~:` text fragments | UrlUtils.kt:81-92, 202-251 | model | UrlUtilsTest.trackingParametersAreRemoved_a11, amazonTrackingAndRefSegment, textFragmentsAreDropped | done |
 | A12 | **[change FIX-01, FIX-02]** One pipeline for Share, Open with, Add dialog and browser. `submit` returns only after the queue row is stored, and never blocks the main thread | LinkProcessor.kt:94-133 | domain | SavePipelineTest.submitSurvivesKill | todo |
@@ -170,7 +170,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| G01 | Limits: page 1.5 MB, JSON 200 KB, scripts 600,000 characters, 4,000 characters of text kept (price lines first, 60,000 scanned, 300 per line); connect 15 s, read 20 s, call 45 s. **[change]** size and total time follow [SECURITY_PLAN section 9.3](SECURITY_PLAN.md) | Scraper.kt:60-99, 366-376, 603-661, AppContainer.kt:54-61 | domain | GuardedHttpLimitsTest | todo |
+| G01 | Limits: page 1.5 MB, JSON 200 KB, scripts 600,000 characters, 4,000 characters of text kept (price lines first, 60,000 scanned, 300 per line); connect 15 s, read 20 s, call 45 s. **[change]** size and total time follow [SECURITY_PLAN section 9.3](SECURITY_PLAN.md) | Scraper.kt:60-99, 366-376, 603-661, AppContainer.kt:54-61 | domain | GuardedHttpLimitsTest (fetch part: page 2 MB kept as its first 2 MB like v1.2, JSON 2 MB, picture 10 MB, all after gzip; 20/10/20 s in total; connect, read and write 10 s each; script and text limits: ScraperTest, P2-02) | doing |
 | G02 | **[change, user agreed 15 Dec 2026]** Instagram, Facebook and Threads were read with Facebook's crawler name first, then as a phone browser. The security plan advises an honest browser name; some social titles and follower counts would then be missing | Scraper.kt:63-95, 268-360, CreatorResolver.kt:66 | domain | ScraperTest | todo |
 | G03 | Bot walls and login pages are not used as content | Scraper.kt:453-456, 268-315 | domain | ScraperTest | todo |
 | G04 | Details from meta tags, JSON-LD, YouTube and TikTok oEmbed; first large image; best icon | Scraper.kt:411-600, 680-750 | domain | ScraperTest | todo |
@@ -185,7 +185,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | G13 | Shop range cache 7 days (AI 30); retry after 1, 2, 4, then 7 days; 2 shops at once; 1 request per second per host; 30 shops per pass; 2 MB; call 6 s, connect and read 5 s; after 429/430 wait 1 hour | SitePriceService.kt:77-87, 306-445 | domain | SitePriceRepositoryTest.aRangeIsFreshForSevenDays_g13, anAiRangeIsFreshForThirtyDays_g13, failuresWaitOneTwoFourThenSevenDays_g13 (data part; SitePriceTest) | doing |
 | G14 | Marketplaces never get a shop-wide range, only the range of saved products | SitePriceService.kt:88-109 | domain | SitePriceTest | todo |
 | G15 | AI values must appear in the page text, or be marked "~" | AiClient.kt:985-1050, SitePriceService.kt:511-529 | ai, domain | AiAnswerCheckTest | todo |
-| G16 | One request per host at a time (1 s apart), with a wait after 429/403 | HostThrottle.kt:12-52 | domain | HostThrottleTest | todo |
+| G16 | One request per host at a time (1 s apart), with a wait after 429/403 | HostThrottle.kt:12-52 | domain | HostThrottleTest | done |
 | G17 | All known shop ranges refresh in the background 20 s after start. **[change FIX-05]** without AI | LinkVaultApp.kt:56-58, SitePriceService.kt:369-392 | domain, app | StartupWorkTest | todo |
 | G18 | Price and follower slider steps: v1.2 steps up to 1M. **[change Q1]** larger steps above 1M (500K, 5M, 50M) | StepScale.kt:1-98 | model | StepScaleTest.stepsBelowOneMillionAreTheV12Steps, largerStepsAboveOneMillion_q1, stepsAboveOneMillion_q1 | done |
 
