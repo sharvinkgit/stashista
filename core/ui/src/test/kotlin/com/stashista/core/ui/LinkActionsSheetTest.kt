@@ -107,9 +107,26 @@ class LinkActionsSheetTest {
         rule.onNodeWithText("2 selected").assertExists()
         rule.onNodeWithText("Select all").performClick()
         rule.onNodeWithContentDescription("Delete").assertHeightIsAtLeast(48.dp).performClick()
+        rule.onNodeWithText("Delete 2 links?").assertExists()
+        assertEquals(null, action)
+        rule.onNodeWithText("Delete").performClick()
         rule.onNodeWithContentDescription("Cancel selection").assertExists()
         assertTrue(all)
         assertEquals(LinkAction.DELETE, action)
         assertEquals(setOf(1L, 2L, 3L), SelectionState().selectAll(listOf(1, 2, 3)).selectedIds)
+    }
+
+    @Test fun cancellingBulkDeleteKeepsTheLinks() {
+        var action: LinkAction? = null
+        rule.setContent {
+            StashistaTheme {
+                SelectionTopBar(SelectionState(setOf(1, 2, 3)), 5, listOf(LinkAction.DELETE), { action = it }, {}, {})
+            }
+        }
+        rule.onNodeWithContentDescription("Delete").performClick()
+        rule.onNodeWithText("Delete 3 links?").assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithText("Delete 3 links?").assertDoesNotExist()
+        assertEquals(null, action)
     }
 }
