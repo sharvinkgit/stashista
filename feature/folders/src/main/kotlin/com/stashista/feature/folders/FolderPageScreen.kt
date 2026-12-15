@@ -59,8 +59,12 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
     val notice by vm.notice.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
     val colors = StashistaTheme.colors
+    val organize by vm.organize.collectAsStateWithLifecycle()
+    OrganizeResultEffect(organize, vm::organizeFinished)
 
     var path by rememberSaveable(initialPath) { mutableStateOf(initialPath) }
+    val usersPlatform = tree?.nodes?.firstOrNull { it.creatorPlatform != null && it.creatorCount > 0 && it.path.parentOf().equals(path, true) }?.creatorPlatform
+    val images by remember(usersPlatform) { usersPlatform?.let(vm::creatorImages) ?: kotlinx.coroutines.flow.flowOf(emptyList()) }.collectAsStateWithLifecycle(emptyList())
     // True from the moment a rename or delete is sent until its answer: the tree may change before the answer arrives.
     var settling by remember { mutableStateOf(false) }
     var left by remember { mutableStateOf(false) }
@@ -110,6 +114,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
                 // Keyed on the route's path, so a rename keeps the sort and filter the user chose.
                 state = rememberFolderPageState(initialPath),
                 onGone = { if (!settling) leave() },
+                creatorImages = images,
             )
         }
         NoticeHost(notice, problem, vm::noticeShown, vm::problemShown, Modifier.align(Alignment.BottomCenter))
@@ -122,7 +127,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
             onRename = { from, name ->
                 settling = true
                 vm.rename(from, name) { to ->
-                    if (to != null && from.equals(path, true)) path = to
+                    if (to != null) path = followRename(path, from, to)
                     settling = false
                 }
             },

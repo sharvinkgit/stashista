@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.FolderNode
+import com.stashista.core.model.OrganizeState
 import com.stashista.core.model.FolderRepository
 import com.stashista.core.model.fake.FakeFolderRepository
 import kotlinx.coroutines.delay
@@ -139,6 +140,26 @@ class FoldersScreenTest {
         showTab(services)
         rule.onNodeWithContentDescription("Tidy up all links").performClick()
         assertEquals(listOf<String?>(null), (services.organizer as FakeLinkOrganizer).organized)
+    }
+
+    @Test fun aFinishedOrganizeRunSaysWhatItDid_j08() {
+        val services = services()
+        showTab(services)
+        val organizer = services.organizer as FakeLinkOrganizer
+        organizer.state.value = OrganizeState(running = true, done = 1, total = 4)
+        rule.waitUntil(3_000) { rule.onAllNodesWithText("Sorting 1 of 4 links").fetchSemanticsNodes().isNotEmpty() }
+        organizer.state.value = OrganizeState(running = false, done = 4, total = 4, placed = 2)
+        rule.waitUntil(3_000) { rule.onAllNodesWithText("Sorted with rules: 2 links added to existing folders").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun anOrganizeRunWithNothingToDoSaysSo_j08() {
+        val services = services()
+        showPage(services, "Cooking")
+        val organizer = services.organizer as FakeLinkOrganizer
+        organizer.state.value = OrganizeState(running = true)
+        rule.waitForIdle()
+        organizer.state.value = OrganizeState(running = false, total = 0)
+        rule.waitUntil(3_000) { rule.onAllNodesWithText("Already well sorted – no new links").fetchSemanticsNodes().isNotEmpty() }
     }
 
     // ---- the folder page screen ----

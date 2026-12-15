@@ -53,6 +53,7 @@ fun FoldersScreen(services: AppServices, nav: AppNavigator) {
     val problem by vm.problem.collectAsStateWithLifecycle()
     val organize by vm.organize.collectAsStateWithLifecycle()
     val colors = StashistaTheme.colors
+    OrganizeResultEffect(organize, vm::organizeFinished)
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {

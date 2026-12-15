@@ -114,7 +114,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | D28 | Breadcrumb; each part opens that folder; scrolls to the end | FolderDetailScreen.kt:626-663 | ui | FolderPageTest.breadcrumbPartsOpenThatFolder_d28 | done |
 | D29 | Folder page menu: Organize / Tidy up, Send folder to AI, New subfolder, Rename, Delete (leaves the page) | FolderDetailScreen.kt:240-300, 515-526 | ui, f:folders | FolderPageTest.theMoreMenuFollowsAbilities_d29, leavesWhenTheFolderIsDeleted_d29; FoldersScreenTest.renamingTheOpenFolderStaysOnThePageUnderTheNewName_d29, deletingTheOpenFolderLeavesOnce_d29, sendToAiWithAiOffSaysHowToTurnItOn_j09 | done |
 | D30 | Folder icon by name: known names, then 22 keyword groups, else a folder. Girly shows emoji, Regular line icons | FolderDialogs.kt:470-529 | ui | FolderIconTest | todo |
-| D31 | A social folder shows a "Users" card with up to 3 overlapping photos and the creator count | FolderDetailScreen.kt:133-144, 362-372, 571-617 | ui | FolderPageTest.aSocialFolderShowsTheUsersCard_d31 (card and count; the three photos need creator pictures from P2-13) | doing |
+| D31 | A social folder shows a "Users" card with up to 3 overlapping photos and the creator count | FolderDetailScreen.kt:133-144, 362-372, 571-617 | ui | FolderPageTest.aSocialFolderShowsTheUsersCard_d31; CreatorsViewModelTest.theFirstThreeCreatorPhotosGoToTheUsersCard_d31 | done |
 
 ## E. Links, long-press menu and editing
 
@@ -229,7 +229,7 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 | J05 | **[change FIX-06]** For unsure matches v1.2 asked AI up to 3 more times. Now the model sees the folder list and picks in the same answer; if still unsure, the existing folder is used | FolderTagger.kt:87-106, AiClient.kt:575-598 | domain | FolderSimilarityTest, AiCallCountTest | domain done; AiCallCountTest with the AI module |
 | J06 | Suggested folders must fit the link's type; Users folders and bare main folders are refused | FolderTagger.kt:13-46, 79-86, 127-142 | domain | AdditiveSortingTest | done |
 | J07 | Rule topics without AI: 14 topics, at most 2 per link | FolderSimilarity.kt:160-241 | domain | RuleTopicsTest | done |
-| J08 | Organize / Tidy up (library or folder): only links never sorted before; question first; progress "n of m links"; result message; one run at a time | AiOrganizer.kt:74-279, FolderDialogs.kt:551-698 | domain, ui | OrganizerTest | domain done; screens later |
+| J08 | Organize / Tidy up (library or folder): only links never sorted before; question first; progress "n of m links"; result message; one run at a time | AiOrganizer.kt:74-279, FolderDialogs.kt:551-698 | domain, ui | OrganizerTest; FoldersScreenTest.aFinishedOrganizeRunSaysWhatItDid_j08, anOrganizeRunWithNothingToDoSaysSo_j08 (result line) | doing |
 | J09 | Send a folder or one link to AI: also sorted links, still additive. "Turn on AI mode and add an API key in Settings first". **[change FIX-06]** in batches, not one call per link | AiOrganizer.kt:84-96, 281-350, FolderDetailScreen.kt:255-267, 533-566 | domain, ui | OrganizerTest, AiCallCountTest | domain done; AiCallCountTest and price refresh later |
 | J10 | Groq address, 4 known models, order per job, at most 3 models per call (2 for small jobs, 4 for the test) | AiClient.kt:121-192 | ai | ModelPickTest | todo |
 | J11 | Model list from the provider: 24 h cache, retry after 10 min, chat models only, unknown models last | AiClient.kt:132-135, 197-224, 349-415 | ai | ModelListTest | todo |

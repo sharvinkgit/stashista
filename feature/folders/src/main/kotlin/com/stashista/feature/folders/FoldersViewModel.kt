@@ -12,6 +12,10 @@ import com.stashista.core.model.OrganizeState
 import com.stashista.core.model.Outcome
 import com.stashista.core.ui.LinkAction
 import kotlinx.coroutines.CancellationException
+import com.stashista.core.model.CreatorRow
+import com.stashista.core.model.CreatorSort
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,11 +26,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 internal enum class NoticeKind {
-    CREATED, RENAMED, MOVED, DELETED, CREATE_FAILED, RENAME_FAILED, MOVE_FAILED, DELETE_FAILED, AI_OFF, BUSY, NOTHING,
+    ORGANIZED, CREATED, RENAMED, MOVED, DELETED, CREATE_FAILED, RENAME_FAILED, MOVE_FAILED, DELETE_FAILED, AI_OFF, BUSY, NOTHING,
 }
 
 /** D17: what the snackbar says after a folder change. [name] is the folder, [failure] the reason when it did not work. */
-internal data class FolderNotice(val kind: NoticeKind, val name: String = "", val failure: Failure? = null)
+internal data class FolderNotice(val kind: NoticeKind, val name: String = "", val failure: Failure? = null, val result: OrganizeState? = null)
 
 /** The library's folders for the Folders tab and the folder page. Every change goes through [AppServices]. */
 internal class FoldersViewModel(private val services: AppServices) : ViewModel() {
@@ -47,6 +51,16 @@ internal class FoldersViewModel(private val services: AppServices) : ViewModel()
     val tree: StateFlow<FolderTree?> = source.observeTree()
         .catch { }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** J08: the screen saw a run end; say what it did. */
+    fun organizeFinished(result: OrganizeState) { notice.value = FolderNotice(NoticeKind.ORGANIZED, result = result) }
+
+    /** D31: photos of the first three creators of [platform] that have saved links, most followed first. */
+    fun creatorImages(platform: String): Flow<List<String?>> =
+        combine(services.creators.observeAll(), services.creators.observeSavedCounts()) { creators, counts ->
+            val rows = creators.filter { it.platform.equals(platform, true) }.map { CreatorRow(it, counts[it.id] ?: 0) }.filter { it.saved > 0 }
+            sortCreators(rows, CreatorSort.FOLLOWERS).take(3).map { it.creator.avatarUrl }
+        }.catch { emit(emptyList()) }
 
     fun noticeShown() { notice.value = null }
     fun problemShown() { problem.value = null }

@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -67,7 +68,7 @@ import com.stashista.core.ui.rememberStepRangeState
 /** The creators of one platform: Instagram users, YouTube channels, and so on. */
 @Composable
 fun CreatorsScreen(services: AppServices, nav: AppNavigator, platform: String) {
-    val vm: CreatorsViewModel = viewModel(key = "creators:$platform", factory = viewModelFactory { initializer { CreatorsViewModel(services, platform) } })
+    val vm: CreatorsViewModel = viewModel(key = "creators:$platform", factory = viewModelFactory { initializer { CreatorsViewModel(services, platform, createSavedStateHandle()) } })
     val view by vm.view.collectAsStateWithLifecycle()
     val typed by vm.query.collectAsStateWithLifecycle()
     CreatorsContent(

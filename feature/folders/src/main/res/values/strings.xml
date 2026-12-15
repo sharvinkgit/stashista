@@ -15,6 +15,18 @@
     <string name="folders_notice_move_failed">Could not move folder. %1$s</string>
     <string name="folders_notice_delete_failed">Could not delete folder. %1$s</string>
     <string name="folders_notice_ai_off">Turn on AI mode and add an API key in Settings first.</string>
+    <string name="folders_organized_none">Already well sorted – no new links</string>
+    <string name="folders_organized_well">Already well sorted</string>
+    <plurals name="folders_organized_added">
+        <item quantity="one">%d link added to existing folders</item>
+        <item quantity="other">%d links added to existing folders</item>
+    </plurals>
+    <string name="folders_organized_rules">Sorted with rules: %1$s</string>
+    <string name="folders_organized_ai_unavailable">AI unavailable – sorted with rules: %1$s</string>
+    <plurals name="folders_organized_turn_on">
+        <item quantity="one">Already well sorted (turn on AI mode to sort %d link by topic)</item>
+        <item quantity="other">Already well sorted (turn on AI mode to sort %d links by topic)</item>
+    </plurals>
     <string name="folders_notice_busy">Sorting is already running.</string>
     <string name="folders_notice_nothing">There are no links here to send.</string>
 

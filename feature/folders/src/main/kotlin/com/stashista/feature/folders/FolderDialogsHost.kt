@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.Spacing
@@ -126,6 +127,7 @@ internal fun LinkFolderDialog(multi: Boolean, folders: List<String>, mainFolder:
 internal fun FolderNotice.text(): String {
     val reason = failure?.let { com.stashista.core.ui.failureText(it) }.orEmpty()
     return when (kind) {
+        NoticeKind.ORGANIZED -> organizedText(result ?: com.stashista.core.model.OrganizeState())
         NoticeKind.CREATED -> stringResource(R.string.folders_notice_created, name)
         NoticeKind.RENAMED -> stringResource(R.string.folders_notice_renamed, name)
         NoticeKind.MOVED -> stringResource(R.string.folders_notice_moved, name)
@@ -181,4 +183,34 @@ internal fun NoticeHost(
         if (problemText != null) { snackbar.showSnackbar(problemText); onProblemShown() }
     }
     androidx.compose.material3.SnackbarHost(snackbar, modifier)
+}
+
+/** J08, in v1.2's words (AiOrganizer.bulkMessage). */
+@Composable
+private fun organizedText(r: com.stashista.core.model.OrganizeState): String {
+    val summary = if (r.placed > 0) pluralStringResource(R.plurals.folders_organized_added, r.placed, r.placed) else stringResource(R.string.folders_organized_well)
+    return when {
+        r.total == 0 -> stringResource(R.string.folders_organized_none)
+        r.stop != null -> stringResource(R.string.folders_organized_ai_unavailable, summary)
+        !r.usedAi && r.placed > 0 -> stringResource(R.string.folders_organized_rules, summary)
+        !r.usedAi -> pluralStringResource(R.plurals.folders_organized_turn_on, r.total, r.total)
+        else -> summary
+    }
+}
+
+/** Calls [onFinished] with the last state when a run goes from running to done (J08). */
+@Composable
+internal fun OrganizeResultEffect(state: com.stashista.core.model.OrganizeState, onFinished: (com.stashista.core.model.OrganizeState) -> Unit) {
+    var was by remember { mutableStateOf(state.running) }
+    androidx.compose.runtime.LaunchedEffect(state.running) {
+        if (was && !state.running) onFinished(state)
+        was = state.running
+    }
+}
+
+/** D23 for a page: [path] after [from] was renamed to [to]. The folder itself or any folder below it moves along. */
+internal fun followRename(path: String, from: String, to: String): String = when {
+    path.equals(from, ignoreCase = true) -> to
+    path.startsWith("$from/", ignoreCase = true) -> to + path.substring(from.length)
+    else -> path
 }
