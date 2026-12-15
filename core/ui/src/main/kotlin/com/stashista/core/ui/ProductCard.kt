@@ -1,7 +1,8 @@
 package com.stashista.core.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,6 +41,7 @@ import com.stashista.core.model.PriceDisplay
  * Product card: picture with discount badge, title, price strip, stock and folder, site name and a 48 dp cart
  * button. "~" before the price means the AI could not confirm it on the page; it is spoken as "about".
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProductCard(
     link: LinkItem,
@@ -47,6 +49,9 @@ fun ProductCard(
     onCartClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    /** False for sources that cannot add to a cart (received profiles): the button is not drawn. */
+    showCart: Boolean = true,
 ) {
     val colors = StashistaTheme.colors
     val shown = PriceDisplay.shown(link.price, link.originalPrice)
@@ -63,7 +68,7 @@ fun ProductCard(
         modifier
             .clip(StashistaTheme.shapes.card)
             .background(if (selected) colors.container else colors.surface)
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Open menu", role = Role.Button)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(Spacing.s),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -123,7 +128,7 @@ fun ProductCard(
             }
         }
         Text(link.siteName(), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        CartButton(link, onCartClick, Modifier.fillMaxWidth())
+        if (showCart) CartButton(link, onCartClick, Modifier.fillMaxWidth())
     }
 }
 

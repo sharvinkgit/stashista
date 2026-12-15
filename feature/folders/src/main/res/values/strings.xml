@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folders_title">Folders</string>
+    <string name="folders_new">New folder</string>
+    <string name="folders_tidy">Tidy up all links</string>
+    <string name="folders_back">Back</string>
+    <string name="folders_sorting">Sorting %1$d of %2$d links</string>
+
+    <string name="folders_notice_created">Created “%1$s”</string>
+    <string name="folders_notice_renamed">Renamed to “%1$s”</string>
+    <string name="folders_notice_moved">Moved “%1$s”</string>
+    <string name="folders_notice_deleted">Deleted “%1$s”</string>
+    <string name="folders_notice_create_failed">Could not create folder. %1$s</string>
+    <string name="folders_notice_rename_failed">Could not rename folder. %1$s</string>
+    <string name="folders_notice_move_failed">Could not move folder. %1$s</string>
+    <string name="folders_notice_delete_failed">Could not delete folder. %1$s</string>
+    <string name="folders_notice_ai_off">Turn on AI mode and add an API key in Settings first.</string>
+    <string name="folders_organized_none">Already well sorted – no new links</string>
+    <string name="folders_organized_well">Already well sorted</string>
+    <plurals name="folders_organized_added">
+        <item quantity="one">%d link added to existing folders</item>
+        <item quantity="other">%d links added to existing folders</item>
+    </plurals>
+    <string name="folders_organized_rules">Sorted with rules: %1$s</string>
+    <string name="folders_organized_ai_unavailable">AI unavailable – sorted with rules: %1$s</string>
+    <plurals name="folders_organized_turn_on">
+        <item quantity="one">Already well sorted (turn on AI mode to sort %d link by topic)</item>
+        <item quantity="other">Already well sorted (turn on AI mode to sort %d links by topic)</item>
+    </plurals>
+    <string name="folders_notice_busy">Sorting is already running.</string>
+    <string name="folders_notice_nothing">There are no links here to send.</string>
+
+    <string name="folders_move_title">Move “%1$s” to</string>
+    <string name="folders_move_confirm">Move</string>
+    <string name="folders_move_title_link">Move to folder</string>
+    <string name="folders_move_top">Move to the top level</string>
+    <string name="folders_tags_title">Add to other folders</string>
+    <string name="folders_tags_confirm">Add</string>
+    <string name="folders_cancel">Cancel</string>
+    <string name="folders_error">Links could not be loaded.</string>
+
+    <string name="creators_title_users">%1$s users</string>
+    <string name="creators_title_channels">%1$s channels</string>
+    <plurals name="creators_count">
+        <item quantity="one">%d creator</item>
+        <item quantity="other">%d creators</item>
+    </plurals>
+    <string name="creators_search">Search by handle or name</string>
+    <string name="creators_followers_button">Followers</string>
+    <string name="creators_sort_followers">Most followers</string>
+    <string name="creators_sort_saved">Most saved</string>
+    <string name="creators_sort_name">A–Z</string>
+    <string name="creators_sort_description">Sort, %1$s</string>
+    <string name="creators_followers_saved">%1$s followers · %2$d saved</string>
+    <string name="creators_saved_only">%1$d saved</string>
+    <string name="creators_photo_of">Photo of %1$s</string>
+    <string name="creators_empty_title">No creators yet.</string>
+    <string name="creators_empty_body">Save a post and the person who made it appears here.</string>
+    <string name="creators_range_title">No creators in this range.</string>
+    <string name="creators_range_body">Move the slider to include more people.</string>
+    <string name="creators_range_reset">Reset</string>
+    <string name="creators_no_match_title">No matching creators.</string>
+    <string name="creators_no_match_body">Nobody called “%1$s”. Try another name.</string>
+    <string name="creators_clear_search">Clear search</string>
+    <string name="creators_error">Creators could not be loaded.</string>
+
+    <string name="creator_saved">saved</string>
+    <string name="creator_select">Select posts</string>
+    <string name="creator_followers">followers</string>
+    <string name="creator_subscribers">subscribers</string>
+    <string name="creator_unknown_count">–</string>
+    <string name="creator_open_profile">Open profile</string>
+    <string name="creator_share_profile">Share profile</string>
+    <string name="creator_posts">Saved posts · %1$d</string>
+    <string name="creator_empty_title">No saved posts.</string>
+    <string name="creator_empty_body">Posts you save from @%1$s will show up here.</string>
+    <string name="creator_error">This creator could not be loaded.</string>
+    <string name="creator_handle_platform">@%1$s · %2$s</string>
+    <string name="creator_stats_description">%1$s %2$s</string>
+</resources>

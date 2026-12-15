@@ -41,7 +41,7 @@ class NavigationTest {
         rule.setContent { StashistaApp(FakeAppServices(), AppSettings(reduceMotion = true)) }
         rule.onNodeWithText("Your latest saves will show up here.").assertExists()
         rule.onNodeWithText("Products").performClick()
-        rule.onNodeWithText("Products you save will show up here.").assertExists()
+        rule.onNodeWithText("No products yet.").assertExists()
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Settings will show up here.").assertExists()
         back()

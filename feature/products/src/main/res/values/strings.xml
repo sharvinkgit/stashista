@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="products_title">Products</string>
+    <string name="products_search">Search products</string>
+    <string name="products_cart">Cart</string>
+    <string name="products_cart_count">Cart, %1$d items</string>
+    <string name="products_more">More options</string>
+    <string name="products_refresh">Refresh missing prices</string>
+    <string name="products_open_cart">Open cart</string>
+    <string name="products_select">Select products</string>
+    <string name="products_price">Price</string>
+    <string name="products_count">%1$d products</string>
+    <string name="products_count_one">1 product</string>
+    <string name="products_hidden_currency">%1$d in other currencies are hidden.</string>
+    <string name="products_no_prices">No prices yet. Use Refresh missing prices in the menu.</string>
+    <string name="products_refreshing">Refreshing prices %1$d/%2$d</string>
+    <string name="products_refreshed">Prices updated for %1$d products.</string>
+    <string name="products_added_cart">Added to cart.</string>
+    <string name="products_view_cart">View cart</string>
+    <string name="products_stock_all">All items</string>
+    <string name="products_stock_in">In stock</string>
+    <string name="products_stock_sold_out">Sold out</string>
+    <string name="products_stock_no_price">Missing price</string>
+    <string name="products_stock_label">Stock, %1$s</string>
+    <string name="products_error">Products could not be loaded.</string>
+    <string name="products_empty_title">No products yet.</string>
+    <string name="products_empty_body">Share a page from any shop and it is kept here with its price.</string>
+    <string name="products_empty_action">Add link</string>
+    <string name="products_range_title">No products in this range.</string>
+    <string name="products_range_body">Move a handle or tap Reset.</string>
+    <string name="products_range_action">Reset</string>
+    <string name="products_no_results">No results.</string>
+    <string name="products_no_results_body">Nothing matches \"%1$s\".</string>
+    <string name="products_clear_search">Clear search</string>
+    <string name="products_none_title">Nothing here.</string>
+    <string name="products_none_sold_out">None of these products are sold out.</string>
+    <string name="products_none_in_stock">All of these products are sold out.</string>
+    <string name="products_none_no_price">Every product has a price.</string>
+    <string name="products_none_list">No products in this list.</string>
+    <string name="products_show_all">Show all products</string>
+    <string name="products_tags_title">Add to other folders</string>
+    <string name="products_tags_confirm">Add</string>
+    <string name="products_move_title">Move to folder</string>
+    <string name="products_move_confirm">Move</string>
+</resources>
