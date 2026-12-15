@@ -164,15 +164,22 @@ class SqliteCreatorRepository(
 
     // ---- helpers ----
 
-    // shortcut: compares UTF-16 like Kotlin, SQLite compares UTF-8 bytes; they differ only for handles with characters above U+FFFF.
+    // The table checks a_id < b_id with SQLite's byte order, which is UTF-8, not Kotlin's UTF-16 order.
     private fun ordered(a: String, b: String): Pair<String, String>? {
         val x = a.trim().lowercase()
         val y = b.trim().lowercase()
-        return when {
-            x == y || x.isEmpty() || y.isEmpty() -> null
-            x < y -> x to y
-            else -> y to x
+        if (x == y || x.isEmpty() || y.isEmpty()) return null
+        return if (compareUtf8(x, y) < 0) x to y else y to x
+    }
+
+    private fun compareUtf8(x: String, y: String): Int {
+        val p = x.encodeToByteArray()
+        val q = y.encodeToByteArray()
+        for (i in 0 until minOf(p.size, q.size)) {
+            val c = (p[i].toInt() and 0xFF) - (q[i].toInt() and 0xFF)
+            if (c != 0) return c
         }
+        return p.size - q.size
     }
 
     private fun matchValues(a: String, b: String, strength: MatchStrength) = ContentValues().apply {

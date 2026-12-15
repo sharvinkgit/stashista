@@ -8,23 +8,28 @@ import com.stashista.core.model.SettingsRepository
 import com.stashista.core.model.ThemeMode
 import com.stashista.core.model.ThemeStyle
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 /**
  * [AppSettings] in the `settings` table, one row per field (PLAN section 5). A missing row, an unknown name or a bad value
  * gives the default of that field; a null field has no row. [scope] comes from the app container (no hidden scopes);
- * reads run on the IO pool, never on the main thread. After [update] returns, [settings] follows within a moment.
+ * reads run on the IO pool, never on the main thread. After [update] returns, [settings] already holds the new value.
  */
 class SqliteSettingsRepository(private val db: StashistaDatabase, scope: CoroutineScope) : SettingsRepository {
 
-    override val settings: StateFlow<AppSettings?> =
-        db.observe<AppSettings?>("settings") { decode(readRows(it)) }.stateIn(scope, SharingStarted.Eagerly, null)
+    private val state = MutableStateFlow<AppSettings?>(null)
+    override val settings: StateFlow<AppSettings?> = state.asStateFlow()
+
+    // Follows every commit, also from other writers (import). update() sets the state itself, so it is never behind.
+    private val follow = db.observe<AppSettings?>("settings") { decode(readRows(it)) }.onEach { state.value = it }.launchIn(scope)
 
     /** Reads, changes and writes in one transaction, so two updates at once both count. [change] must be quick and pure. */
     override suspend fun update(change: (AppSettings) -> AppSettings) {
-        db.write("settings") { d ->
+        state.value = db.write("settings") { d ->
             val current = readRows(d)
             val next = encode(change(decode(current)))
             for (name in KNOWN) {
@@ -34,6 +39,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
                     current[name] != value -> d.execSQL("INSERT OR REPLACE INTO settings(name, value) VALUES (?, ?)", arrayOf<Any>(name, value))
                 }
             }
+            decode(next)
         }
     }
 

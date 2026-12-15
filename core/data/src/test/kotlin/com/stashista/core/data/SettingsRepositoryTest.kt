@@ -84,4 +84,14 @@ class SettingsRepositoryTest {
         runCatching { e.settings.update { error("no") } }
         assertEquals("Sam", e.settings.settings.first { it?.username == "Sam" }!!.username)
     }
+
+    @Test
+    fun theStateHoldsTheNewValueAsSoonAsUpdateReturns() = envTest { e ->
+        e.settings.settings.first { it != null }
+        e.settings.update { it.copy(username = "Sam", themeMode = ThemeMode.DARK) }
+        assertEquals("Sam", e.settings.settings.value!!.username)
+        e.settings.update { it.copy(username = "Kim") }
+        assertEquals("Kim", e.settings.settings.value!!.username)
+        assertEquals(ThemeMode.DARK, e.settings.settings.value!!.themeMode)
+    }
 }

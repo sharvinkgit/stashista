@@ -154,4 +154,16 @@ class CreatorRepositoryTest {
         e.creators.deleteSite(first[0].id)
         assertEquals(2L, e.count("creator_sites"))
     }
+
+    @Test
+    fun aPairIsOrderedByUtf8BytesSoTheTableCheckHolds() = envTest { e ->
+        val wide = "x:\uFF5E" // UTF-8 EF BD 9E; as UTF-16 it sorts after the pair below
+        val astral = "x:\uD83D\uDE00" // UTF-8 F0 9F 98 80, UTF-16 starts D83D
+        e.creators.upsert(creator("\uFF5E", platform = "x"))
+        e.creators.upsert(creator("\uD83D\uDE00", platform = "x"))
+        e.creators.suggestMatch(astral, wide, MatchStrength.NAME)
+        e.creators.answerMatch(wide, astral, same = true)
+        assertEquals(1L, e.count("creator_matches"))
+        assertNotNull(e.creators.get(wide)!!.personId)
+    }
 }
