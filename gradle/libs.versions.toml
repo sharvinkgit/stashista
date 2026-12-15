@@ -25,6 +25,7 @@ roborazzi = "1.82.0"
 turbine = "1.2.1"
 
 [libraries]
+orgjson = { module = "org.json:json", version = "20250107" } # plain JVM tests only
 # Used only by build-logic, so every module gets the same plugin versions.
 agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

@@ -12,5 +12,5 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(kotlin("test"))
-    testImplementation("org.json:json:20250107") // the Android jar's org.json is empty in plain unit tests
+    testImplementation(libs.orgjson) // the Android jar's org.json is empty in plain unit tests
 }
