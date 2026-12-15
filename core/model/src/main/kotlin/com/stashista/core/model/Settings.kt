@@ -1,0 +1,36 @@
+package com.stashista.core.model
+
+import kotlinx.coroutines.flow.StateFlow
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class ThemeStyle { REGULAR, GIRLY }
+
+enum class GridDensity { COMFORTABLE, COMPACT }
+
+data class AppSettings(
+    val username: String? = null,
+    val photoFile: String? = null,
+    val avatar: String? = null, // avatar = drawing recipe, JSON
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val style: ThemeStyle = ThemeStyle.REGULAR,
+    val paletteId: String = "default",
+    val accent: Int? = null,
+    val textScale: Float = 1f,
+    val gridDensity: GridDensity = GridDensity.COMFORTABLE,
+    val reduceMotion: Boolean = false,
+    val aiOn: Boolean = false,
+    val aiAutoSort: Boolean = true,
+    val aiSortReels: Boolean = true,
+    val aiProvider: String = "groq",
+    val aiDailyLimit: Int = 100,
+    val aiModels: Map<AiJob, String> = emptyMap(), // no entry = automatic choice
+    val openLinksInApps: Boolean = true,
+    val appLock: Boolean = false,
+    val hideInRecents: Boolean = false,
+)
+
+interface SettingsRepository {
+    val settings: StateFlow<AppSettings?> // null until the first read; the splash screen waits for it
+    suspend fun update(change: (AppSettings) -> AppSettings) // one transaction
+}
