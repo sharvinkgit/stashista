@@ -17,7 +17,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- P2-07 slider done (12 tests). P2-06 folder source done (FolderStatsTest, FolderSourceContractTest). UI must hide Users/Channels nodes with creatorCount 0 (D19). P2-08 menus and dialogs done (dialogs only screenshotted as panels; picker tree always expanded). P2-01 in progress in worktree m.
+- P2-07 slider done (12 tests). P2-06 folder source done (FolderStatsTest, FolderSourceContractTest). UI must hide Users/Channels nodes with creatorCount 0 (D19). P2-08 menus and dialogs done (dialogs only screenshotted as panels; picker tree always expanded). P2-01 web client done (30 tests; UA is reduced Chrome-on-Android; images may fall back to http; 50-megapixel limit still to do in image loading). P2-09, P2-10 and P2-02 in progress.
 - Phase 2, starting with P2-01 (`GuardedHttp`), P2-06 and P2-07. P2-00 (signing key) needs the user before P2-19.
 
 ## Phase 1 result (15 Dec 2026)
