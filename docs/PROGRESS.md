@@ -17,7 +17,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- P1-04, P1-05, P1-08 and P1-09 (order in `PLAN.md` section 10).
+- P1-12 phase check by the gatekeeper, then debug APK and report to the user.
 
 ## Phase 1 tasks done
 - P1-01 project, 18 empty modules, module check, CI. Debug and unsigned release build pass.
@@ -30,6 +30,9 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - P1-04 `UrlSafety`, `TextSafety`, `SafeLog`, `SiteNames`, `StepRange`, `PriceDisplay`, `LinkMatcher`, build check banning unsafe logging and JS bridges. Duplicate key now keeps non-standard ports.
 - P1-07 creator, shop price, history, settings and personal detail repositories (personal details encrypted), 38 tests.
 - P1-10 shared UI parts: states, tiles, product card, search, sort and list menus; 36 tests incl. 16 screenshots.
+- P1-11 app shell: 5 tabs, splash, theme from settings, StrictMode; runs on the emulator without crashes.
 
 ## Known problems
+- Services not built yet are in-memory fakes inside the app (marked `shortcut:` in `AppContainer`). P2-17 must replace them.
+- Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured properly in P2-18.
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.
