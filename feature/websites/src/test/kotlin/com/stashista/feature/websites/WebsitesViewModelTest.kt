@@ -255,4 +255,24 @@ class WebsitesViewModelTest {
         advanceUntilIdle()
         assertEquals("Shopping", services.links.get(1)!!.folderPath)
     }
+
+    @Test fun movingAHandleHidesOtherCurrenciesAndCountsThem_f17() = runTest(dispatcher) {
+        seed(nike, amazon, blog)
+        services.sitePrices.put(shop("nike.com", 99.0, 15_000.0, "₹"))
+        services.sitePrices.put(shop("blog.example.org", 5.0, 900.0, "₹"))
+        services.sitePrices.put(shop("amazon.co.in", 5.0, 900.0, "$"))
+        val vm = model()
+        advanceUntilIdle()
+        assertEquals(0, vm.view.value.hiddenOtherCurrency) // full range shows everything
+        assertEquals(3, vm.titles.size)
+        val full = vm.state.value.price!!.scale
+        vm.setRange(full.withLow(1))
+        advanceUntilIdle()
+        assertEquals(1, vm.view.value.hiddenOtherCurrency)
+        assertTrue("Amazon.in" !in vm.titles)
+        vm.setCurrency("$")
+        advanceUntilIdle()
+        assertEquals(listOf("₹"), vm.view.value.state.price!!.currencies.filter { it == "₹" })
+        assertEquals(2, vm.view.value.hiddenOtherCurrency)
+    }
 }

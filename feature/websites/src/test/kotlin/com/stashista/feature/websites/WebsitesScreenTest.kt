@@ -72,8 +72,9 @@ class WebsitesScreenTest {
         typed: String = "",
         selecting: Boolean = false,
         selection: SelectionState = SelectionState(),
+        hidden: Int = 0,
     ) {
-        rule.setContent { StashistaTheme { WebsitesContent(state, typed, selecting, selection, actions) } }
+        rule.setContent { StashistaTheme { WebsitesContent(state, typed, selecting, selection, actions, hiddenOtherCurrency = hidden) } }
         rule.waitForIdle()
     }
 
@@ -230,5 +231,11 @@ class WebsitesScreenTest {
         }
         rule.setContent { StashistaTheme { WebsitesScreen(services) } }
         rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Shop prices ₹99–₹15K").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun theNoteCountsLinksHiddenInOtherCurrencies_f17() {
+        val scale = StepRange.of(15_000.0)!!.withLow(2)
+        show(WebsitesState(Load.Ready(listOf(nike)), menu = menu, price = RangeFilter(scale, "₹", listOf("₹", "$"))), hidden = 2)
+        rule.onNodeWithText("2 in other currencies are hidden.").assertExists()
     }
 }

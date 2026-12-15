@@ -40,6 +40,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** One message after an action; the screen shows it once and calls [WebsitesViewModel.noticeShown]. */
+/** The state plus what the state has no room for: how many links the slider hides. */
+internal data class WebsitesView(val state: WebsitesState = WebsitesState(), val hiddenOtherCurrency: Int = 0)
+
 internal sealed interface Notice {
     data class Problem(val reason: Failure) : Notice
     data class AlreadySaved(val title: String) : Notice
@@ -82,7 +85,7 @@ internal class WebsitesViewModel(
     private val high = handle.getStateFlow<Double?>(HIGH, null)
     private val currency = handle.getStateFlow<String?>(CURRENCY, null)
 
-    val state: StateFlow<WebsitesState> = combine(
+    val view: StateFlow<WebsitesView> = combine(
         attempt.flatMapLatest { services.links.observeNonProducts().asLoad() },
         services.sitePrices.observeAll(),
         combine(appliedQuery, sort, menu) { q, s, m -> Triple(q, s, m) },
@@ -90,13 +93,14 @@ internal class WebsitesViewModel(
     ) { links, ranges, (q, s, m), (l, h, c) ->
         val filters = Filters(q, LinkSort.entries.firstOrNull { it.name == s }?.takeIf { it in WebsiteSorts } ?: LinkSort.NEWEST, m, l, h, c)
         when (links) {
-            Load.Loading -> WebsitesState(query = q, sort = filters.sort)
-            is Load.Failed -> WebsitesState(sites = links, query = q, sort = filters.sort)
+            Load.Loading -> WebsitesView(WebsitesState(query = q, sort = filters.sort))
+            is Load.Failed -> WebsitesView(WebsitesState(sites = links, query = q, sort = filters.sort))
             is Load.Ready -> siteView(links.value, ranges, filters).let {
-                WebsitesState(Load.Ready(it.sites), q, filters.sort, it.menu, ranges, it.price)
+                WebsitesView(WebsitesState(Load.Ready(it.sites), q, filters.sort, it.menu, ranges, it.price), it.hiddenOtherCurrency)
             }
         }
-    }.flowOn(computeOn).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WebsitesState())
+    }.flowOn(computeOn).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WebsitesView())
+    val state: StateFlow<WebsitesState> = view.map { it.state }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WebsitesState())
 
     val selecting: StateFlow<Boolean> = handle.getStateFlow(SELECTING, false)
     val selection: StateFlow<SelectionState> =

@@ -124,7 +124,7 @@ private data class MoveRequest(val ids: Set<Long>, val multi: Boolean, val main:
 @Composable
 fun WebsitesScreen(services: AppServices, modifier: Modifier = Modifier) {
     val vm: WebsitesViewModel = viewModel(factory = viewModelFactory { initializer { WebsitesViewModel(services, createSavedStateHandle()) } })
-    val state by vm.state.collectAsStateWithLifecycle()
+    val view by vm.view.collectAsStateWithLifecycle()
     val typed by vm.typed.collectAsStateWithLifecycle()
     val selecting by vm.selecting.collectAsStateWithLifecycle()
     val selection by vm.selection.collectAsStateWithLifecycle()
@@ -175,7 +175,7 @@ fun WebsitesScreen(services: AppServices, modifier: Modifier = Modifier) {
     }
 
     Box(modifier.fillMaxSize()) {
-        WebsitesContent(state, typed, selecting, selection, actions)
+        WebsitesContent(view.state, typed, selecting, selection, actions, hiddenOtherCurrency = view.hiddenOtherCurrency)
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
@@ -213,6 +213,7 @@ internal fun WebsitesContent(
     selection: SelectionState,
     actions: WebsitesActions,
     modifier: Modifier = Modifier,
+    hiddenOtherCurrency: Int = 0,
 ) {
     val menu = state.menu.localized()
     val sites = (state.sites as? Load.Ready)?.value.orEmpty()
@@ -234,7 +235,7 @@ internal fun WebsitesContent(
             isEmpty = { false }, empty = {}, Modifier.weight(1f, fill = true),
         ) { list ->
             val total = menu.options.firstOrNull { it.key == KEY_ALL }?.count ?: list.size
-            Page(state, menu, list, total, typed, selecting, selection, actions)
+            Page(state, menu, list, total, typed, selecting, selection, actions, hiddenOtherCurrency)
         }
     }
 }
@@ -250,6 +251,7 @@ private fun Page(
     selecting: Boolean,
     selection: SelectionState,
     actions: WebsitesActions,
+    hiddenOtherCurrency: Int,
 ) {
     var priceOpen by rememberSaveable { mutableStateOf(false) }
     val price = state.price
@@ -279,6 +281,13 @@ private fun Page(
             }
             if (price != null && priceOpen && !selecting) {
                 PricePanel(price, actions, { priceOpen = false }, Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.xs))
+            }
+            if (hiddenOtherCurrency > 0) {
+                Text(
+                    stringResource(R.string.websites_hidden_currency, hiddenOtherCurrency),
+                    Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.xs),
+                    style = MaterialTheme.typography.bodySmall, color = StashistaTheme.colors.text2,
+                )
             }
             if (list.size < total && list.isNotEmpty()) {
                 Text(

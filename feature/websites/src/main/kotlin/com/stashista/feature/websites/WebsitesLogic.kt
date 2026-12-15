@@ -37,7 +37,8 @@ internal data class Filters(
     val currency: String? = null,
 )
 
-internal class SiteView(val sites: List<LinkItem>, val menu: CategoryMenu, val price: RangeFilter?)
+/** [hiddenOtherCurrency]: links in another currency, hidden once a handle moved (FIX-15). */
+internal class SiteView(val sites: List<LinkItem>, val menu: CategoryMenu, val price: RangeFilter?, val hiddenOtherCurrency: Int = 0)
 
 /** F16: the range of a shop, found with or without "www.". */
 internal fun siteRangeFor(ranges: Map<String, SitePriceRange>, domain: String): SitePriceRange? {
@@ -109,10 +110,10 @@ internal fun siteView(all: List<LinkItem>, ranges: Map<String, SitePriceRange>, 
     val scale = StepRange.of(top)
     val range = scale?.let { rangeOf(it.stops, filters.low, filters.high) }
 
-    val shown = if (range == null || range.isFull) sorted else StepRange.filter(sorted, range, currency) { link ->
+    val result = if (range == null || range.isFull) null else StepRange.filter(sorted, range, currency) { link ->
         rangeByLink[link.id]?.let { Measure(it.min, it.max, it.currency) }
-    }.items
-    return SiteView(shown, menu, scale?.let { RangeFilter(range ?: it, currency, currencies) })
+    }
+    return SiteView(result?.items ?: sorted, menu, scale?.let { RangeFilter(range ?: it, currency, currencies) }, result?.hiddenOtherCurrency ?: 0)
 }
 
 /** F18: the shops on screen whose range is worth looking up. */

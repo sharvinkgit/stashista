@@ -24,6 +24,7 @@
         <item quantity="one">%1$d of %2$d site</item>
         <item quantity="other">%1$d of %2$d sites</item>
     </plurals>
+    <string name="websites_hidden_currency">%1$d in other currencies are hidden.</string>
     <string name="websites_range_badge">Shop prices %1$s</string>
 
     <string name="websites_pick_move">Move to folder</string>
