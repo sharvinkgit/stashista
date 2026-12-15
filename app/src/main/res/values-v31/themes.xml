@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Android 12 and later draw the splash screen from these. P1-11 adds core-splashscreen for older versions. -->
-    <style name="Theme.Stashista" parent="Base.Theme.Stashista">
-        <item name="android:windowSplashScreenBackground">@color/window_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
-    </style>
-</resources>

@@ -1,0 +1,66 @@
+package com.stashista.app
+
+import android.app.Application
+import android.content.pm.PackageManager
+import android.content.pm.PackageManager.PackageInfoFlags
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** SECURITY_PLAN 6.3 and 7, read from the merged manifest, so library additions are seen too. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class ManifestSecurityTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val info = context.packageManager.getPackageInfo(
+        context.packageName,
+        PackageInfoFlags.of(
+            (PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or
+                PackageManager.GET_PROVIDERS or PackageManager.GET_PERMISSIONS).toLong(),
+        ),
+    )
+
+    /** Names of exported components of every kind. */
+    private val exported: Set<String> = buildList {
+        info.activities.orEmpty().filter { it.exported }.forEach { add(it.name) }
+        info.services.orEmpty().filter { it.exported }.forEach { add(it.name) }
+        info.receivers.orEmpty().filter { it.exported }.forEach { add(it.name) }
+        info.providers.orEmpty().filter { it.exported }.forEach { add(it.name) }
+    }.toSet()
+
+    @Test fun onlyMainActivityIsExported() {
+        // Test host of the Compose tests; it comes from `debugImplementation` and is not in the release manifest.
+        val debugOnly = setOf("androidx.activity.ComponentActivity")
+        // Libraries' own exported parts, each protected by a permission that only the system or adb holds.
+        val libraryParts = setOf("androidx.profileinstaller.ProfileInstallReceiver")
+        assertEquals(setOf("com.stashista.app.MainActivity"), exported - debugOnly - libraryParts)
+    }
+
+    @Test fun libraryReceiversAreProtectedByAPermission() {
+        info.receivers.orEmpty().filter { it.exported }.forEach { assertTrue("${it.name} needs a permission", it.permission != null) }
+    }
+
+    @Test fun mainActivityIsTheSingleTaskLauncher() {
+        val main = info.activities!!.single { it.name == "com.stashista.app.MainActivity" }
+        assertEquals(android.content.pm.ActivityInfo.LAUNCH_SINGLE_TASK, main.launchMode)
+        assertTrue(main.taskAffinity.isNullOrEmpty())
+    }
+
+    @Test fun backupIsOffAndOnlyTheAllowedPermissionsAreAsked() {
+        assertEquals(0, context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP)
+        // Ours (SECURITY_PLAN 7), then what libraries add: the permission that guards non-exported broadcast receivers.
+        val allowed = setOf(
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
+        val asked = info.requestedPermissions.orEmpty().toSet()
+        assertEquals(emptySet<String>(), asked - allowed)
+        assertFalse("android.permission.ACCESS_LOCAL_NETWORK" in asked)
+    }
+}
