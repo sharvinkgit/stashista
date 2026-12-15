@@ -143,11 +143,11 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| F01 | Home: all links, newest first, adaptive grid (min 104 dp), no prices | HomeScreen.kt:202-444 | f:home | HomeScreenTest | todo |
-| F02 | Home sort: Newest, Oldest, Title A–Z, Domain A–Z | HomeScreen.kt:82-104 | f:home | LinkSortTest | todo |
-| F03 | Home search over title, description, domain, URL; waits 250 ms after typing | HomeScreen.kt:106-112, 202-260 | f:home | HomeScreenTest | todo |
-| F04 | Home categories: All, Products, Websites, Social, each social app, then up to 12 fullest folders; entries with the same links appear once. **[change]** in the list button at the top right | HomeScreen.kt:114-200 | f:home | HomeCategoriesTest | todo |
-| F05 | Home: Open folder, Add link, browser and Sync buttons; empty and no-result texts | HomeScreen.kt:202-444 | f:home | HomeScreenTest | todo |
+| F01 | Home: all links, newest first, adaptive grid (min 104 dp), no prices | HomeScreen.kt:202-444 | f:home | HomeScreenTest.showsLinksNewestFirstWithSiteNamesAndNoPrice_f01 | done |
+| F02 | Home sort: Newest, Oldest, Title A–Z, Domain A–Z | HomeScreen.kt:82-104 | f:home | HomeCategoriesTest.homeSortsHaveNoPriceOrder_f02 | done |
+| F03 | Home search over title, description, domain, URL; waits 250 ms after typing | HomeScreen.kt:106-112, 202-260 | f:home | HomeCategoriesTest.choosingAListFiltersAndTheSearchWaits250ms_f03, HomeScreenTest.searchWaitsThenFilters_f03 | done |
+| F04 | Home categories: All, Products, Websites, Social, each social app, then up to 12 fullest folders; entries with the same links appear once. **[change]** in the list button at the top right | HomeScreen.kt:114-200 | f:home | HomeCategoriesTest.menuListsAllProductsWebsitesSocialThenAppsThenFolders_f04, aFolderWithTheSameLinksAsAnEarlierEntryAppearsOnce_f04, atMostTwelveFolders_f04 | done |
+| F05 | Home: Open folder, Add link, browser and Sync buttons; empty and no-result texts | HomeScreen.kt:202-444 | f:home | HomeScreenTest.emptyLibraryExplainsAndOffersAdd_f05, noMatchSaysSoAndClearsSearch_f05, addLinkSubmitsToThePipeline_f05, browserAndSyncButtons_f05 | done |
 | F06 | Products: 2-column cards of products that are not ordered | ProductsScreen.kt:156-260, SqliteLinkRepository.kt:65 | f:products | ProductsScreenTest | done: ProductsScreenTest.showsProductsAsCardsWithPrices_f06, orderedProductsAreNotListed_f06 |
 | F07 | Products sort: Newest, Oldest, Price low to high, high to low (no price last), Name A–Z | ProductsScreen.kt:100-153 | f:products | LinkSortTest | done: ProductsFiltersTest.priceSortsKeepUnpricedLast_f07 |
 | F08 | Products filter: All, In stock, Sold out, Missing price | ProductsScreen.kt:109-121 | f:products | ProductsScreenTest | done: ProductsScreenTest.soldOutFilter_f08, ProductsFiltersTest.stockFilters_f08 |

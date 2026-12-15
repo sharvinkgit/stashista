@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">Home</string>
+    <string name="home_search">Search links</string>
+    <string name="home_browser">Open browser</string>
+    <string name="home_sync">Save waiting links</string>
+    <string name="home_select">Select links</string>
+    <string name="home_add">Add link</string>
+    <string name="home_open_folder">Open folder</string>
+    <string name="home_empty_title">Nothing saved yet.</string>
+    <string name="home_empty_body">In any app, tap Share and pick Stashista. The link lands here, already sorted.</string>
+    <string name="home_empty_action">Add your first link</string>
+    <string name="home_no_results_in">No results in %1$s.</string>
+    <string name="home_no_results">No results.</string>
+    <string name="home_no_results_body">Nothing matches “%1$s”.</string>
+    <string name="home_search_all">Search all links</string>
+    <string name="home_clear_search">Clear search</string>
+    <string name="home_nothing_in">Nothing in %1$s.</string>
+    <string name="home_nothing_in_body">No links are listed here right now.</string>
+    <string name="home_show_all">Show all links</string>
+    <string name="home_error">Links could not be loaded.</string>
+    <string name="home_move_title">Move to folder</string>
+    <string name="home_move_confirm">Move</string>
+    <string name="home_tags_title">Add to other folders</string>
+    <string name="home_tags_confirm">Add</string>
+</resources>
