@@ -164,14 +164,6 @@ class CanonicalKeyTest {
     }
 
     @Test
-    fun portIsNotPartOfTheKey_v12Quirk() {
-        // v1.2 drops the port, so two local servers on different ports collide. Kept as is; fixing it needs the user (key format is stored).
-        key("localhost/x", "http://localhost:8080/x")
-        key("localhost/x", "http://localhost:9090/x")
-        key("example.com/x", "https://example.com:8443/x")
-    }
-
-    @Test
     fun differentProductsOrPostsAreNeverDuplicates() {
         different("https://shop.example.com/product/1", "https://shop.example.com/product/2")
         different("https://www.example.com/item?id=1", "https://www.example.com/item?id=2")
@@ -180,6 +172,17 @@ class CanonicalKeyTest {
         different("https://x.com/u/status/111", "https://x.com/u/status/222")
         different("https://www.flipkart.com/a/p/itm1?pid=P1", "https://www.flipkart.com/a/p/itm1?pid=P2")
         different("https://shop-a.com/p/1", "https://shop-b.com/p/1")
+    }
+
+    // change: v1.2 dropped the port, so two local servers on one host collided as duplicates.
+    @Test
+    fun nonDefaultPortIsPartOfTheKey() {
+        different("http://localhost:8080/x", "http://localhost:9090/x")
+        different("https://example.com:8443/a", "https://example.com/a")
+        key("localhost:8080/x", "http://localhost:8080/x")
+        key("example.com:8443/a", "https://www.example.com:8443/a")
+        same("https://example.com:443/a", "https://example.com/a") // the default port is not part of the key
+        same("http://example.com:80/a", "http://example.com/a")
     }
 
     @Test

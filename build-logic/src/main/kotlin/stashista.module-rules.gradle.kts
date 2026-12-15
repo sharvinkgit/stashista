@@ -1,6 +1,6 @@
 import org.gradle.api.artifacts.ProjectDependency
 
-// Applied to the root project, so a new module cannot forget it.
+// Applied to the root project, so a new module cannot forget these checks.
 subprojects {
     val checkModuleRules = tasks.register<CheckModuleRules>("checkModuleRules") {
         group = "verification"
@@ -14,5 +14,11 @@ subprojects {
                 .toSet()
         }
     }
-    tasks.matching { it.name == "check" }.configureEach { dependsOn(checkModuleRules) }
+    val checkUnsafeCalls = tasks.register<CheckUnsafeCalls>("checkUnsafeCalls") {
+        group = "verification"
+        description = "Fails on android.util.Log, println or printStackTrace outside SafeLog's sink and tests, and on addJavascriptInterface."
+        sources.from(project.fileTree("src") { include("**/*.kt", "**/*.java") })
+        logSinks.add(UnsafeCalls.ANDROID_LOG_SINK)
+    }
+    tasks.matching { it.name == "check" }.configureEach { dependsOn(checkModuleRules, checkUnsafeCalls) }
 }

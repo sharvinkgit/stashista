@@ -1,6 +1,5 @@
 package com.stashista.core.model
 
-import java.util.Locale
 import kotlin.math.abs
 
 /**
@@ -70,33 +69,6 @@ object StepScale {
     fun middle(max: Double): Double {
         val stops = steps(max)
         return stops[stops.size / 2]
-    }
-
-    /**
-     * Compact human number: 950 → "950", 1,200 → "1.2K", 15,000 → "15K", 2,500,000 → "2.5M",
-     * 3,000,000,000 → "3B". Fractions below 1,000 are rounded to whole units.
-     */
-    fun compact(value: Double): String {
-        val v = sanitize(value)
-        fun scaled(divisor: Double, suffix: String): String {
-            val n = v / divisor
-            val text = if (n >= 100 || n == Math.floor(n)) {
-                String.format(Locale.US, "%.0f", Math.floor(n))
-            } else {
-                // One decimal, truncated (1.25K → "1.2K", never rounds up past the real value).
-                String.format(Locale.US, "%.1f", Math.floor(n * 10) / 10).removeSuffix(".0")
-            }
-            return text + suffix
-        }
-        return when {
-            v >= 1_000_000_000.0 -> scaled(1_000_000_000.0, "B")
-            v >= 1_000_000.0 -> scaled(1_000_000.0, "M")
-            v >= 1_000.0 -> scaled(1_000.0, "K")
-            else -> {
-                val rounded = Math.round(v)
-                if (rounded >= 1_000L) "1K" else rounded.toString()
-            }
-        }
     }
 
     private fun sanitize(v: Double): Double = if (v.isNaN() || v.isInfinite() || v < 0.0) 0.0 else v
