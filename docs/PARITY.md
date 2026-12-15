@@ -77,7 +77,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | C06 | A type chosen by the user is locked; a social link can never become a product | SqliteLinkRepository.kt:347-373 | data | LinkRepositoryTest.saveKeepsALockedTypeButSocialLeavesIt_c06, aSocialLinkOrAPictureNeverBecomesAProduct_c06, changingTheTypeLocksItAndLeavesCartAndOrders_c06_e08 | done |
 | C07 | Titles are cleaned (site name, shop phrases, captions, junk titles); max 8 words or 80 characters | Classifier.kt:106-130, 274-438, 459-478 | domain | TitleCleanerTest.siteNamesAreRemovedFromEitherEnd, junkAndBlankTitlesFallBackToTheDomain, shopPhrasesAreRemoved, socialCaptionsBecomeTheTitle, atMostEightWordsAndEightyCharacters | done |
 | C08 | Descriptions: max 20 words (200 characters for Chinese, Japanese, Korean) | Classifier.kt:295-312 | domain | TitleCleanerTest.descriptionsAreCutAtTwentyWords, descriptionsWithoutSpacesAreCutAt200Characters | done |
-| C09 | "Re-check classification" tool: 6 repair rules. "All links are correctly classified", "Fixed n links", "Re-check failed: …" | Reclassifier.kt:21-163, SettingsScreen.kt:343-363 | domain, f:settings | ReclassifierTest | todo |
+| C09 | "Re-check classification" tool: 6 repair rules. "All links are correctly classified", "Fixed n links", "Re-check failed: …" | Reclassifier.kt:21-163, SettingsScreen.kt:343-363 | domain, f:settings | ReclassifierTest | domain done; settings screen later |
 | C10 | **[change FIX-10]** v1.2 re-checked all links at every start. Now only from Settings | LinkVaultApp.kt:28-32 | app | StartupWorkTest | todo |
 
 ## D. Folders
@@ -134,9 +134,9 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | E12 | Reprocess refreshes details, only adds folders, keeps edited titles | LinkProcessor.kt:511-620 | domain | ReprocessTest | todo |
 | E13 | Picture: image, then site icon, then a coloured letter. Play mark on videos | LinkComponents.kt:85-296 | ui | LinkImageTest | todo |
 | E14 | Row, tile and product card with "Price n/a", "Unavailable", "In stock", "Sold out", "−n%", "+N" tags, "Add to cart" / "In cart" / "Ordered" | LinkComponents.kt:300-800 | ui | Screenshots | partly: product card tested in ProductsScreenTest and Products screenshots; row and tile in other tabs todo |
-| E15 | Plain share: title, new line, URL; subject is the title; chooser "Share link". "No app available to share" | LinkOpener.kt:69-86 | domain | LinkOpenerTest | todo |
-| E16 | **[change]** v1.2 opened Instagram and YouTube in their apps, all else in the in-app browser. Now every social link opens its own app, with the web as fallback. A setting picks app or browser | LinkOpener.kt:25-115 | domain | LinkOpenerTest; Manual | todo |
-| E17 | "Open in external browser" never opens Stashista itself. "No app can open this link". **[change]** an invalid address is refused, not opened as raw text | LinkOpener.kt:43-67, 117-152 | domain | LinkOpenerRejectsNonWebTest | todo |
+| E15 | Plain share: title, new line, URL; subject is the title; chooser "Share link". "No app available to share" | LinkOpener.kt:69-86 | domain | LinkOpenerTest | done |
+| E16 | **[change]** v1.2 opened Instagram and YouTube in their apps, all else in the in-app browser. Now every social link opens its own app, with the web as fallback. A setting picks app or browser | LinkOpener.kt:25-115 | domain | LinkOpenerTest; Manual | domain done; app wiring later |
+| E17 | "Open in external browser" never opens Stashista itself. "No app can open this link". **[change]** an invalid address is refused, not opened as raw text | LinkOpener.kt:43-67, 117-152 | domain | LinkOpenerTest.addressesThatAreNotSafeWebLinksAreRefusedAndNothingIsLaunched | done |
 | E18 | Search with several words: up to 16, all must match title, description, domain or URL. This existed in the database layer but no screen used it. One shared matcher replaces it and the per-screen searches | SqliteLinkRepository.kt:104-117, 543, HomeScreen.kt:106-112 | model | LinkMatcherTest.homeSearchesTitleDescriptionDomainAndUrl_e18, everyWordMustMatchSomewhere_e18, productsSearchTitleDescriptionAndShopOnly_f09 | done |
 
 ## F. Home, Products, Websites, navigation
@@ -224,13 +224,13 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 |---|---|---|---|---|---|
 | J01 | Optional, off by default; rules always work without a key. **[change FIX-04]** off means off: v1.2 still used AI for reels, prices and reprocessing | SettingsStore.kt:207, LinkProcessor.kt:281-283, 335-349, 523-539, PriceRefresher.kt:141 | domain | AiOffTest | todo |
 | J02 | "Auto-sort Instagram Reels" switch, default on, only active with AI on | SettingsStore.kt:208, SettingsScreen.kt:255-261 | f:settings, domain | AiSettingsTest | todo |
-| J03 | Additive: at most 2 new tag folders per link; never moves a link the user placed, removes a folder or changes an edited title | FolderTagger.kt:55-142, LinkProcessor.kt:461-472 | domain | AdditiveSortingTest | todo |
-| J04 | Similar folders are reused: word groups, singular/plural, word overlap of 0.6 or more, one-letter differences | FolderSimilarity.kt:18-216 | domain | FolderSimilarityTest | todo |
-| J05 | **[change FIX-06]** For unsure matches v1.2 asked AI up to 3 more times. Now the model sees the folder list and picks in the same answer; if still unsure, the existing folder is used | FolderTagger.kt:87-106, AiClient.kt:575-598 | domain | FolderSimilarityTest, AiCallCountTest | todo |
-| J06 | Suggested folders must fit the link's type; Users folders and bare main folders are refused | FolderTagger.kt:13-46, 79-86, 127-142 | domain | AdditiveSortingTest | todo |
-| J07 | Rule topics without AI: 14 topics, at most 2 per link | FolderSimilarity.kt:160-241 | domain | RuleTopicsTest | todo |
-| J08 | Organize / Tidy up (library or folder): only links never sorted before; question first; progress "n of m links"; result message; one run at a time | AiOrganizer.kt:74-279, FolderDialogs.kt:551-698 | domain, ui | OrganizerTest | todo |
-| J09 | Send a folder or one link to AI: also sorted links, still additive. "Turn on AI mode and add an API key in Settings first". **[change FIX-06]** in batches, not one call per link | AiOrganizer.kt:84-96, 281-350, FolderDetailScreen.kt:255-267, 533-566 | domain, ui | OrganizerTest, AiCallCountTest | todo |
+| J03 | Additive: at most 2 new tag folders per link; never moves a link the user placed, removes a folder or changes an edited title | FolderTagger.kt:55-142, LinkProcessor.kt:461-472 | domain | AdditiveSortingTest | done |
+| J04 | Similar folders are reused: word groups, singular/plural, word overlap of 0.6 or more, one-letter differences | FolderSimilarity.kt:18-216 | domain | FolderSimilarityTest | done |
+| J05 | **[change FIX-06]** For unsure matches v1.2 asked AI up to 3 more times. Now the model sees the folder list and picks in the same answer; if still unsure, the existing folder is used | FolderTagger.kt:87-106, AiClient.kt:575-598 | domain | FolderSimilarityTest, AiCallCountTest | domain done; AiCallCountTest with the AI module |
+| J06 | Suggested folders must fit the link's type; Users folders and bare main folders are refused | FolderTagger.kt:13-46, 79-86, 127-142 | domain | AdditiveSortingTest | done |
+| J07 | Rule topics without AI: 14 topics, at most 2 per link | FolderSimilarity.kt:160-241 | domain | RuleTopicsTest | done |
+| J08 | Organize / Tidy up (library or folder): only links never sorted before; question first; progress "n of m links"; result message; one run at a time | AiOrganizer.kt:74-279, FolderDialogs.kt:551-698 | domain, ui | OrganizerTest | domain done; screens later |
+| J09 | Send a folder or one link to AI: also sorted links, still additive. "Turn on AI mode and add an API key in Settings first". **[change FIX-06]** in batches, not one call per link | AiOrganizer.kt:84-96, 281-350, FolderDetailScreen.kt:255-267, 533-566 | domain, ui | OrganizerTest, AiCallCountTest | domain done; AiCallCountTest and price refresh later |
 | J10 | Groq address, 4 known models, order per job, at most 3 models per call (2 for small jobs, 4 for the test) | AiClient.kt:121-192 | ai | ModelPickTest | todo |
 | J11 | Model list from the provider: 24 h cache, retry after 10 min, chat models only, unknown models last | AiClient.kt:132-135, 197-224, 349-415 | ai | ModelListTest | todo |
 | J12 | JSON mode, output limit per job, temperature 0 or 0.2, low or no reasoning; a rejected parameter is dropped and the call repeated once | AiClient.kt:194, 226-247, 694-766 | ai | GroqProviderTest | todo |
