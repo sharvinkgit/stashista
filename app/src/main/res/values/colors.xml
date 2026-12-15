@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Harbour, from :core:designsystem Palette.Harbour. The window shows these before Compose draws. -->
+    <color name="ic_launcher_background">#02515F</color>
+    <color name="window_background">#E6EEF1</color>
+    <color name="splash_icon">#026071</color>
+</resources>
