@@ -121,6 +121,7 @@ class GuardedHttp internal constructor(
             contentType = body.contentType()?.toString(),
             body = buffer.readByteArray(),
             truncated = truncated,
+            headers = KEPT_HEADERS.mapNotNull { n -> response.header(n)?.let { n to it.take(100) } }.toMap(),
         )
     }
 

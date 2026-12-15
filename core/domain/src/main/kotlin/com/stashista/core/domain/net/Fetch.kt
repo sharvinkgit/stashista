@@ -52,12 +52,19 @@ enum class FetchProblem(val failure: Failure) {
     OFFLINE(Failure.OFFLINE),
 }
 
+/** Response headers callers may read. Anything else is dropped. */
+internal val KEPT_HEADERS = setOf("x-shopid", "x-shopify-stage")
+
 sealed interface FetchResult {
     /**
      * [finalUrl] is the address after redirects. [status] may be an error for pages: a 403 bot wall is still read
      * so the scraper can recognise it. [truncated]: a page longer than its cap; [body] holds its first bytes.
      */
-    class Ok(val finalUrl: String, val status: Int, val contentType: String?, val body: ByteArray, val truncated: Boolean) : FetchResult {
+    class Ok(
+        val finalUrl: String, val status: Int, val contentType: String?, val body: ByteArray, val truncated: Boolean,
+        /** Only the names in [KEPT_HEADERS], lower case, each value cut to 100 characters. */
+        val headers: Map<String, String> = emptyMap(),
+    ) : FetchResult {
         override fun toString() = "Ok(status=$status, bytes=${body.size}, truncated=$truncated)" // no address
     }
 

@@ -1025,7 +1025,7 @@ Together: after P1-02 → P1-03, P1-05, P1-08, P1-09. `core:model` and `core:dat
 | P2-14 | feature:cart | Cart, orders, shop hand-off | P2-08 | `CartScreenTest`, `CartSummaryTest`, `OrdersScreenTest` | FB | tab/products |
 | P2-15 | feature:browser | Browser, history, two-step Fill | P2-08 | `BrowserSettingsTest`, `BrowserIntentRebuildTest`, `FieldMatcherTest`, `FillHostilePageTest`, `HistoryScreenTest` | SE | tab/websites |
 | P2-16 | feature:settings | Theme mode, personal details, tools, stats (simple layout) | P2-08 | `PersonalDetailsTest`, `SettingsScreenTest` | FB | tab/settings |
-| P2-17 | app | Wire everything; `IncomingIntentParser`; background work | P2-03 to P2-16 | `IncomingIntentParserTest`, `StartupWorkTest`; share a link on the emulator | FB | core/foundation |
+| P2-17 | app | Wire everything; `IncomingIntentParser`; background work; call `CreatorResolver.resolveForLink` on save; implement `CreatorService.addSite` and `fetchProfilePhoto` | P2-03 to P2-16 | `IncomingIntentParserTest`, `StartupWorkTest`; share a link on the emulator | FB | core/foundation |
 | P2-18 | app | 5,000 made-up links: scrolling and start time; baseline profile | P2-17 | Macrobenchmark numbers in PROGRESS | FB | core/foundation |
 | P2-00 | build | User makes the release key and types its password (never the agent); signing read from `keystore.properties` outside the repo; debug builds get the ID suffix `.debug` so they install next to the real app | user | APK fingerprint matches the key; a release build without the key fails | LA | core/foundation |
 | P2-19 | all | Phase check, freeze `v1.db`, first APK signed with the release key, update test over an older build, report | P2-00, all | as P1-12 | GK | |
