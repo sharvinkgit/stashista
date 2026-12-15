@@ -28,6 +28,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - P1-08 `SecretStore` on Android Keystore: 12 emulator tests (Android 16), 20 PC tests. Not on a real phone or Android 8-13.
 - P1-06 link, folder and queue repositories, 54 tests incl. lost-update and merge tests. Open: app must call `seedDefaults()`; changing type does not move the folder (P2 decides).
 - P1-04 `UrlSafety`, `TextSafety`, `SafeLog`, `SiteNames`, `StepRange`, `PriceDisplay`, `LinkMatcher`, build check banning unsafe logging and JS bridges. Duplicate key now keeps non-standard ports.
+- P1-07 creator, shop price, history, settings and personal detail repositories (personal details encrypted), 38 tests.
 
 ## Known problems
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.
