@@ -173,7 +173,7 @@ private fun String?.isUnder(root: String) = this != null && (this == root || sta
 private fun CategoryMenu.selectedLabel(): String = options.firstOrNull { it.key == selectedKey }?.label ?: "All links"
 
 @Composable
-private fun MenuRow(label: String, selected: Boolean, onClick: () -> Unit, count: Int? = null, indent: Int = 0) {
+internal fun MenuRow(label: String, selected: Boolean, onClick: () -> Unit, count: Int? = null, indent: Int = 0) {
     val colors = StashistaTheme.colors
     Row(
         Modifier

@@ -1,4 +1,4 @@
-package com.stashista.core.domain.net
+﻿package com.stashista.core.domain.net
 
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -31,7 +31,7 @@ internal class FakeDns(private val answers: Map<String, List<InetAddress>>) : Dn
  * GuardedHttp refuses loopback, so the test rules allow exactly 127.0.0.1 and the two server ports; every other rule is
  * the real one.
  */
-internal class LocalSites : Closeable {
+internal class LocalSites(extraHosts: List<String> = emptyList()) : Closeable {
     private val cert = HeldCertificate.Builder()
         .addSubjectAlternativeName("shop.example")
         .addSubjectAlternativeName("cdn.example")
@@ -51,7 +51,7 @@ internal class LocalSites : Closeable {
             "shop.example" to listOf(InetAddress.getByAddress("shop.example", LOOPBACK.address)),
             "cdn.example" to listOf(InetAddress.getByAddress("cdn.example", LOOPBACK.address)),
             "private.example" to listOf(ip("10.0.0.5")),
-        ),
+        ) + extraHosts.associateWith { listOf(InetAddress.getByAddress(it, LOOPBACK.address)) }, // more names for the local plain server
     )
 
     fun httpUrl(path: String, host: String = "shop.example") = "http://$host:${http.port}$path"
@@ -86,3 +86,4 @@ internal fun page(html: String = "<html><title>ok</title></html>", type: String 
 
 internal fun redirect(location: String, code: Int = 302) =
     MockResponse.Builder().code(code).setHeader("Location", location).build()
+
