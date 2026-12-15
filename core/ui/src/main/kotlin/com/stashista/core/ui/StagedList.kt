@@ -48,9 +48,10 @@ fun StagedList(
 ) {
     val colors = StashistaTheme.colors
     var sort by rememberSaveable { mutableStateOf(LinkSort.NEWEST) }
-    var subfolder by rememberSaveable { mutableStateOf<String?>(null) }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val options = remember(root, links) { subfolderOptions(root, links) }
-    if (subfolder != null && options.none { it.path.equals(subfolder, true) }) subfolder = null
+    // A subfolder that left the list counts as "all"; read-only here, no state write during composition.
+    val subfolder = picked?.takeIf { p -> options.any { it.path.equals(p, true) } }
     val ids = remember(links) { links.mapTo(HashSet()) { it.id } }
     val ticked = chosen.count { it in ids }
     Column(modifier.fillMaxWidth()) {
@@ -64,7 +65,7 @@ fun StagedList(
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            SubfolderButton(options, subfolder, links.size, { subfolder = it })
+            SubfolderButton(options, subfolder, links.size, { picked = it })
             SortButton(sort, { sort = it }, options = FolderSorts)
             val visible = filterBySubfolder(links, subfolder).map { it.id }.toSet()
             val all = visible.all { it in chosen }
