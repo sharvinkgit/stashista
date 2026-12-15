@@ -25,6 +25,7 @@ import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.Failure
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkSort
+import com.stashista.core.model.StepRange
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -60,6 +61,11 @@ class ComponentsScreenshotTest {
     @Test fun menus_dark_1x() = shot("menus", true, 1f) { Menus() }
     @Test fun menus_light_2x() = shot("menus", false, 2f) { Menus() }
     @Test fun menus_dark_2x() = shot("menus", true, 2f) { Menus() }
+
+    @Test fun slider_light_1x() = shot("slider", false, 1f) { Sliders() }
+    @Test fun slider_dark_1x() = shot("slider", true, 1f) { Sliders() }
+    @Test fun slider_light_2x() = shot("slider", false, 2f) { Sliders() }
+    @Test fun slider_dark_2x() = shot("slider", true, 2f) { Sliders() }
 
     private fun shot(name: String, dark: Boolean, scale: Float, content: @Composable () -> Unit) = captureRoboImage(
         filePath = "src/test/screenshots/${name}_${if (dark) "dark" else "light"}_${scale.toInt()}x.png",
@@ -140,5 +146,19 @@ private fun Menus() {
         SortButton(LinkSort.NEWEST, {})
         Box(menuBox) { SortMenuContent(LinkSort.NEWEST, LinkSort.entries) {} }
         Box(menuBox) { CategoryMenuContent(sampleMenu()) {} }
+    }
+}
+
+@Composable
+private fun Sliders() {
+    val stops = StepRange.of(64990.0)!!
+    val followers = StepRange.of(1_240_000.0)!!
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
+        // Full range, two currencies.
+        StepRangePanel(stops, RangeKind.PRICE, {}, {}, {}, currency = "₹", currencies = listOf("₹", "$"))
+        // Moved: Reset is on. The two labels crowd each other and keep their distance.
+        StepRangePanel(stops.withLow(12).withHigh(14), RangeKind.PRICE, {}, {}, {}, currency = "₹")
+        // Followers, handle at the very end: the label stays inside the panel.
+        StepRangePanel(followers.withLow(followers.stops.lastIndex - 1), RangeKind.FOLLOWERS, {}, {}, {})
     }
 }
