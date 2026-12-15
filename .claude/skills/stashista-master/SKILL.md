@@ -53,7 +53,6 @@ Notes:
 | graphify | The scanner rated it "do not install"; it also downloads a package when it runs |
 | taste-skill | The scanner rated it "do not install"; it is for web pages |
 | agent-reach | Can copy browser logins |
-| freellmapi | A separate server for personal experiments; the app does not need it |
 | context-mode | The scanner rated it "do not install"; it runs a large bundled program on every tool call and needs Node.js. The user declined it on 15 Dec 2026 |
 
 Scan any new skill first:
@@ -74,6 +73,28 @@ Scan any new skill first:
 
 Useful extra agents at user level: `kotlin-specialist`, `debugger`, `performance-engineer`,
 `accessibility-tester`, `test-automator`, `security-auditor`.
+
+## Saving Claude usage (user decision, 16 Dec 2026)
+
+Pick the smallest model that can do the job well. Claude always checks what comes back before it is
+committed; free-model output is a draft, never proof (it is often confidently wrong).
+
+| Job | Who does it |
+|---|---|
+| Commit text, PR text, release notes, string drafts, labels, short descriptions | free model, `small` |
+| Summaries of logs or long files, test-case ideas, first look at one file | free model, `medium` |
+| Second opinion on a diff before the gatekeeper | free model, `large` or `panel` |
+| Strings, icons, renames, docs, simple tests | Claude agent with `model: haiku` |
+| Building one module, normal fixes | Claude agent with `model: sonnet` |
+| Architecture, security, a task that failed twice | Claude agent with `model: opus`, high effort |
+
+Free models (local FreeLLMAPI router, development only; the app never uses it):
+- Start it: `powershell -File %USERPROFILE%\tools\freellm-start.ps1` (serves http://127.0.0.1:3001).
+- Ask it: `powershell -File %USERPROFILE%\tools\llm.ps1 -Tier small|medium|large|panel -Prompt "..." [-File path]`
+- Provider keys come from user environment variables (`GROQ_TEST_KEY`, `GEMINI_API_KEY`,
+  `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY`); restart the router after adding one.
+- Never send keys, keystores, backups or the author's private details. The repo is public, so its code may be sent.
+- If the router is down or rate-limited, do the job with a Claude agent instead of waiting.
 
 ## Remembering context: elephant and goldfish
 
