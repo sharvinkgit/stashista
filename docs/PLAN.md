@@ -1014,7 +1014,7 @@ Together: after P1-02 → P1-03, P1-05, P1-08, P1-09. `core:model` and `core:dat
 | P2-03 | core:domain | `DuplicateGuard`, `SavePipeline`, worker, `copyIntoLibrary` | P2-02 | `SavePipelineTest`, `DuplicateGuardTest`, `ShareLinkResolveTest`, `ReprocessTest`, `PendingWorkerTest` | FB | core/foundation |
 | P2-04 | core:domain | Folder similarity, rule topics, organizer without AI, re-check tool, `LinkOpener` | P2-03 | `FolderSimilarityTest`, `AdditiveSortingTest`, `OrganizerTest`, `ReclassifierTest`, `LinkOpenerTest` | FB | core/foundation |
 | P2-05 | core:domain | Prices and shop ranges; creators | P2-03 | `PriceRefresherTest`, `SitePriceTest`, `CreatorResolverTest`, `FollowerCountTest`, `NoAiOnOpenTest` | FB | core/foundation |
-| P2-06 | core:data | Library `FolderSource`, distinct counts, `deleteImpact` | P1-12 | `FolderStatsTest`, `FolderSourceContractTest` | FB | core/foundation | 
+| P2-06 | core:data | Library `FolderSource`, distinct counts, `deleteImpact` | P1-12 | `FolderStatsTest`, `FolderSourceContractTest` | FB | core/foundation |
 | P2-07 | core:ui | `StepRangeSlider` | P1-12 | `StepRangeSliderTest` with TalkBack actions, screenshots | FB | core/foundation |
 | P2-08 | core:ui | Long-press menu, folder picker, dialogs, multi-select for every list, Add link, progress banner | P1-12 | `LinkActionsSheetTest`, `FolderPickerTest`, `FolderDialogsTest`, `AddLinkDialogTest`, `ProcessingBannerTest` | FB | core/foundation |
 | P2-09 | core:ui | Folder browser and folder page from any `FolderSource`; filter motion | P2-07, P2-08 | `FolderBrowserTest`, `FolderPageTest`, `FolderVisibilityTest`, `StagedListTest` | FB | tab/folders |
