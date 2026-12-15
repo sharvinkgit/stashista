@@ -154,12 +154,12 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | F09 | Products search over title, description, shop; waits 220 ms | ProductsScreen.kt:124-128 | f:products | ProductsScreenTest | todo |
 | F10 | Cart button with a badge (max 99); "View cart" after adding | ProductsScreen.kt:156-490 | f:products | ProductsScreenTest | todo |
 | F11 | Menu: Refresh missing prices, Open cart; progress banner; result message | ProductsScreen.kt:236-260, 572-606 | f:products | ProductsScreenTest | todo |
-| F12 | **[change]** Price filter. v1.2: one handle starting in the middle, unpriced products hidden, sorting switched to price. Now the two-way slider ([PLAN section 6](PLAN.md#6-two-way-slider)). "No product prices yet" stays | ProductsScreen.kt:186-233, 492-570 | f:products, ui | StepRangeTest, ProductsScreenTest | todo |
+| F12 | **[change]** Price filter. v1.2: one handle starting in the middle, unpriced products hidden, sorting switched to price. Now the two-way slider ([PLAN section 6](PLAN.md#6-two-way-slider)). "No product prices yet" stays | ProductsScreen.kt:186-233, 492-570 | f:products, ui | StepRangeTest, ProductsScreenTest, StepRangeSliderTest | todo (control done, P2-07) |
 | F13 | Subfolders of Shopping/Products as a filter. **[change]** in the list button | ProductsScreen.kt:190-195 | f:products | ProductsScreenTest | todo |
 | F14 | Websites: everything that is not a product; subfolders of Websites plus a Social entry | WebsitesScreen.kt:100-349 | f:websites | WebsitesScreenTest | todo |
 | F15 | Websites search matches the site name or domain only. Site name in a title: the part before " - " or " \| ", or a title of at most 3 words. **[change]** also the `SiteNames` name of the domain | WebsitesScreen.kt:71-89 | model | LinkMatcherTest.websitesSearchSiteNamesOnly_f15 | done |
 | F16 | Shop price range badge ("₹99–₹15K", "~" when approximate), matched with or without `www.` | WebsitesScreen.kt:91-97, SitePriceService.kt:282-304 | f:websites | PriceRangeTextTest | todo |
-| F17 | Websites price filter. **[change]** v1.2 always showed unknown ranges; now the slider rules apply | WebsitesScreen.kt:100-260 | f:websites | StepRangeTest | todo |
+| F17 | Websites price filter. **[change]** v1.2 always showed unknown ranges; now the slider rules apply | WebsitesScreen.kt:100-260 | f:websites | StepRangeTest, StepRangeSliderTest | todo (control done, P2-07) |
 | F17b | Websites sort: Newest, Oldest, Title A–Z, Domain A–Z; returns to the top when changed | WebsitesScreen.kt:123-185, 303; HomeScreen.kt:81-95 | f:websites | WebsitesScreenTest | todo |
 | F18 | Visible shops refresh their range after 700 ms. **[change FIX-05]** never with AI | WebsitesScreen.kt:169-178 | f:websites, domain | NoAiOnOpenTest | todo |
 | F19 | Five tabs: Home, Products, Websites, Folders, Settings. Each keeps its scroll and state. The bar hides on inner pages | AppNavigation.kt:61-354 | app | NavigationTest | todo |
@@ -211,7 +211,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | I05 | An update never replaces a known value with unknown | SqliteCreatorRepository.kt:43-98 | data | CreatorRepositoryTest.anUnknownValueNeverReplacesAKnownOne_i05, anUpdateKeepsTheSitesOfTheCreator | done |
 | I06 | List per site: ringed photo or letter, handle, name, followers, saved count; only creators with saved links | CreatorsScreen.kt:110-160, 372-515 | f:folders | CreatorsScreenTest | todo |
 | I07 | Sort: Most followers, Most saved, A–Z (unknown followers last). Search by handle or name | CreatorsScreen.kt:93-97, 301-333 | f:folders | CreatorSortTest | todo |
-| I08 | **[change]** Follower filter: v1.2 minimum only. Now the two-way slider on every creator list | CreatorsScreen.kt:143-147, 336-369 | f:folders, ui | StepRangeTest | todo |
+| I08 | **[change]** Follower filter: v1.2 minimum only. Now the two-way slider on every creator list | CreatorsScreen.kt:143-147, 336-369 | f:folders, ui | StepRangeTest, StepRangeSliderTest | todo (control done, P2-07) |
 | I09 | Creator page: photo, name, saved count, followers ("subscribers" on YouTube, "–" when unknown), Open profile, Share, all saved posts, long-press menu | CreatorDetailScreen.kt:71-273 | f:folders | CreatorPageTest | todo |
 | I10 | Opening a creator refreshes missing or 7-day-old data in the background, without AI | CreatorDetailScreen.kt:86-98 | domain | NoAiOnOpenTest | todo |
 | I11 | "Social/<app>/Users" opens the creator list instead of a folder page | FoldersScreen.kt:233-236, CreatorResolver.kt:110-120 | ui | FolderBrowserTest | todo |
