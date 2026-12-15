@@ -17,6 +17,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
+- P2-07 slider done (12 tests). P2-01 (web client) and P2-06 (folder counts) stopped at a usage limit; their worktrees m and d keep the unfinished work. Resume those two agents, do not restart.
 - Phase 2, starting with P2-01 (`GuardedHttp`), P2-06 and P2-07. P2-00 (signing key) needs the user before P2-19.
 
 ## Phase 1 result (15 Dec 2026)
