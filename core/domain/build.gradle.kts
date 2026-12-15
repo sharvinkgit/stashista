@@ -8,6 +8,7 @@ dependencies {
     implementation(libs.jsoup)
     api(libs.okhttp) // GuardedHttp hands an OkHttp Call.Factory to Coil in :app
 
+    testImplementation(testFixtures(project(":core:model"))) // in-memory repositories
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
