@@ -6,6 +6,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(libs.coroutines.core)
 
+    testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.robolectric)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.turbine)

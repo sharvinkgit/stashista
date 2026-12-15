@@ -2,12 +2,13 @@ package com.stashista.core.data
 
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.fake.FakeSecretStore
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.util.concurrent.atomic.AtomicLong
 
 /** A database with the three repositories and a clock that moves forward by one on every reading. */
-class Env(scope: kotlinx.coroutines.CoroutineScope) {
+class Env(private val scope: kotlinx.coroutines.CoroutineScope) {
     val db = newDb()
     private val clock = AtomicLong(10_000)
     val now: () -> Long = { clock.incrementAndGet() }
@@ -15,6 +16,12 @@ class Env(scope: kotlinx.coroutines.CoroutineScope) {
     val links = SqliteLinkRepository(db, scope, deleted, now)
     val folders = SqliteFolderRepository(db, deleted, now)
     val pending = SqlitePendingRepository(db, now)
+    val creators = SqliteCreatorRepository(db, now)
+    val sitePrices = SqliteSitePriceRepository(db)
+    val history = SqliteHistoryRepository(db, now)
+    val secrets = FakeSecretStore()
+    val personal = SqlitePersonalDetailsRepository(db, secrets)
+    val settings by lazy { SqliteSettingsRepository(db, scope) } // reads at once, so only tests that need it start it
 
     suspend fun count(table: String): Long = db.read { it.count(table) }
     suspend fun folderPaths(): List<String> = folders.paths()

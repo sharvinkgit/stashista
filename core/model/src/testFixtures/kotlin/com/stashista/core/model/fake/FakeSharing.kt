@@ -5,6 +5,7 @@ import com.stashista.core.model.BackupResult
 import com.stashista.core.model.BackupService
 import com.stashista.core.model.DataCounts
 import com.stashista.core.model.Decoded
+import com.stashista.core.model.Failure
 import com.stashista.core.model.FolderSourceRef
 import com.stashista.core.model.FolderSources
 import com.stashista.core.model.ImportError
@@ -129,17 +130,18 @@ class FakePhotoSanitizer : PhotoSanitizer {
 
 /**
  * Seals without encryption, but bound to purpose and place like the real store: a value opened at another place,
- * or after [destroy], is [SecretRead.Lost]. Set [busy] to get [SecretRead.TryAgain].
+ * or after [destroy], is [SecretRead.Lost]. Set [busy] to get [SecretRead.TryAgain] when opening, [sealFailure] to make sealing fail.
  */
 class FakeSecretStore : SecretStore {
     var busy = false
+    var sealFailure: Failure? = null
     private val generation = mutableMapOf<SecretPurpose, Int>()
 
     private fun header(purpose: SecretPurpose, place: String) =
         "${purpose.name}|${synchronized(generation) { generation[purpose] ?: 0 }}|$place|"
 
     override suspend fun seal(purpose: SecretPurpose, place: String, plain: String): Outcome<ByteArray> =
-        Outcome.Ok((header(purpose, place) + plain).encodeToByteArray())
+        sealFailure?.let { Outcome.Failed(it) } ?: Outcome.Ok((header(purpose, place) + plain).encodeToByteArray())
 
     override suspend fun open(purpose: SecretPurpose, place: String, sealed: ByteArray): SecretRead {
         if (busy) return SecretRead.TryAgain
