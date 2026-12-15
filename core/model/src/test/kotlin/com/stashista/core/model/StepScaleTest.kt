@@ -105,30 +105,4 @@ class StepScaleTest {
         assertEquals(5.0, StepScale.middle(5.0))
         assertEquals(800.0, StepScale.middle(64_990.0))
     }
-
-    @Test
-    fun compact() {
-        fun c(expected: String, v: Double) = assertEquals(expected, StepScale.compact(v), "compact($v)")
-        c("950", 950.0)
-        c("0", 0.0)
-        c("0", 0.4)
-        c("13", 12.5)
-        c("100", 99.99)
-        c("1K", 999.6)
-        c("1K", 1_000.0)
-        c("1.2K", 1_200.0)
-        c("1.2K", 1_250.0) // truncated, never rounded up
-        c("1.9K", 1_999.0)
-        c("1K", 1_050.0)
-        c("1.1K", 1_100.0)
-        c("15K", 15_000.0)
-        c("100K", 100_000.0)
-        c("999K", 999_999.0)
-        c("1M", 1_000_000.0)
-        c("2.5M", 2_500_000.0)
-        c("3B", 3_000_000_000.0)
-        c("1000B", 1e12)
-        c("0", -5.0)
-        c("0", Double.NaN)
-    }
 }

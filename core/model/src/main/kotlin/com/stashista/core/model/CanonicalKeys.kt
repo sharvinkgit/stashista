@@ -179,6 +179,8 @@ object CanonicalKeys {
         }
         params.sortWith(compareBy({ it.first }, { it.second }))
         val sb = StringBuilder(host)
+        // change: v1.2 dropped the port, so localhost:8080/x and localhost:9090/x were one link.
+        if (http.port != HttpUrl.defaultPort(http.scheme)) sb.append(':').append(http.port)
         val path = segs.joinToString("/")
         if (path.isNotEmpty()) sb.append('/').append(path)
         if (params.isNotEmpty()) {

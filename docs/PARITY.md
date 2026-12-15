@@ -58,7 +58,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | B04 | YouTube: watch, youtu.be, shorts, live, embed share one video ID; channels; playlists | DuplicateGuard.kt:122-136 | model | CanonicalKeyTest.youtube_b04 | done |
 | B05 | TikTok video, photo, user; X status, user (also fxtwitter, vxtwitter, fixupx); Facebook reel, videos, watch; Pinterest pin; Threads post; Reddit post, redd.it | DuplicateGuard.kt:137-180 | model | CanonicalKeyTest.tiktok_b05, xTwitter_b05, facebook_b05, pinterestThreadsReddit_b05 | done |
 | B06 | Shop items: Amazon ASIN per host, Flipkart `pid` or `itm…`, Myntra number before `/buy` | DuplicateGuard.kt:181-201 | model | CanonicalKeyTest.shopItems_b06 | done |
-| B07 | Everything else: host, path and sorted parameters, without `utm_*` and the ignored list. IDs keep upper and lower case. Different products or posts are never duplicates | DuplicateGuard.kt:55-61, 204-226 | model | CanonicalKeyTest.genericKey_b07, differentProductsOrPostsAreNeverDuplicates | done |
+| B07 | Everything else: host, path and sorted parameters, without `utm_*` and the ignored list. IDs keep upper and lower case. Different products or posts are never duplicates. **[change]** a non-default port is part of the key (v1.2 dropped it, so `localhost:8080/x` and `:9090/x` were one link) | DuplicateGuard.kt:55-61, 204-226 | model | CanonicalKeyTest.genericKey_b07, differentProductsOrPostsAreNeverDuplicates, nonDefaultPortIsPartOfTheKey | done |
 | B08 | "Already in your stash: <title>", also when a short link resolves to a saved item | LinkProcessor.kt:101-115 | domain | SavePipelineTest | todo |
 | B09 | **[change FIX-11]** Deleting a link forgets its key at once, for **every** way of deleting (menu, orders, folder delete, shred) | DuplicateGuard.kt:388-393, LinkActions.kt:437-440, OrdersScreen.kt:163-165 | domain, data | DuplicateGuardTest.deleteThenSaveAgain | todo |
 | B10 | Speed stays near the old benchmark: lookup 0.035 µs, key 4.2 µs, loading 10,000 keys about 30 ms | reference `docs/BENCHMARK_DUPLICATES.md` | domain | DuplicateGuardBenchmark | todo |
@@ -137,7 +137,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | E15 | Plain share: title, new line, URL; subject is the title; chooser "Share link". "No app available to share" | LinkOpener.kt:69-86 | domain | LinkOpenerTest | todo |
 | E16 | **[change]** v1.2 opened Instagram and YouTube in their apps, all else in the in-app browser. Now every social link opens its own app, with the web as fallback. A setting picks app or browser | LinkOpener.kt:25-115 | domain | LinkOpenerTest; Manual | todo |
 | E17 | "Open in external browser" never opens Stashista itself. "No app can open this link". **[change]** an invalid address is refused, not opened as raw text | LinkOpener.kt:43-67, 117-152 | domain | LinkOpenerRejectsNonWebTest | todo |
-| E18 | Search with several words: up to 16, all must match title, description, domain or URL. This existed in the database layer but no screen used it. One shared matcher replaces it and the per-screen searches | SqliteLinkRepository.kt:104-117, 543, HomeScreen.kt:106-112 | model | LinkMatcherTest | todo |
+| E18 | Search with several words: up to 16, all must match title, description, domain or URL. This existed in the database layer but no screen used it. One shared matcher replaces it and the per-screen searches | SqliteLinkRepository.kt:104-117, 543, HomeScreen.kt:106-112 | model | LinkMatcherTest.homeSearchesTitleDescriptionDomainAndUrl_e18, everyWordMustMatchSomewhere_e18, productsSearchTitleDescriptionAndShopOnly_f09 | done |
 
 ## F. Home, Products, Websites, navigation
 
@@ -157,7 +157,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | F12 | **[change]** Price filter. v1.2: one handle starting in the middle, unpriced products hidden, sorting switched to price. Now the two-way slider ([PLAN section 6](PLAN.md#6-two-way-slider)). "No product prices yet" stays | ProductsScreen.kt:186-233, 492-570 | f:products, ui | StepRangeTest, ProductsScreenTest | todo |
 | F13 | Subfolders of Shopping/Products as a filter. **[change]** in the list button | ProductsScreen.kt:190-195 | f:products | ProductsScreenTest | todo |
 | F14 | Websites: everything that is not a product; subfolders of Websites plus a Social entry | WebsitesScreen.kt:100-349 | f:websites | WebsitesScreenTest | todo |
-| F15 | Websites search matches the site name or domain only. Site name in a title: the part before " - " or " \| ", or a title of at most 3 words | WebsitesScreen.kt:71-89 | f:websites | SiteNameMatchTest | todo |
+| F15 | Websites search matches the site name or domain only. Site name in a title: the part before " - " or " \| ", or a title of at most 3 words. **[change]** also the `SiteNames` name of the domain | WebsitesScreen.kt:71-89 | model | LinkMatcherTest.websitesSearchSiteNamesOnly_f15 | done |
 | F16 | Shop price range badge ("₹99–₹15K", "~" when approximate), matched with or without `www.` | WebsitesScreen.kt:91-97, SitePriceService.kt:282-304 | f:websites | PriceRangeTextTest | todo |
 | F17 | Websites price filter. **[change]** v1.2 always showed unknown ranges; now the slider rules apply | WebsitesScreen.kt:100-260 | f:websites | StepRangeTest | todo |
 | F17b | Websites sort: Newest, Oldest, Title A–Z, Domain A–Z; returns to the top when changed | WebsitesScreen.kt:123-185, 303; HomeScreen.kt:81-95 | f:websites | WebsitesScreenTest | todo |
@@ -179,7 +179,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | G07 | Sold out from availability data, disabled or missing buy button, page text | Scraper.kt:901-917, 1190-1258 | domain | SoldOutTest | todo |
 | G08 | Price text: many currencies and separators, Indian grouping, currencies without decimals, max 1,000,000,000 | Scraper.kt:1260-1441 | model | PriceTextTest.symbolBeforeNumber, symbolAfterNumber, format, thousandsAndDecimalSeparators | done |
 | G09 | **[change FIX-15]** A second parser in the UI disagreed for some prices. One parser remains | LinkComponents.kt:1134-1204 | model | PriceTextTest.canadianDollarsAreNotAustralian_fix15, symbolsAndAmountsOfStoredText | done |
-| G10 | Shown price: swaps reversed sale and original price; discount 1–99% | LinkComponents.kt:802-843 | model | PriceDisplayTest | todo |
+| G10 | Shown price: swaps reversed sale and original price; discount 1–99% | LinkComponents.kt:802-843 | model | PriceDisplayTest.shownPrice_g10 | done |
 | G11 | Refresh prices for some or all unpriced products: 700 ms between pages, one run at a time, never clears a known price, summary message | PriceRefresher.kt:30-170 | domain | PriceRefresherTest | todo |
 | G12 | Shop range sources: own saved products, Shopify `products.json` (250), WooCommerce store API, JSON-LD, then AI; combined with saved products | SitePriceService.kt:111-304, 447-529 | domain | SitePriceTest | todo |
 | G13 | Shop range cache 7 days (AI 30); retry after 1, 2, 4, then 7 days; 2 shops at once; 1 request per second per host; 30 shops per pass; 2 MB; call 6 s, connect and read 5 s; after 429/430 wait 1 hour | SitePriceService.kt:77-87, 306-445 | domain | SitePriceTest | todo |
