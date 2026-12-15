@@ -126,6 +126,7 @@ class PriceRefresher(
     }
 
     private companion object {
+        // v1.2 had no pause here (it never asked the throttle); 5 minutes is the value the save pipeline uses for the same answers.
         const val HOST_PAUSE_MS = 5 * 60_000L
     }
 }

@@ -174,6 +174,16 @@ class SitePriceTest {
     }
 
     @Test
+    fun aCustomDomainShopifyShopIsRecognisedByItsHeaderAlone() = runTest {
+        assertEquals(Platform.SHOPIFY, SitePrices.detectPlatform("<html></html>", mapOf("x-shopid" to "123")))
+        sites.https.enqueue(MockResponse.Builder().code(200).setHeader("Content-Type", "text/html").setHeader("X-ShopId", "123").body("<html><p>No clues</p></html>").build())
+        sites.https.enqueue(json("""{"products":[{"variants":[{"price":"10"},{"price":"30"}]}]}"""))
+        shops.refreshDomain("shop.example")
+        val r = repo.observeAll().first().getValue("shop.example")
+        assertEquals(listOf(10.0, 30.0, RangeSource.SHOPIFY), listOf(r.min, r.max, r.source))
+    }
+
+    @Test
     fun aWooShopGivesItsRangeFromTwoStoreApiCalls() = runTest {
         sites.https.enqueue(page("""<html><body class="woocommerce-page"></body></html>"""))
         sites.https.enqueue(json("""[{"prices":{"price":"19900","currency_code":"INR","currency_minor_unit":2}}]"""))

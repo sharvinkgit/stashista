@@ -97,7 +97,7 @@ class SitePrices(
         val html = String(home.body, Charsets.UTF_8)
         val doc = Jsoup.parse(html, home.finalUrl)
         val base = baseUrl(UrlUtils.hostOf(home.finalUrl) ?: domain)
-        val found: Pair<Range, RangeSource>? = when (detectPlatform(html)) {
+        val found: Pair<Range, RangeSource>? = when (detectPlatform(html, home.headers)) {
             Platform.SHOPIFY -> shopifyRange(base, doc, html)?.let { it to RangeSource.SHOPIFY }
             Platform.WOOCOMMERCE -> wooRange(base)?.let { it to RangeSource.WOOCOMMERCE }
             Platform.OTHER -> null
@@ -177,7 +177,8 @@ class SitePrices(
         /** True for marketplaces, their subdomains and country domains. */
         fun isMarketplace(domain: String): Boolean = domain.lowercase(Locale.ROOT).split('.').any { it in MARKETPLACE_LABELS }
 
-        fun detectPlatform(html: String): Platform = when {
+        fun detectPlatform(html: String, headers: Map<String, String> = emptyMap()): Platform = when {
+            "x-shopid" in headers || "x-shopify-stage" in headers -> Platform.SHOPIFY // a custom-domain shop names itself only here (v1.2)
             SHOPIFY_REGEX.containsMatchIn(html) -> Platform.SHOPIFY
             WOO_REGEX.containsMatchIn(html) -> Platform.WOOCOMMERCE
             else -> Platform.OTHER
