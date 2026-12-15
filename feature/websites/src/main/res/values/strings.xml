@@ -30,12 +30,6 @@
     <string name="websites_pick_add">Add to other folders</string>
     <string name="websites_pick_confirm">Done</string>
     <string name="websites_cancel">Cancel</string>
-    <plurals name="websites_delete_title">
-        <item quantity="one">Delete %1$d link?</item>
-        <item quantity="other">Delete %1$d links?</item>
-    </plurals>
-    <string name="websites_delete_body">They are removed from this phone. This cannot be undone.</string>
-    <string name="websites_delete">Delete</string>
 
     <string name="websites_notice_saved">Saved. It will be sorted shortly.</string>
     <string name="websites_notice_already">Already saved: %1$s</string>

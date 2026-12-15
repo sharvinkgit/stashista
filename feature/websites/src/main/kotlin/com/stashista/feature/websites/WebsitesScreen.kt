@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
@@ -134,7 +133,6 @@ fun WebsitesScreen(services: AppServices, modifier: Modifier = Modifier) {
     LaunchedEffect(vm) { vm.watchShops() }
 
     var moving by remember { mutableStateOf<MoveRequest?>(null) }
-    var deleting by remember { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
 
     val actions = remember(vm) {
@@ -154,7 +152,7 @@ fun WebsitesScreen(services: AppServices, modifier: Modifier = Modifier) {
                 when (action) {
                     LinkAction.MOVE -> moving = MoveRequest(vm.selectedIds(), false, null)
                     LinkAction.ADD_TO_FOLDERS -> moving = MoveRequest(vm.selectedIds(), true, null)
-                    LinkAction.DELETE -> deleting = true
+                    LinkAction.DELETE -> vm.deleteSelected() // the selection bar has already asked
                     else -> Unit
                 }
             },
@@ -191,22 +189,6 @@ fun WebsitesScreen(services: AppServices, modifier: Modifier = Modifier) {
                 vm.clearSelection()
             },
             onDismiss = { moving = null },
-        )
-    }
-    if (deleting) {
-        val count = vm.selectedIds().size
-        AlertDialog(
-            onDismissRequest = { deleting = false },
-            title = { Text(pluralStringResource(R.plurals.websites_delete_title, count, count)) },
-            text = { Text(stringResource(R.string.websites_delete_body)) },
-            confirmButton = {
-                TextButton({ deleting = false; vm.deleteSelected() }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                    Text(stringResource(R.string.websites_delete), color = StashistaTheme.colors.error)
-                }
-            },
-            dismissButton = {
-                TextButton({ deleting = false }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.websites_cancel)) }
-            },
         )
     }
     if (adding) {

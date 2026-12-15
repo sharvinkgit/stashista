@@ -243,4 +243,16 @@ class WebsitesViewModelTest {
         vm.noticeShown()
         assertNull(vm.notice.value)
     }
+
+    @Test fun moveAndAddToFoldersReachTheLibrary_e01() = runTest(dispatcher) {
+        seed(nike)
+        val vm = model()
+        advanceUntilIdle()
+        vm.addToFolders(setOf(1L), setOf("Reading"))
+        advanceUntilIdle()
+        assertEquals(listOf("Reading"), services.links.get(1)!!.tags.map { it.folderPath })
+        vm.moveTo(setOf(1L), "Shopping")
+        advanceUntilIdle()
+        assertEquals("Shopping", services.links.get(1)!!.folderPath)
+    }
 }

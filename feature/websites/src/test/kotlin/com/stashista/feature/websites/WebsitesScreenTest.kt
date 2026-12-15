@@ -3,6 +3,7 @@ package com.stashista.feature.websites
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -186,6 +187,7 @@ class WebsitesScreenTest {
         assertEquals(listOf(2L), toggled)
         assertTrue(taken.isEmpty()) // a tap while selecting never opens
         rule.onNodeWithContentDescription("Delete").performClick()
+        rule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick() // the bar asks first
         assertEquals(listOf(LinkAction.DELETE to setOf(1L)), bulk)
     }
 
@@ -228,20 +230,5 @@ class WebsitesScreenTest {
         }
         rule.setContent { StashistaTheme { WebsitesScreen(services) } }
         rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Shop prices ₹99–₹15K").fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    @Test fun theScreenMovesALinkToAnotherFolder_e01() {
-        val services = FakeAppServices()
-        runBlocking {
-            (services.links as FakeLinkRepository).update { it + nike }
-            services.folders.ensure("Reading")
-        }
-        rule.setContent { StashistaTheme { WebsitesScreen(services) } }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Nike | Just do it").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Nike | Just do it").performTouchInput { longClick() }
-        rule.onNodeWithText("Move to folder").performClick()
-        rule.onNodeWithText("Reading").performClick()
-        rule.onNodeWithText("Done").performClick()
-        rule.waitUntil(5_000) { runBlocking { services.links.get(1)?.folderPath } == "Reading" }
     }
 }
