@@ -115,7 +115,7 @@ Package `com.stashista.core.model`. Section 4 is the truth for task P1-02; later
 changes this file. `LinkCategory`, `FolderOrigin`, `TagSource`, `FieldType`, `ThemeMode`, `FolderDeleteMode` and `HistoryEntry`
 keep their v1.2 form (`Models.kt`) and are not repeated.
 
-The Kotlin blocks below compiled together (Kotlin 2.5.0, Java 17) before the review changes of 15 December 2026; P1-02 checks them again. The schema in section 5 was run on a
+The Kotlin blocks below compile together as written (Kotlin 2.5.0, Java 17; checked again in P1-02 after the review changes). The schema in section 5 was run on a
 computer with SQLite 3.49, not yet on Android 8.
 
 ### 4.1 Results and loading
@@ -692,7 +692,7 @@ Received links and files are opened by `:app` itself (`PreviewLink`, `PreviewFil
 
 Every screen has one `ViewModel` with `val state: StateFlow<XState>` and plain functions for actions. Filtering and sorting run on
 `Dispatchers.Default`. Search text, sort, chosen category and slider values survive process death (`SavedStateHandle`).
-Every list of links supports multi-select (prompt section 7) through one shared `SelectionState` in `:core:ui`.
+Every list of links supports multi-select (prompt section 7) through one shared `SelectionState` (a type in `:core:model`, drawn by `:core:ui`).
 
 ```kotlin
 data class SelectionState(val selectedIds: Set<Long> = emptySet())   // held next to the state of every list: Home, Products, Websites, folder, creator
