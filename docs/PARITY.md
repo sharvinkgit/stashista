@@ -182,7 +182,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | G10 | Shown price: swaps reversed sale and original price; discount 1–99% | LinkComponents.kt:802-843 | model | PriceDisplayTest.shownPrice_g10 | done |
 | G11 | Refresh prices for some or all unpriced products: 700 ms between pages, one run at a time, never clears a known price, summary message | PriceRefresher.kt:30-170 | domain | PriceRefresherTest | todo |
 | G12 | Shop range sources: own saved products, Shopify `products.json` (250), WooCommerce store API, JSON-LD, then AI; combined with saved products | SitePriceService.kt:111-304, 447-529 | domain | SitePriceTest | todo |
-| G13 | Shop range cache 7 days (AI 30); retry after 1, 2, 4, then 7 days; 2 shops at once; 1 request per second per host; 30 shops per pass; 2 MB; call 6 s, connect and read 5 s; after 429/430 wait 1 hour | SitePriceService.kt:77-87, 306-445 | domain | SitePriceTest | todo |
+| G13 | Shop range cache 7 days (AI 30); retry after 1, 2, 4, then 7 days; 2 shops at once; 1 request per second per host; 30 shops per pass; 2 MB; call 6 s, connect and read 5 s; after 429/430 wait 1 hour | SitePriceService.kt:77-87, 306-445 | domain | SitePriceRepositoryTest.aRangeIsFreshForSevenDays_g13, anAiRangeIsFreshForThirtyDays_g13, failuresWaitOneTwoFourThenSevenDays_g13 (data part; SitePriceTest) | doing |
 | G14 | Marketplaces never get a shop-wide range, only the range of saved products | SitePriceService.kt:88-109 | domain | SitePriceTest | todo |
 | G15 | AI values must appear in the page text, or be marked "~" | AiClient.kt:985-1050, SitePriceService.kt:511-529 | ai, domain | AiAnswerCheckTest | todo |
 | G16 | One request per host at a time (1 s apart), with a wait after 429/403 | HostThrottle.kt:12-52 | domain | HostThrottleTest | todo |
@@ -208,7 +208,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | I02 | Creator found from the URL, page data, oEmbed, then AI (the handle must appear in the text) | CreatorResolver.kt:176-304, 329-430, AiClient.kt:998-1008 | domain | CreatorResolverTest | todo |
 | I03 | Follower counts in many forms: 1.2K, 3M, lakh, crore, Mio. Unknown stays unknown. X profiles are never fetched, so X followers are always unknown | CreatorResolver.kt:127-160, 569-618 | domain | FollowerCountTest | todo |
 | I04 | Refresh after 7 days, or 24 hours when incomplete; 25 per pass; 1 request per second; 1.5 MB; call 8 s, read 6 s; a blocked site rests 30 minutes; up to 40 links without a creator per pass, 8 s after start | CreatorResolver.kt:57-66, 432-536, StartupUpgrader.kt:43-63 | domain | CreatorResolverTest | todo |
-| I05 | An update never replaces a known value with unknown | SqliteCreatorRepository.kt:43-98 | data | CreatorRepositoryTest | todo |
+| I05 | An update never replaces a known value with unknown | SqliteCreatorRepository.kt:43-98 | data | CreatorRepositoryTest.anUnknownValueNeverReplacesAKnownOne_i05, anUpdateKeepsTheSitesOfTheCreator | done |
 | I06 | List per site: ringed photo or letter, handle, name, followers, saved count; only creators with saved links | CreatorsScreen.kt:110-160, 372-515 | f:folders | CreatorsScreenTest | todo |
 | I07 | Sort: Most followers, Most saved, A–Z (unknown followers last). Search by handle or name | CreatorsScreen.kt:93-97, 301-333 | f:folders | CreatorSortTest | todo |
 | I08 | **[change]** Follower filter: v1.2 minimum only. Now the two-way slider on every creator list | CreatorsScreen.kt:143-147, 336-369 | f:folders, ui | StepRangeTest | todo |
@@ -256,7 +256,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | K10 | Save uses the normal pipeline; "Open a web page first" | BrowserScreen.kt:195-202 | f:browser | BrowserScreenTest | todo |
 | K11 | Fill: fields are scored by autocomplete, type, name and label, minimum score 40; skips password, card, one-time code, hidden and filled fields; first and last name derived. "Filled n fields", "No matching fields found", "Add personal data in Settings first", "Open a page with a form first" | FormFiller.kt:19-405, BrowserScreen.kt:204-236 | f:browser | FieldMatcherTest | todo |
 | K12 | **[change FIX-18]** Fill becomes two steps with a confirmation, https only, matching in Kotlin, no frames | BrowserScreen.kt:204-236 | f:browser | FillHostilePageTest | todo |
-| K13 | History: newest 500 shown, 1,000 kept; the same page twice in a row is one entry; only web pages | SqliteHistoryRepository.kt:9-78 | data | HistoryRepositoryTest | todo |
+| K13 | History: newest 500 shown, 1,000 kept; the same page twice in a row is one entry; only web pages | SqliteHistoryRepository.kt:9-78 | data | HistoryRepositoryTest.newestFirst_andTheSamePageTwiceInARowIsOneEntryWithANewTime_k13, onlyWebPagesAreRecorded_k13, thousandAreKept_andFiveHundredAreShown_k13, aPageVisitedAgainLaterIsAnotherEntry_k13 | done |
 | K14 | History page by day (Today, Yesterday, date): open, copy, delete one, clear all with question | HistoryScreen.kt:65-277 | f:browser | HistoryScreenTest | todo |
 
 ## L. Settings, backup, look
@@ -269,8 +269,8 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | L04 | The pink look (colours, heart pattern, round shapes, bold titles) becomes the Girly style, light and dark | Theme.kt:28-113, Hearts.kt:37-194, Type.kt:13-29 | design | ContrastTest, screenshots | todo |
 | L05 | Duplicate protection is explained | SettingsScreen.kt:297-305 | f:settings | SettingsScreenTest | todo |
 | L06 | Tools with live status: Refresh missing prices, Re-check classification, Process pending now | SettingsScreen.kt:313-386 | f:settings | SettingsScreenTest | todo |
-| L07 | Personal details: 12 field types; add, edit, delete with question; next type suggested; label from the type; keyboard per type; "Enter a label", "Enter a value". **[change FIX-09]** stored encrypted | PersonalDataScreen.kt:83-454 | f:settings, data | PersonalDetailsTest | todo |
-| L08 | Personal details keep the order they were added; saving one deleted meanwhile adds it again | SqlitePersonalDataRepository.kt:23-49 | data | PersonalDataRepositoryTest | todo |
+| L07 | Personal details: 12 field types; add, edit, delete with question; next type suggested; label from the type; keyboard per type; "Enter a label", "Enter a value". **[change FIX-09]** stored encrypted | PersonalDataScreen.kt:83-454 | f:settings, data | PersonalDetailsRepositoryTest.labelValueAndTypeAreSealedTogether_nothingIsStoredInTheClear, aLostRowIsCountedAndKept_thenOtherRowsStillReadable, aBusyStoreEndsTheFlowWithSecretBusy_andDeletesNothing (data part; PersonalDetailsTest) | doing |
+| L08 | Personal details keep the order they were added; saving one deleted meanwhile adds it again | SqlitePersonalDataRepository.kt:23-49 | data | PersonalDetailsRepositoryTest.fieldsKeepTheOrderTheyWereAdded_l08, savingOneDeletedMeanwhileAddsItAgainWithTheSameId_l08 | done |
 | L09 | **[change]** Backup was open JSON. Now encrypted. Kept merge rules: one transaction, nothing deleted, a link is replaced only by a newer one, tags only added, folder origins only get stronger, personal details by label and value, history by URL and time, waiting links skipped when already saved | BackupManager.kt:83-410 | data, security | BackupMergeTest | todo |
 | L10 | Import lists what was added; "everything was already in your stash"; waiting links start afterwards; a newer format is refused clearly | BackupManager.kt:31-60, 195-236, SettingsScreen.kt:502-620 | f:settings | BackupScreenTest | todo |
 | L11 | File name with the date (`…-yyyyMMdd`), system file picker | SettingsScreen.kt:509-547 | f:settings | BackupScreenTest | todo |
