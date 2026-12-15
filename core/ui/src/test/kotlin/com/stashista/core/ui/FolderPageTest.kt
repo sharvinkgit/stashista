@@ -3,7 +3,9 @@ package com.stashista.core.ui
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -130,6 +132,17 @@ class FolderPageTest {
         rule.onNodeWithText("Move to folder").assertExists()
         rule.onNodeWithText("Open in external browser").performClick()
         assertEquals(listOf(LinkAction.OPEN_EXTERNAL to 1L), taken)
+    }
+
+    @Test fun productCardsShowTheCartButtonOnlyWhenTheSourceCanEditLinks() {
+        show()
+        rule.onAllNodesWithText("Add to cart").assertCountEquals(2)
+    }
+
+    @Test fun aReadOnlySourceHasNoCartButton() {
+        show(source(setOf(SourceAbility.COPY_OUT, SourceAbility.SHARE)))
+        rule.onNodeWithText("Knife set").assertExists()
+        rule.onAllNodesWithText("Add to cart").assertCountEquals(0)
     }
 
     @Test fun aReceivedFolderOffersOnlyCopyOut() {

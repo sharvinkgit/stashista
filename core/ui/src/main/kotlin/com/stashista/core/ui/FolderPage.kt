@@ -293,7 +293,7 @@ private fun PageGrid(
                 ProductCard(
                     link, { open(link) },
                     onCartClick = { if (canCart) actions.onLinkAction(if (link.inCart) LinkAction.REMOVE_FROM_CART else LinkAction.ADD_TO_CART, link) },
-                    selected = link.id in state.selection, onLongClick = { hold(link) },
+                    selected = link.id in state.selection, onLongClick = { hold(link) }, showCart = canCart,
                 )
             }
         }

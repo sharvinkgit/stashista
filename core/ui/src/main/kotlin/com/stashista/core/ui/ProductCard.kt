@@ -50,6 +50,8 @@ fun ProductCard(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    /** False for sources that cannot add to a cart (received profiles): the button is not drawn. */
+    showCart: Boolean = true,
 ) {
     val colors = StashistaTheme.colors
     val shown = PriceDisplay.shown(link.price, link.originalPrice)
@@ -126,7 +128,7 @@ fun ProductCard(
             }
         }
         Text(link.siteName(), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        CartButton(link, onCartClick, Modifier.fillMaxWidth())
+        if (showCart) CartButton(link, onCartClick, Modifier.fillMaxWidth())
     }
 }
 
