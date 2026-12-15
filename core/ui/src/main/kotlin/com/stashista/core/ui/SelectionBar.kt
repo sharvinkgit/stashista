@@ -12,6 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -42,6 +46,7 @@ fun SelectionTopBar(
 ) {
     val colors = StashistaTheme.colors
     val count = selection.selectedIds.size
+    var askDelete by remember { mutableStateOf(false) }
     FlowRow(
         modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -58,9 +63,18 @@ fun SelectionTopBar(
             Text(stringResource(R.string.selection_select_all))
         }
         actions.forEach { action ->
-            IconButton({ onAction(action) }, Modifier.size(Spacing.touchTarget)) {
+            IconButton({ if (action == LinkAction.DELETE) askDelete = true else onAction(action) }, Modifier.size(Spacing.touchTarget)) {
                 Icon(action.icon(), action.text(), tint = if (action == LinkAction.DELETE) colors.error else colors.text)
             }
+        }
+    }
+    // Deleting several links always asks first, like the single-link sheet (one tap must not remove many).
+    if (askDelete) StashistaDialog({ askDelete = false }) {
+        DialogPanel(
+            pluralStringResource(R.plurals.delete_links_title, count, count), stringResource(R.string.action_delete),
+            { askDelete = false; onAction(LinkAction.DELETE) }, { askDelete = false },
+        ) {
+            Text(stringResource(R.string.delete_links_body), style = MaterialTheme.typography.bodyLarge, color = colors.text2)
         }
     }
 }

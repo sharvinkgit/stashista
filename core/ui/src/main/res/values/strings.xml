@@ -77,6 +77,11 @@
     </plurals>
 
     <!-- Selection -->
+    <plurals name="delete_links_title">
+        <item quantity="one">Delete %d link?</item>
+        <item quantity="other">Delete %d links?</item>
+    </plurals>
+    <string name="delete_links_body">They will be removed from every folder. This cannot be undone.</string>
     <plurals name="selection_count">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
