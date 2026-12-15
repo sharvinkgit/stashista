@@ -2,7 +2,7 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 0 approved, 1 starting. **Branch:** `docs/phase-0-plan`. **App code:** none yet.
+**Phase:** 1 done (merged into `develop`), 2 next. **Branch:** `core/foundation` and area branches; tasks on `task/P2-…`.
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is not set (needed in Phase 3).
@@ -17,4 +17,25 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- Merge this branch into `develop`, then P1-01.
+- Phase 2, starting with P2-01 (`GuardedHttp`), P2-06 and P2-07. P2-00 (signing key) needs the user before P2-19.
+
+## Phase 1 result (15 Dec 2026)
+- Gatekeeper approved. 349 tests pass on a clean run (1 skipped by design). Debug APK given to the user.
+
+## Phase 1 tasks done
+- P1-01 project, 18 empty modules, module check, CI. Debug and unsigned release build pass.
+- P1-02 contracts of PLAN section 4 in `:core:model`, with in-memory fakes (`FakeAppServicesTest`).
+- P1-05 database: full schema, one writer, change messages after commit, stored `v1.db` and `MigrationTest`. Not yet run on Android 8.
+- P1-09 Shelf design system: 6 palettes (contrast-tested), Figtree, icons, Magpie launcher icon, screenshot tests.
+- P1-03 `UrlUtils`, `CanonicalKeys`, `FolderNormalizer`, `PriceText`, `StepScale`, `LinkMerge` ported to `:core:model` with 96 tests pinning v1.2.
+- P1-08 `SecretStore` on Android Keystore: 12 emulator tests (Android 16), 20 PC tests. Not on a real phone or Android 8-13.
+- P1-06 link, folder and queue repositories, 54 tests incl. lost-update and merge tests. Open: app must call `seedDefaults()`; changing type does not move the folder (P2 decides).
+- P1-04 `UrlSafety`, `TextSafety`, `SafeLog`, `SiteNames`, `StepRange`, `PriceDisplay`, `LinkMatcher`, build check banning unsafe logging and JS bridges. Duplicate key now keeps non-standard ports.
+- P1-07 creator, shop price, history, settings and personal detail repositories (personal details encrypted), 38 tests.
+- P1-10 shared UI parts: states, tiles, product card, search, sort and list menus; 36 tests incl. 16 screenshots.
+- P1-11 app shell: 5 tabs, splash, theme from settings, StrictMode; runs on the emulator without crashes.
+
+## Known problems
+- Services not built yet are in-memory fakes inside the app (marked `shortcut:` in `AppContainer`). P2-17 must replace them.
+- Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured properly in P2-18.
+- Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.

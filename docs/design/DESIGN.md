@@ -1,9 +1,11 @@
 # Stashista design specification
 
-Status: three looks proposed, one to be chosen by the user. Open `mockups.html` next to this file.
-After the choice, delete the two unused columns and keep the rest.
+**Chosen on 15 December 2026: look B Shelf, default palette Harbour, logo C1 Magpie.** Build only the B column;
+the A and C columns below are kept for reference. Built in `:core:designsystem` (task P1-09). Two differences there:
+the icons are the app's own set (`StashistaIcons`), not Material Symbols, and a custom accent uses the surfaces of the
+built-in palette with the nearest hue.
 
-Recommendation: **B Shelf, Harbour palette, logo C1 Magpie.**
+Open `mockups.html` next to this file to see all three looks.
 
 | | A Index | B Shelf | C Tabs |
 |---|---|---|---|
@@ -443,7 +445,7 @@ Every mark is one path in a 48 by 48 box, one flat colour, no gradient or outlin
 - **C1 Magpie** (even-odd fill): `M27 7a11 11 0 0 1 10.600 8L46 19l-8 3c0 10-7 17-17 17h-5L6 45l-4-5 14-14v-8A11 11 0 0 1 27 7ZM29.500 14a2.500 2.500 0 1 0 .01 0ZM20 24v9c7 0 11-3.500 11-9Z`
 - **C2 Put away**: `M5 12h9v21h20V12h9v30H5ZM18 6h12v23H18Z`
 
-- **Adaptive icon:** 108 dp canvas. Scale the mark to 40 dp and centre it by eye, inside the 66 dp safe circle. Background is one flat colour: B Harbour `#02515F` with a white mark, A Cobalt and C Marigold from the header table in section 1.
+- **Adaptive icon:** 108 dp canvas. Scale the mark to 46 dp (40 looked small in the round mask) and centre it by eye, inside the 66 dp safe circle. Background is one flat colour: B Harbour `#02515F` with a white mark, A Cobalt and C Marigold from the header table in section 1.
 - **Themed icon:** the same path as `<monochrome>`. Holes must stay see-through.
 - **Notification:** 24 dp, white on transparent. **Smallest size:** 20 dp. At 24 px the magpie's eye is about 2.5 px and must stay open.
 - **Clear space:** a quarter of the mark's width. Do not rotate, outline or recolour parts.
