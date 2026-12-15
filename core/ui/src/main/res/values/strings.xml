@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+
+    <!-- Link actions -->
+    <string name="action_open">Open</string>
+    <string name="action_open_external">Open in external browser</string>
+    <string name="action_share">Share</string>
+    <string name="action_send_to_ai">Send to AI</string>
+    <string name="action_move">Move to folder</string>
+    <string name="action_add_to_folders">Add to other folders</string>
+    <string name="action_remove_tag">Remove from %1$s</string>
+    <string name="action_to_products">Move to Products</string>
+    <string name="action_to_websites">Move to Websites</string>
+    <string name="action_edit_title">Edit title</string>
+    <string name="action_reprocess">Reprocess</string>
+    <string name="action_refresh_price">Refresh price</string>
+    <string name="action_add_cart">Add to cart</string>
+    <string name="action_remove_cart">Remove from cart</string>
+    <string name="action_mark_ordered">Mark as ordered</string>
+    <string name="action_remove_orders">Remove from orders</string>
+    <string name="action_remove_profile">Remove from profile</string>
+    <string name="action_copy_library">Add to my library</string>
+    <string name="action_delete">Delete</string>
+    <string name="link_actions_sheet">Actions for %1$s</string>
+    <string name="delete_link_title">Delete link?</string>
+    <string name="delete_link_body">“%1$s” will be removed. This cannot be undone.</string>
+    <string name="edit_title_title">Edit title</string>
+    <string name="edit_title_label">Title</string>
+
+    <!-- Folder picker -->
+    <string name="picker_filter">Filter folders</string>
+    <string name="picker_new_folder">New folder</string>
+    <string name="picker_new_folder_in">New folder in %1$s</string>
+    <string name="picker_create">Create</string>
+    <string name="picker_main_folder">Main folder</string>
+    <string name="picker_no_match">No folder matches.</string>
+
+    <!-- Folder dialogs -->
+    <string name="folder_new_title">New folder</string>
+    <string name="folder_rename_title">Rename folder</string>
+    <string name="folder_inside">Inside %1$s</string>
+    <string name="folder_top_level">At the top level</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="folder_create">Create</string>
+    <string name="folder_rename">Rename</string>
+    <string name="folder_err_empty">Enter a folder name</string>
+    <string name="folder_err_slash">A name can\'t contain “/”. Create a subfolder instead.</string>
+    <string name="folder_err_long">Use at most %1$d characters</string>
+    <string name="folder_err_invalid">That name cannot be used. Letters, numbers and spaces work.</string>
+    <string name="folder_err_exists">There is already a folder with that name here.</string>
+    <string name="folder_delete_title">Delete “%1$s”?</string>
+    <string name="folder_delete_confirm">Delete folder</string>
+    <string name="impact_holds_both">Holds %1$s and %2$s saved here.</string>
+    <string name="impact_holds_links">Holds %1$s saved here.</string>
+    <string name="impact_holds_folders">Holds %1$s and no links.</string>
+    <string name="impact_empty">This folder is empty.</string>
+    <plurals name="impact_subfolders">
+        <item quantity="one">%d subfolder</item>
+        <item quantity="other">%d subfolders</item>
+    </plurals>
+    <plurals name="impact_links">
+        <item quantity="one">%d link</item>
+        <item quantity="other">%d links</item>
+    </plurals>
+    <plurals name="impact_tag_only">
+        <item quantity="one">%d more link is only tagged here. It keeps its own folder and loses this tag.</item>
+        <item quantity="other">%d more links are only tagged here. They keep their own folders and lose this tag.</item>
+    </plurals>
+    <string name="delete_keep_links">Keep the links</string>
+    <string name="delete_keep_links_hint">Move them to the parent folder.</string>
+    <string name="delete_with_links">Delete the links too</string>
+    <plurals name="delete_with_links_hint">
+        <item quantity="one">Deletes %d link for good.</item>
+        <item quantity="other">Deletes %d links for good.</item>
+    </plurals>
+
+    <!-- Selection -->
+    <plurals name="selection_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="selection_select_all">Select all</string>
+    <string name="selection_cancel">Cancel selection</string>
+
+    <!-- Add link -->
+    <string name="add_link_title">Add link</string>
+    <string name="add_link_field">Link</string>
+    <string name="add_link_title_field">Title (optional)</string>
+    <string name="add_link_paste">Paste</string>
+    <string name="add_link_add">Add</string>
+    <string name="add_link_err_empty">Enter a link</string>
+    <string name="add_link_err_invalid">That doesn\'t look like a valid link</string>
+    <string name="add_link_err_clipboard">Clipboard is empty</string>
+
+    <!-- Processing banner -->
+    <string name="banner_running">Processing %1$d/%2$d…</string>
+    <plurals name="banner_waiting">
+        <item quantity="one">%d link waiting</item>
+        <item quantity="other">%d links waiting</item>
+    </plurals>
+    <string name="banner_sync">Sync</string>
+    <string name="banner_tap_to_retry">Tap to retry</string>
+    <string name="banner_none">No pending links</string>
+    <plurals name="banner_done">
+        <item quantity="one">Processed %d link</item>
+        <item quantity="other">Processed %d links</item>
+    </plurals>
+    <string name="banner_done_partial">Processed %1$d of %2$d – %3$d still pending (tap Sync to retry)</string>
+    <string name="banner_already_saved">Already saved: %1$s</string>
+    <string name="banner_stopped">Processing stopped: %1$s</string>
+</resources>
