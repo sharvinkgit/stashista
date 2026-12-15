@@ -1,9 +1,11 @@
 package com.stashista.feature.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.Failure
+import com.stashista.core.model.FolderOrigin
 import com.stashista.core.model.FolderSourceRef
 import com.stashista.core.model.HomeState
 import com.stashista.core.model.LinkCategory
@@ -20,6 +22,8 @@ import com.stashista.core.model.TagSource
 import com.stashista.core.ui.LinkAction
 import com.stashista.core.ui.asLoad
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -52,14 +57,20 @@ internal interface HomeActions {
     fun move(ids: Set<Long>, path: String)
     fun addToFolders(ids: Set<Long>, paths: Set<String>)
     fun problemShown()
+    fun createFolder(path: String)
 }
 
 /** Home state over [AppServices] only: no repository is touched from a composable. */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-internal class HomeViewModel(private val services: AppServices) : ViewModel(), HomeActions {
-    private val typed = MutableStateFlow("")
-    private val sort = MutableStateFlow(LinkSort.NEWEST)
-    private val key = MutableStateFlow(KEY_ALL)
+/** Search, sort and list survive process death in [saved]; filtering runs on [work] (PLAN 4.9). */
+internal class HomeViewModel(
+    private val services: AppServices,
+    private val saved: SavedStateHandle = SavedStateHandle(),
+    work: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel(), HomeActions {
+    private val typed = MutableStateFlow(saved.get<String>(SAVED_QUERY) ?: "")
+    private val sort = MutableStateFlow(LinkSort.entries.firstOrNull { it.name == saved.get<String>(SAVED_SORT) } ?: LinkSort.NEWEST)
+    private val key = MutableStateFlow(saved.get<String>(SAVED_KEY) ?: KEY_ALL)
     private val reload = MutableStateFlow(0)
     private val dismissed = MutableStateFlow<Long?>(null)
 
@@ -92,7 +103,7 @@ internal class HomeViewModel(private val services: AppServices) : ViewModel(), H
             }
             else -> HomeState(links = load, sort = order)
         }
-    }
+    }.flowOn(work)
 
     val state: StateFlow<HomeState> = combine(
         shown, typed, services.pipeline.state,
@@ -104,9 +115,12 @@ internal class HomeViewModel(private val services: AppServices) : ViewModel(), H
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
-    override fun setQuery(text: String) { typed.value = text }
-    override fun setSort(sort: LinkSort) { this.sort.value = sort }
-    override fun select(key: String) { this.key.value = key }
+    override fun setQuery(text: String) { typed.value = text; saved[SAVED_QUERY] = text }
+    override fun setSort(sort: LinkSort) { this.sort.value = sort; saved[SAVED_SORT] = sort.name }
+    override fun select(key: String) { this.key.value = key; saved[SAVED_KEY] = key }
+
+    /** A folder made in the picker is saved now, so it exists when the move or tag is applied. */
+    override fun createFolder(path: String) = launchSafely { services.folders.ensure(path, FolderOrigin.USER) }
     override fun retry() { reload.value++ }
     override fun sync() { services.pipeline.processNow() }
     override fun noticeShown() { dismissed.value = state.value.processing.notice?.id }
@@ -171,3 +185,7 @@ internal class HomeViewModel(private val services: AppServices) : ViewModel(), H
         }
     }
 }
+
+private const val SAVED_QUERY = "q"
+private const val SAVED_SORT = "sort"
+private const val SAVED_KEY = "key"

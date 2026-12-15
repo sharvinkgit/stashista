@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -81,7 +82,7 @@ import com.stashista.core.ui.toggle
 
 @Composable
 fun HomeScreen(services: AppServices, nav: AppNavigator) {
-    val vm: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(services) } })
+    val vm: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(services, createSavedStateHandle()) } })
     val state by vm.state.collectAsStateWithLifecycle()
     val selection by vm.selection.collectAsStateWithLifecycle()
     val problem by vm.problem.collectAsStateWithLifecycle()
@@ -248,7 +249,7 @@ internal fun HomeContent(
         )
     }
     picking?.let { (kind, ids) ->
-        FolderDialog(kind, folders, mainFolder = links?.singleOrNull { it.id in ids }?.folderPath, onDismiss = { picking = null }) { paths ->
+        FolderDialog(kind, folders, actions::createFolder, mainFolder = links?.singleOrNull { it.id in ids }?.folderPath, onDismiss = { picking = null }) { paths ->
             if (kind == Picker.MOVE) actions.move(ids, paths.first()) else actions.addToFolders(ids, paths)
             picking = null
             actions.stopSelecting()
@@ -293,14 +294,14 @@ private fun Empty(state: HomeState, actions: HomeActions, onAdd: () -> Unit) {
 }
 
 @Composable
-private fun FolderDialog(kind: Picker, folders: List<String>, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
+private fun FolderDialog(kind: Picker, folders: List<String>, onCreate: (String) -> Unit, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     val multi = kind == Picker.TAGS
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (multi) R.string.home_tags_title else R.string.home_move_title)) },
         text = {
-            FolderPicker(folders, chosen, { chosen = it }, onCreate = {}, multi = multi, mainFolder = mainFolder.takeIf { multi })
+            FolderPicker(folders, chosen, { chosen = it }, onCreate = onCreate, multi = multi, mainFolder = mainFolder.takeIf { multi })
         },
         confirmButton = {
             TextButton({ onDone(chosen) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = chosen.isNotEmpty()) {

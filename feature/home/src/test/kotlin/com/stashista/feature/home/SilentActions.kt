@@ -21,4 +21,5 @@ internal object SilentActions : HomeActions {
     override fun move(ids: Set<Long>, path: String) = Unit
     override fun addToFolders(ids: Set<Long>, paths: Set<String>) = Unit
     override fun problemShown() = Unit
+    override fun createFolder(path: String) = Unit
 }

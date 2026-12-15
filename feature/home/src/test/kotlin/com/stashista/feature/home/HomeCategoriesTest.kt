@@ -1,5 +1,6 @@
 package com.stashista.feature.home
 
+import androidx.lifecycle.SavedStateHandle
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkSort
 import com.stashista.core.model.Load
@@ -88,7 +89,7 @@ class HomeCategoriesTest {
     private fun TestScope.model(): Pair<HomeViewModel, FakeLinkRepository> {
         val services = FakeAppServices()
         val repo = services.links as FakeLinkRepository
-        val vm = HomeViewModel(services)
+        val vm = HomeViewModel(services, work = dispatcher)
         vm.state.onEach { }.launchIn(backgroundScope)
         return vm to repo
     }
@@ -121,5 +122,21 @@ class HomeCategoriesTest {
         assertEquals(KEY_ALL, vm.state.value.menu.selectedKey)
         assertEquals(5, (vm.state.value.links as Load.Ready).value.size)
         assertTrue(vm.state.value.menu.options.none { it.key == "folder:Travel" })
+    }
+
+    @Test fun searchSortAndListSurviveARestart() = runTest(dispatcher) {
+        val services = FakeAppServices()
+        (services.links as FakeLinkRepository).update { sampleLinks }
+        val saved = SavedStateHandle()
+        val first = HomeViewModel(services, saved, work = dispatcher)
+        first.setQuery("idli")
+        first.setSort(LinkSort.TITLE)
+        first.select(KEY_PRODUCTS)
+        val again = HomeViewModel(services, saved, work = dispatcher)
+        again.state.onEach { }.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals("idli", again.state.value.query)
+        assertEquals(LinkSort.TITLE, again.state.value.sort)
+        assertEquals(KEY_PRODUCTS, again.state.value.menu.selectedKey)
     }
 }
