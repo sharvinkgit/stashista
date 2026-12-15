@@ -119,6 +119,8 @@ fun FolderPage(
     modifier: Modifier = Modifier,
     state: FolderPageState = rememberFolderPageState(path),
     onGone: () -> Unit = {},
+    /** D31: photos for the "Users" card, first three are drawn. The screen has the creators; empty = a people icon. */
+    creatorImages: List<String?> = emptyList(),
 ) {
     var attempt by remember { mutableIntStateOf(0) }
     val links by remember(source, path, attempt) { source.observeLinks(path).asLoad() }.collectAsState(Load.Loading)
@@ -131,7 +133,7 @@ fun FolderPage(
             links, { attempt++ }, "This folder could not be opened.", isEmpty = { false }, empty = {},
             Modifier.weight(1f, fill = true),
         ) { all ->
-            FolderPageContent(path, all, tree?.usersFolderOf(path), source.abilities, state, actions)
+            FolderPageContent(path, all, tree?.usersFolderOf(path), source.abilities, state, actions, creatorImages = creatorImages)
         }
     }
 }
