@@ -27,11 +27,11 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | A04 | URL is read from the text, then the subject. Title comes from the subject unless it looks like the URL | MainActivity.kt:46-88 | app | IncomingIntentParserTest | todo |
 | A05 | Message "No link found in shared content" | MainActivity.kt:46-78 | app | IncomingIntentParserTest | todo |
 | A06 | `singleTask` main activity; browser activity is not exported | AndroidManifest.xml:28-60 | app | ManifestSecurityTest | todo |
-| A07 | Finds the link inside free text: first an http(s) URL, then a bare domain. File names such as `photo.jpg` are ignored. Quotes and trailing punctuation are cut, balanced brackets kept | UrlUtils.kt:16-40, 102-168 | model | UrlUtilsTest | todo |
-| A08 | Adds `https://` when missing; rejects other schemes and blank text | UrlUtils.kt:122-150 | model | UrlUtilsTest | todo |
+| A07 | Finds the link inside free text: first an http(s) URL, then a bare domain. File names such as `photo.jpg` are ignored. Quotes and trailing punctuation are cut, balanced brackets kept | UrlUtils.kt:16-40, 102-168 | model | UrlUtilsTest.extractUrlFromText_a07, fileNamesAreNotDomains_a07 | done |
+| A08 | Adds `https://` when missing; rejects other schemes and blank text | UrlUtils.kt:122-150 | model | UrlUtilsTest.normalizeAddsSchemeAndLowercasesHost, normalizeRejectsUnusableInput | done |
 | A09 | **[change FIX-13]** localhost and IP addresses can be saved, but are never fetched | UrlUtils.kt:170-178 | model, domain | UrlUtilsTest, GuardedHttpPrivateAddressTest | todo |
-| A10 | Unwraps redirect wrappers, up to 3 deep: Google `/url`, l./lm.facebook, l.messenger, l.instagram, l.threads, YouTube `/redirect`, out.reddit, LinkedIn `/redir`, href.li | UrlUtils.kt:180-200 | model | UrlUtilsTest | todo |
-| A11 | Removes tracking: `utm_*`, the fixed list, per-site ones (YouTube `si` `feature` `pp`; Spotify `si`; X `s` `t`; Amazon list and `/ref=`); drops `:~:` text fragments | UrlUtils.kt:81-92, 202-251 | model | UrlUtilsTest | todo |
+| A10 | Unwraps redirect wrappers, up to 3 deep: Google `/url`, l./lm.facebook, l.messenger, l.instagram, l.threads, YouTube `/redirect`, out.reddit, LinkedIn `/redir`, href.li | UrlUtils.kt:180-200 | model | UrlUtilsTest.redirectWrappersAreUnwrapped_a10, redirectUnwrapStopsAtThreeLevels | done |
+| A11 | Removes tracking: `utm_*`, the fixed list, per-site ones (YouTube `si` `feature` `pp`; Spotify `si`; X `s` `t`; Amazon list and `/ref=`); drops `:~:` text fragments | UrlUtils.kt:81-92, 202-251 | model | UrlUtilsTest.trackingParametersAreRemoved_a11, amazonTrackingAndRefSegment, textFragmentsAreDropped | done |
 | A12 | **[change FIX-01, FIX-02]** One pipeline for Share, Open with, Add dialog and browser. `submit` returns only after the queue row is stored, and never blocks the main thread | LinkProcessor.kt:94-133 | domain | SavePipelineTest.submitSurvivesKill | todo |
 | A13 | Results: added, already saved (with title, cut to 60 characters), already being processed, invalid. Each has a message | Models.kt:218-223, LinkActions.kt:111-130 | model, ui | SaveResultTextTest | todo |
 | A14 | The user's title is kept (max 200 characters); ignored when it looks like a URL | LinkProcessor.kt:53, 704-707 | domain | SavePipelineTest | todo |
@@ -53,12 +53,12 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
 | B01 | Check comes before any page load or AI call: memory set, then a database check before saving (key, URL, original URL) | DuplicateGuard.kt:349-366, LinkProcessor.kt:94-133, 440-443 | domain | DuplicateGuardTest | todo |
-| B02 | Host prefixes `www.` `m.` `mobile.` `mbasic.` `web.` are ignored | DuplicateGuard.kt:48-53, 84-97 | model | CanonicalKeyTest | todo |
-| B03 | Instagram: `/p/` `/reel/` `/reels/` `/tv/` with the same code are one item; stories; users (reserved names excluded). `/share/` is keyed by URL until resolved | DuplicateGuard.kt:106-121 | model | CanonicalKeyTest | todo |
-| B04 | YouTube: watch, youtu.be, shorts, live, embed share one video ID; channels; playlists | DuplicateGuard.kt:122-136 | model | CanonicalKeyTest | todo |
-| B05 | TikTok video, photo, user; X status, user (also fxtwitter, vxtwitter, fixupx); Facebook reel, videos, watch; Pinterest pin; Threads post; Reddit post, redd.it | DuplicateGuard.kt:137-180 | model | CanonicalKeyTest | todo |
-| B06 | Shop items: Amazon ASIN per host, Flipkart `pid` or `itm…`, Myntra number before `/buy` | DuplicateGuard.kt:181-201 | model | CanonicalKeyTest | todo |
-| B07 | Everything else: host, path and sorted parameters, without `utm_*` and the ignored list. IDs keep upper and lower case. Different products or posts are never duplicates | DuplicateGuard.kt:55-61, 204-226 | model | CanonicalKeyTest | todo |
+| B02 | Host prefixes `www.` `m.` `mobile.` `mbasic.` `web.` are ignored | DuplicateGuard.kt:48-53, 84-97 | model | CanonicalKeyTest.genericKey_b07, facebook_b05 | done |
+| B03 | Instagram: `/p/` `/reel/` `/reels/` `/tv/` with the same code are one item; stories; users (reserved names excluded). `/share/` is keyed by URL until resolved | DuplicateGuard.kt:106-121 | model | CanonicalKeyTest.instagram_b03 | done |
+| B04 | YouTube: watch, youtu.be, shorts, live, embed share one video ID; channels; playlists | DuplicateGuard.kt:122-136 | model | CanonicalKeyTest.youtube_b04 | done |
+| B05 | TikTok video, photo, user; X status, user (also fxtwitter, vxtwitter, fixupx); Facebook reel, videos, watch; Pinterest pin; Threads post; Reddit post, redd.it | DuplicateGuard.kt:137-180 | model | CanonicalKeyTest.tiktok_b05, xTwitter_b05, facebook_b05, pinterestThreadsReddit_b05 | done |
+| B06 | Shop items: Amazon ASIN per host, Flipkart `pid` or `itm…`, Myntra number before `/buy` | DuplicateGuard.kt:181-201 | model | CanonicalKeyTest.shopItems_b06 | done |
+| B07 | Everything else: host, path and sorted parameters, without `utm_*` and the ignored list. IDs keep upper and lower case. Different products or posts are never duplicates | DuplicateGuard.kt:55-61, 204-226 | model | CanonicalKeyTest.genericKey_b07, differentProductsOrPostsAreNeverDuplicates | done |
 | B08 | "Already in your stash: <title>", also when a short link resolves to a saved item | LinkProcessor.kt:101-115 | domain | SavePipelineTest | todo |
 | B09 | **[change FIX-11]** Deleting a link forgets its key at once, for **every** way of deleting (menu, orders, folder delete, shred) | DuplicateGuard.kt:388-393, LinkActions.kt:437-440, OrdersScreen.kt:163-165 | domain, data | DuplicateGuardTest.deleteThenSaveAgain | todo |
 | B10 | Speed stays near the old benchmark: lookup 0.035 µs, key 4.2 µs, loading 10,000 keys about 30 ms | reference `docs/BENCHMARK_DUPLICATES.md` | domain | DuplicateGuardBenchmark | todo |
@@ -71,9 +71,9 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 |---|---|---|---|---|---|
 | C01 | Product, Website and Social are strictly separate. Social beats everything and is never a product. Images are never products | Classifier.kt:137-151 | domain | ClassifierTest | todo |
 | C02 | Product when a price was found, the URL looks like a product page, or AI says so. Listing pages do not become products through a price or AI | Classifier.kt:152-244 | domain | ClassifierTest | todo |
-| C03 | Social sites: Instagram, Facebook, YouTube, X, WhatsApp, Telegram, TikTok, Pinterest, LinkedIn, Reddit, Snapchat, Threads, Discord, with their hosts | UrlUtils.kt:44-79, 288-294, FolderNormalizer.kt:37-51 | model | UrlUtilsTest | todo |
+| C03 | Social sites: Instagram, Facebook, YouTube, X, WhatsApp, Telegram, TikTok, Pinterest, LinkedIn, Reddit, Snapchat, Threads, Discord, with their hosts | UrlUtils.kt:44-79, 288-294, FolderNormalizer.kt:37-51 | model | UrlUtilsTest.socialAppFor_c03, everySocialAppIsAKnownFolderName | done |
 | C04 | Image links are detected and marked; title "Image from <domain>" | UrlUtils.kt:319-350, Scraper.kt:381-392 | model, domain | UrlUtilsTest | todo |
-| C05 | A stored product that is in the cart, ordered or priced stays a product when reprocessed | LinkMerge.kt:69-72 | model | LinkMergeTest | todo |
+| C05 | A stored product that is in the cart, ordered or priced stays a product when reprocessed | LinkMerge.kt:69-72 | model | LinkMergeTest.mustStayProduct_c05 | done |
 | C06 | A type chosen by the user is locked; a social link can never become a product | SqliteLinkRepository.kt:347-373 | data | LinkRepositoryTest | todo |
 | C07 | Titles are cleaned (site name, shop phrases, captions, junk titles); max 8 words or 80 characters | Classifier.kt:106-130, 274-438, 459-478 | domain | TitleCleanerTest | todo |
 | C08 | Descriptions: max 20 words (200 characters for Chinese, Japanese, Korean) | Classifier.kt:295-312 | domain | TitleCleanerTest | todo |
@@ -86,9 +86,9 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 |---|---|---|---|---|---|
 | D01 | Default folders: Social, Social/<app>, Social/Instagram/Reels, Social/<app>/Users (YouTube: Channels) for creator sites, Shopping, Shopping/Products, Websites. Added again when missing | FolderNormalizer.kt:57-69, VaultDatabase.kt:363-371 | data | FolderRepositoryTest | todo |
 | D02 | Websites go to `Websites/<domain>` | Classifier.kt:246-272 | domain | ClassifierTest | todo |
-| D03 | Name rules: max 5 levels, 40 characters per name, no `\ : * ? " < > \|` or control characters, title case, domains in lower case. Cleaning twice changes nothing | FolderNormalizer.kt:30-31, 135-185, 229-249 | model | FolderNormalizerTest | todo |
-| D04 | Aliases: insta, ig → Instagram; twitter, xcom → X; yt, fb, wa, tg, snap; web, sites → Websites; shop, shops → Shopping; socials → Social; reel → Reels; product → Products. A social app at the top moves under Social, Products under Shopping | FolderNormalizer.kt:92-172 | model | FolderNormalizerTest | todo |
-| D05 | Generic names (Others, Other, Misc, Miscellaneous, General, Uncategorized, Unsorted, Untitled) count as automatic folders, so they vanish when empty | FolderNormalizer.kt:77-90 | model, data | FolderNormalizerTest | todo |
+| D03 | Name rules: max 5 levels, 40 characters per name, no `\ : * ? " < > \|` or control characters, title case, domains in lower case. Cleaning twice changes nothing | FolderNormalizer.kt:30-31, 135-185, 229-249 | model | FolderNormalizerTest.titleCaseAndCleaning_d03, depthAndLengthLimits_d03, normalizingTwiceChangesNothing_d03 | done |
+| D04 | Aliases: insta, ig → Instagram; twitter, xcom → X; yt, fb, wa, tg, snap; web, sites → Websites; shop, shops → Shopping; socials → Social; reel → Reels; product → Products. A social app at the top moves under Social, Products under Shopping | FolderNormalizer.kt:92-172 | model | FolderNormalizerTest.socialAliasesMoveUnderSocial_d04, rootAliases_d04 | done |
+| D05 | Generic names (Others, Other, Misc, Miscellaneous, General, Uncategorized, Unsorted, Untitled) count as automatic folders, so they vanish when empty | FolderNormalizer.kt:77-90 | model, data | FolderNormalizerTest.genericNames_d05 | done |
 | D06 | Folder names compare without upper/lower case; the stored spelling wins | VaultDatabase.kt:304-361 | data | FolderRepositoryTest | todo |
 | D07 | A link has one main folder plus any number of tag folders. Counts are distinct links, per folder and for everything below it | FolderDialogs.kt:715-749, SqliteLinkRepository.kt:119-134 | data | FolderStatsTest | todo |
 | D08 | Origins AUTO, USER, DEFAULT only get stronger. Renaming makes an AUTO folder USER | VaultDatabase.kt:320-355, SqliteFolderRepository.kt:186-243 | data | FolderRepositoryTest | todo |
@@ -177,8 +177,8 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | G05 | Price order: Shopify `/products/<name>.js`, JSON-LD, meta, itemprop, then on product pages shop selectors, data attributes, scripts, plain text | Scraper.kt:506-600, 753-1135 | domain | PriceExtractionTest | todo |
 | G06 | Original price only when higher, at most 10 times; struck-through text is not the price | Scraper.kt:990-1001, 1137-1188 | domain | PriceExtractionTest | todo |
 | G07 | Sold out from availability data, disabled or missing buy button, page text | Scraper.kt:901-917, 1190-1258 | domain | SoldOutTest | todo |
-| G08 | Price text: many currencies and separators, Indian grouping, currencies without decimals, max 1,000,000,000 | Scraper.kt:1260-1441 | model | PriceTextTest | todo |
-| G09 | **[change FIX-15]** A second parser in the UI disagreed for some prices. One parser remains | LinkComponents.kt:1134-1204 | model | PriceTextTest | todo |
+| G08 | Price text: many currencies and separators, Indian grouping, currencies without decimals, max 1,000,000,000 | Scraper.kt:1260-1441 | model | PriceTextTest.symbolBeforeNumber, symbolAfterNumber, format, thousandsAndDecimalSeparators | done |
+| G09 | **[change FIX-15]** A second parser in the UI disagreed for some prices. One parser remains | LinkComponents.kt:1134-1204 | model | PriceTextTest.canadianDollarsAreNotAustralian_fix15, symbolsAndAmountsOfStoredText | done |
 | G10 | Shown price: swaps reversed sale and original price; discount 1–99% | LinkComponents.kt:802-843 | model | PriceDisplayTest | todo |
 | G11 | Refresh prices for some or all unpriced products: 700 ms between pages, one run at a time, never clears a known price, summary message | PriceRefresher.kt:30-170 | domain | PriceRefresherTest | todo |
 | G12 | Shop range sources: own saved products, Shopify `products.json` (250), WooCommerce store API, JSON-LD, then AI; combined with saved products | SitePriceService.kt:111-304, 447-529 | domain | SitePriceTest | todo |
@@ -187,6 +187,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | G15 | AI values must appear in the page text, or be marked "~" | AiClient.kt:985-1050, SitePriceService.kt:511-529 | ai, domain | AiAnswerCheckTest | todo |
 | G16 | One request per host at a time (1 s apart), with a wait after 429/403 | HostThrottle.kt:12-52 | domain | HostThrottleTest | todo |
 | G17 | All known shop ranges refresh in the background 20 s after start. **[change FIX-05]** without AI | LinkVaultApp.kt:56-58, SitePriceService.kt:369-392 | domain, app | StartupWorkTest | todo |
+| G18 | Price and follower slider steps: v1.2 steps up to 1M. **[change Q1]** larger steps above 1M (500K, 5M, 50M) | StepScale.kt:1-98 | model | StepScaleTest.stepsBelowOneMillionAreTheV12Steps, largerStepsAboveOneMillion_q1, stepsAboveOneMillion_q1 | done |
 
 ## H. Cart and orders
 

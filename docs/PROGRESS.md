@@ -17,13 +17,14 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- P1-02, then P1-03, P1-05, P1-08 and P1-09 (order in `PLAN.md` section 10).
+- P1-04, P1-05, P1-08 and P1-09 (order in `PLAN.md` section 10).
 
 ## Phase 1 tasks done
 - P1-01 project, 18 empty modules, module check, CI. Debug and unsigned release build pass.
 - P1-02 contracts of PLAN section 4 in `:core:model`, with in-memory fakes (`FakeAppServicesTest`).
 - P1-05 database: full schema, one writer, change messages after commit, stored `v1.db` and `MigrationTest`. Not yet run on Android 8.
 - P1-09 Shelf design system: 6 palettes (contrast-tested), Figtree, icons, Magpie launcher icon, screenshot tests.
+- P1-03 `UrlUtils`, `CanonicalKeys`, `FolderNormalizer`, `PriceText`, `StepScale`, `LinkMerge` ported to `:core:model` with 96 tests pinning v1.2.
 
 ## Known problems
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.
