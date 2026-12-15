@@ -54,6 +54,7 @@ Notes:
 | taste-skill | The scanner rated it "do not install"; it is for web pages |
 | agent-reach | Can copy browser logins |
 | freellmapi | A separate server for personal experiments; the app does not need it |
+| context-mode | The scanner rated it "do not install"; it runs a large bundled program on every tool call and needs Node.js. The user declined it on 15 Dec 2026 |
 
 Scan any new skill first:
 `%USERPROFILE%\tools\skillspector\Scripts\skillspector.exe scan <folder> --no-llm -f json`
