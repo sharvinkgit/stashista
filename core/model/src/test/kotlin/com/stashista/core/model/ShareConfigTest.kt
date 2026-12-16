@@ -25,6 +25,7 @@ class ShareConfigTest {
             "https://sharvinkgit.github.io/l/x#y",
             "https://sharvinkgit.github.io/l?x#y",
             "https://sharvinkgit.github.io/l",
+            "https://sharvinkgit.github.io/l#",
             "http://sharvinkgit.github.io/l#x",
             "sharvinkgit.github.io/l#x",
             "https://user@sharvinkgit.github.io/l#x",

@@ -19,6 +19,6 @@ object ShareConfig {
         val u = UrlUtils.parseHttpUrl(text) ?: return null
         val own = u.scheme == "https" && u.host.equals(SITE_HOST, ignoreCase = true) && u.port == 443 &&
             u.username.isEmpty() && u.password.isEmpty() && u.encodedPath == "/l" && u.encodedQuery == null
-        return if (own) u.encodedFragment else null
+        return if (own) u.encodedFragment?.takeIf { it.isNotEmpty() } else null
     }
 }
