@@ -5,12 +5,13 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 **Phase:** 1 and 2 done (P2-19 phase check on branch `task/P2-19-phase-check`, waiting for merge). Next: Phase 3 (AI). **Branch:** tasks on `task/P2-…`, merged into `develop`.
 
 ## Phase 2 done (16 Dec 2026)
-**What works:** save from Share and Open with, background queue, duplicates, folders and creators, Home / Products / Websites / Folders / Settings tabs, cart and orders, in-app browser with two-step Fill, history, personal details, wired to the real database and services. Speed numbers: see "P2-18 speed".
-**Tests:** 1,075 unit tests pass, 0 skipped, 0 failed (`./gradlew :build-logic:check checkModuleRules lintDebug test assembleDebug assembleRelease checkUnsafeCalls`, all green). The old "regenerate v1.db" test was removed (it was the one skipped test).
+**What works:** save from Share and Open with, background queue, duplicates, folders and creators, Home / Products / Websites / Folders / Settings tabs, cart and orders, in-app browser (two-step Fill built, not yet run inside real pages), history, personal details, wired to the real database and services. Speed numbers: see "P2-18 speed".
+**Tests:** 1,076 unit tests pass, 0 skipped, 0 failed (`./gradlew :build-logic:check checkModuleRules lintDebug test assembleDebug assembleRelease checkUnsafeCalls`, all green). The old "regenerate v1.db" test was removed (it was the one skipped test).
 **Release APK:** `stashista-1.0.0.apk` (versionName 1.0.0, versionCode 2, minSdk 26), signed with the release key. Certificate SHA-256 `757e7b5ef80c8e44b730774004cbcbdaa19d8943b426fc32df3b2a11a2dcaace` (checked with `apksigner verify --print-certs`, matches the expected one). APK file SHA-256 `cb4941fbf36e01f5d0e92d59ed29bce3609a97d39cb25f2f1dd0c87e65a1fa67`. It is in `dist/` (git-ignored, never committed). versionCode went from 1 to 2 so the update test could use the P2-00 build (versionCode 1) as the older one.
 **`v1.db` is frozen:** database version is still 1; the stored file and `schema-v1.txt` match the current schema. `FrozenFixtureTest` pins the file's SHA-256 and checks its schema against the dump; `MigrationTest` opens it. Any schema change now needs version 2, a `migrate1to2`, and a new `v2.db`.
 **Update test (Android 16 emulator):** installed the P2-00 release build (commit 7faf5ca, versionCode 1, same key) fresh, shared `https://example.org` and `https://example.com`, created the folder "UpdateTestFolder", then ran `adb install -r` with the new APK. Result: versionCode 2 installed, both links on Home, the folder in Folders, app opened, no crash in logcat (no FATAL / AndroidRuntime lines).
-**Known limits / follow-ups:** the lists above (P2-17 not done, P2-18 not fixed, hardening follow-ups, known limits) all still stand. Also: update test covered 2 links and 1 folder only, on the emulator, not on a real phone or Android 8-15; the release build was not run with the baseline profile measured (P2-18 numbers are from the speed-test build); many PARITY rows are still `todo`/`partly` (AI, sharing, backup, themes and other later phases, plus checks that need a device).
+**Data safety:** this APK has no backup yet, so data lives only on this phone; uninstalling the app or clearing its data loses it. Backup comes in Phase 5.
+**Known limits / follow-ups:** the lists above (the P2-17 "Not done" list, P2-18 not fixed, hardening follow-ups, known limits) all still stand. Also: update test covered 2 links and 1 folder only, on the emulator, not on a real phone or Android 8-15; the release build was not run with the baseline profile measured (P2-18 numbers are from the speed-test build); many PARITY rows are still `todo`/`partly` (AI, sharing, backup, themes and other later phases, plus checks that need a device).
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is set as a user environment variable (16 Dec 2026).
@@ -18,15 +19,11 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Independent review: 2 blockers and 19 smaller findings, all resolved in the documents.
   After those edits the SQL schema was run again (works); the Kotlin contracts were not compiled again.
 
-## Waiting for the user
-- Nothing blocks Phase 1. Before P2-19 the user makes the release signing key (P2-00).
-
 ## Decisions (15 December 2026)
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- P2-15 browser, history and two-step Fill built against fakes (80 tests: BrowserSettings 8, BrowserIntentRebuild 11, FieldMatcher 13, FillHostilePage 29, HistoryScreen 9, BrowserScreen 8). Not run on a device: the Fill scripts inside real pages, Safe Browsing, file upload, downloads and restore after the app is closed need a phone. No isolated JavaScript world yet (needs `androidx.webkit`).
-- 16 Dec 2026: P2-01 to P2-16 are in `develop`; 1,038 tests pass (1 skipped by design). Next: P2-17 wiring, P2-18 speed, P2-19 phase check (needs the P2-00 signing key from the user).
+- Phase 3 (AI): P3-01 to P3-07 in `PLAN.md`. Merge `task/P2-19-phase-check` into `develop` first.
 - Model sizes and the free-model router: see the `stashista-master` skill ("Saving Claude usage").
 
 ## P2-17 wiring (done 16 Dec 2026)
@@ -100,6 +97,6 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 - P1-11 app shell: 5 tabs, splash, theme from settings, StrictMode; runs on the emulator without crashes.
 
 ## Known problems
-- Services not built yet are in-memory fakes inside the app (marked `shortcut:` in `AppContainer`). P2-17 must replace them.
+- Services not built yet are still in-memory fakes in `AppContainer` (profiles, AI, sharing, import, backup, shred, photo sanitizer); their phases replace them.
 - Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured in P2-18: about 1.05-1.3 s on the speed-test build on the emulator (see "P2-18 speed").
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.

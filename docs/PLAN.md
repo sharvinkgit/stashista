@@ -1078,6 +1078,8 @@ Together: P4-01, P4-02, P4-04, P4-05, P4-06. Then P4-07, P4-08, P4-09.
 | P5-05 | core:ui | Girly texts and folder emoji, reduced motion, density, text size 200% | P5-04 | Screenshots in both styles | FB | tab/settings |
 | P5-06 | feature:settings | All 8 groups, search, backup and shred screens, About | P5-02, P5-03 | `SettingsSearchTest`, `BackupScreenTest`, `ShredScreenTest` (also the 5-second hold without a phone lock) | FB | tab/settings |
 | P5-07 | app | App lock, hide in recents, shred targets for WebView, images and workers | P5-03, P5-06 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest`, `ShredWebViewTest` | SE | core/foundation |
+| P5-09 | core:ui | Folder icon by name: known names, then 22 keyword groups, else a folder (PARITY D30); Regular line icons, Girly emoji | P5-05 | `FolderIconTest` | FB | tab/folders |
+| P5-10 | app | Show `DatabaseTooNewException` as a clear on-screen message, never crash, never delete the database (PARITY M05) | P5-02 | `DatabaseTooNewScreenTest` | FB | core/foundation |
 | P5-08 | all | Phase check, APK, report | all | as P1-12 | GK | |
 
 Together: P5-01 and P5-04 first; then P5-02 and P5-05; P5-03 after P5-02 (same module).
