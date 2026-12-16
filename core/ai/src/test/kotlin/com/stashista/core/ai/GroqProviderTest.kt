@@ -72,7 +72,7 @@ class GroqProviderTest {
     fun badKeyIs401And403() = runTest {
         s.reply(401, s.error("invalid_api_key"))
         assertEquals(AiReply.KeyRejected, s.provider.complete("k", req()))
-        s.reply(403, s.error("forbidden", "Access denied"))
+        s.reply(403, s.error("invalid_api_key", "bad"))
         assertEquals(AiReply.KeyRejected, s.provider.complete("k", req()))
     }
 
@@ -224,5 +224,13 @@ class GroqProviderTest {
         s.provider.complete("  gsk_a \n", req())
         assertEquals("Bearer gsk_a", s.server.takeRequest().headers["Authorization"])
         assertTrue(s.provider.keyPageUrl.startsWith("https://console.groq.com"))
+    }
+
+    @Test
+    fun aForbiddenThatIsNotAboutTheKeyIsAProviderProblem() = runTest {
+        s.reply(403, s.error("forbidden", "Access denied from your region"))
+        assertEquals(AiReply.ServerError, s.provider.complete("k", req()))
+        s.reply(403, "<html>blocked</html>")
+        assertEquals(AiReply.ServerError, s.provider.listModels("k"))
     }
 }

@@ -23,8 +23,12 @@ internal object AiAnswerCheck {
     private const val MAX_TITLE_CHARS = 80
     private const val MAX_DESCRIPTION_WORDS = 15
     private const val MAX_DESCRIPTION_CHARS = 200
+    private const val MAX_CONTENT = 100_000
+    private const val MAX_DEPTH = 16
+    private const val MAX_STARTS = 8
     private const val MAX_RESULTS = 40 // twice the largest batch: more than that is not an answer to our question
     private val HANDLE = Regex("""[A-Za-z0-9._\-]{1,40}""")
+    private val ODD = Regex("""[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]""")
     private val CURRENCY = Regex("""[A-Z]{3}""")
     private const val MAX_SHOP_PRICE = 10_000_000.0
 
@@ -36,8 +40,9 @@ internal object AiAnswerCheck {
         val out = HashMap<Int, Checked>()
         for (i in 0 until minOf(results.length(), MAX_RESULTS)) {
             val o = results.optJSONObject(i) ?: continue
-            val n = (o.opt("n") as? Number)?.toInt() ?: continue
-            if (n !in 1..items.size || n in out) continue // an unknown or repeated number is ignored
+            val raw = o.opt("n")
+            val n = (if (raw is Int || raw is Long) (raw as Number).toLong() else null)?.takeIf { it in 1..items.size }?.toInt() ?: continue
+            if (n in out) continue // an unknown, odd or repeated number is ignored
             checkOne(job, o, items[n - 1], knownFolders)?.let { out[n] = Checked(it, o.toString()) }
         }
         return out
@@ -45,20 +50,21 @@ internal object AiAnswerCheck {
 
     /** One item, alone: nothing another item says can change the result. Null = nothing usable. */
     fun checkOne(job: AiJob, o: JSONObject, item: AiItem, knownFolders: List<String>): AiAnswer? = try {
-        val text = listOf(item.text, item.title, item.description).joinToString(" ")
+        val text = sentText(item) // only what was sent counts as "written in the page"
+        val amounts = writtenAmounts(text)
         val priceOk = item.category != LinkCategory.SOCIAL
         val hint = PriceText.dominantCurrency(text)
-        val price = if (priceOk) price(o.opt("price"), text, hint) else null
+        val price = if (priceOk) price(o.opt("price"), amounts, hint) else null
         val answer = if (job == AiJob.PRICE) {
             AiAnswer(
                 price = price,
-                originalPrice = price?.let { p -> price(o.opt("originalPrice"), text, PriceText.symbolIn(p) ?: hint)?.takeIf { PriceText.isHigher(it, p) } },
+                originalPrice = price?.let { p -> price(o.opt("originalPrice"), amounts, PriceText.symbolIn(p) ?: hint)?.takeIf { PriceText.isHigher(it, p) } },
                 soldOut = o.opt("soldOut") as? Boolean,
             )
         } else {
             val shop = o.optJSONObject("shop")?.takeIf { item.wantsShopRange }
             val creator = o.optJSONObject("creator")?.takeIf { item.wantsCreator }
-            val range = shop?.let { shopRange(it, text) }
+            val range = shop?.let { shopRange(it, amounts) }
             val handle = creator?.let { handle(it.opt("handle"), text) }
             AiAnswer(
                 title = words(o.opt("title"), MAX_TITLE_WORDS, MAX_TITLE_CHARS),
@@ -79,17 +85,20 @@ internal object AiAnswerCheck {
 
     // --- fields ---
 
+    private val HOST_PATH = Regex("""\b[\w-]+(\.[\w-]+)*\.[a-z]{2,}/""", RegexOption.IGNORE_CASE)
+
     private fun words(raw: Any?, maxWords: Int, maxChars: Int): String? {
         val text = AiPrompts.clean(raw as? String ?: return null).trim('"', '\'', '“', '”').trim()
-        if (text.isEmpty() || "://" in text || "www." in text.lowercase(Locale.ROOT)) return null // no links in text
-        val cut = text.split(' ').take(maxWords).joinToString(" ").take(maxChars).trim()
-        return cut.takeIf { it.isNotEmpty() }
+        if (text.isEmpty() || "://" in text || "www." in text.lowercase(Locale.ROOT) || HOST_PATH.containsMatchIn(text)) return null // no links
+        val cut = text.split(' ').take(maxWords).joinToString(" ")
+        return cut.take(cut.offsetByCodePoints(0, minOf(maxChars, cut.codePointCount(0, cut.length)))).trim().takeIf { it.isNotEmpty() }
     }
 
     private fun folders(raw: Any?, item: AiItem, known: List<String>): List<String> {
         val values = (raw as? JSONArray)?.let { a -> (0 until minOf(a.length(), 10)).mapNotNull { a.opt(it) as? String } } ?: return emptyList()
         val own = item.folders.map { it.lowercase(Locale.ROOT) }.toSet()
         return values.mapNotNull { path ->
+            if (ODD.containsMatchIn(path)) return@mapNotNull null // zero-width, bidi, line separators, private use: refused, not repaired
             val normal = FolderNormalizer.normalizePath(path).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             val spelled = known.firstOrNull { it.equals(normal, ignoreCase = true) } ?: normal // an existing folder keeps its spelling
             spelled.takeIf { allowedRoot(item, it) && it.lowercase(Locale.ROOT) !in own }
@@ -107,34 +116,49 @@ internal object AiAnswerCheck {
         LinkCategory.WEBSITE -> FolderNormalizer.isSameOrDescendant(path, FolderNormalizer.ROOT_WEBSITES)
     }
 
-    /** A price that parses and whose digits are written in the page text (a model must not invent one). */
-    private fun price(raw: Any?, pageText: String, hint: String?): String? {
+    /** What the provider was shown: title, description and text, cut as in the request. */
+    private fun sentText(item: AiItem): String =
+        listOf(
+            AiPrompts.clean(item.title).take(200), AiPrompts.clean(item.description).take(400),
+            AiPrompts.compact(item.text, if (item.isReel) 600 else 1_500),
+        ).joinToString("\n")
+
+    private val NUMBER = Regex("""\d[\d.,\s]*\d|\d""")
+
+    /** Every amount written in [text]; a run like "1 299" counts whole and piece by piece. */
+    private fun writtenAmounts(text: String): List<Double> = NUMBER.findAll(text).take(500).flatMap { m ->
+        listOf(m.value.filterNot(Char::isWhitespace)) + m.value.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+    }.mapNotNull { PriceText.parseAmount(it)?.toDouble() }.toList()
+
+    private fun inPage(amount: Double, amounts: List<Double>) = amounts.any { kotlin.math.abs(it - amount) <= 0.01 }
+
+    /** A price that parses and whose amount is written in the page text (a model must not invent one). */
+    private fun price(raw: Any?, amounts: List<Double>, hint: String?): String? {
         val asText = when (raw) {
             is String -> raw
             is Number -> raw.toString()
             else -> return null
         }.take(40)
         val parsed = PriceText.parse(asText, hint) ?: return null
-        val digits = asText.filter(Char::isDigit).trimStart('0')
-        // shortcut: digits are compared without separators, so "1,299" matches "12.99"; fine for a "not invented" check
-        if (digits.isEmpty() || digits !in pageText.filter(Char::isDigit)) return null
-        return parsed
+        val amount = PriceText.amountOf(parsed) ?: return null
+        return parsed.takeIf { inPage(amount, amounts) }
     }
 
-    private fun shopRange(o: JSONObject, pageText: String): Pair<Double, Double>? {
-        val digits = pageText.filter(Char::isDigit)
-        // shortcut: same loose "written in the text" check as price(); the whole part of the amount must appear
+    private fun shopRange(o: JSONObject, amounts: List<Double>): Pair<Double, Double>? {
         fun num(k: String) = (o.opt(k) as? Number)?.toDouble()
-            ?.takeIf { it.isFinite() && it > 0 && it <= MAX_SHOP_PRICE && it.toLong().toString() in digits }
+            ?.takeIf { it.isFinite() && it > 0 && it <= MAX_SHOP_PRICE && inPage(it, amounts) }
         val lo = num("min") ?: num("max") ?: return null
         val hi = num("max") ?: lo
         return minOf(lo, hi) to maxOf(lo, hi)
     }
 
-    private fun JSONObject.currency() = (opt("currency") as? String)?.trim()?.uppercase(Locale.ROOT)?.takeIf { CURRENCY.matches(it) }
+    private fun JSONObject.currency() = (opt("currency") as? String)?.trim()?.uppercase(Locale.ROOT)?.takeIf { CURRENCY.matches(it) && runCatching { java.util.Currency.getInstance(it) }.isSuccess }
 
     private fun handle(raw: Any?, pageText: String): String? =
-        (raw as? String)?.trim()?.removePrefix("@")?.takeIf { HANDLE.matches(it) && pageText.contains(it, ignoreCase = true) }
+        (raw as? String)?.trim()?.removePrefix("@")?.takeIf { it.length >= 2 && HANDLE.matches(it) && wholeWord(it, pageText) }
+
+    private fun wholeWord(word: String, text: String) =
+        Regex("""(?<![A-Za-z0-9._-])${Regex.escape(word)}(?![A-Za-z0-9._-])""", RegexOption.IGNORE_CASE).containsMatchIn(text)
 
     private fun name(raw: Any?, handle: String?): String? =
         words(raw, 6, 80)?.takeUnless { handle != null && it.removePrefix("@").equals(handle, ignoreCase = true) }
@@ -143,6 +167,7 @@ internal object AiAnswerCheck {
 
     /** Reasoning tags and code fences removed, then the first balanced {...} that parses. */
     fun extractObject(content: String): JSONObject? {
+        if (content.length > MAX_CONTENT || tooDeep(content)) return null // checked before any parser sees it
         var text = content.replace(Regex("""(?s)<think>.*?</think>"""), "").trim()
         if (text.startsWith("```")) {
             text = text.removePrefix("```json").removePrefix("```JSON").removePrefix("```")
@@ -156,7 +181,8 @@ internal object AiAnswerCheck {
             // fall through to scanning
         }
         var start = text.indexOf('{')
-        while (start >= 0) {
+        var tries = 0
+        while (start >= 0 && tries++ < MAX_STARTS) {
             val end = matchingBrace(text, start)
             if (end > start) {
                 try {
@@ -168,6 +194,29 @@ internal object AiAnswerCheck {
             start = text.indexOf('{', start + 1)
         }
         return null
+    }
+
+    /** One linear pass: braces and brackets nested deeper than [MAX_DEPTH] are not an answer to our question. */
+    private fun tooDeep(text: String): Boolean {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (c in text) {
+            if (inString) {
+                when {
+                    escaped -> escaped = false
+                    c == '\\' -> escaped = true
+                    c == '"' -> inString = false
+                }
+                continue
+            }
+            when (c) {
+                '"' -> inString = true
+                '{', '[' -> if (++depth > MAX_DEPTH) return true
+                '}', ']' -> depth = maxOf(0, depth - 1)
+            }
+        }
+        return false
     }
 
     private fun matchingBrace(text: String, start: Int): Int {

@@ -77,17 +77,21 @@ internal object AiPrompts {
     private fun itemJson(job: AiJob, n: Int, item: AiItem, count: Int): JSONObject {
         val o = JSONObject().put("n", n).put("kind", kind(item))
         UrlUtils.hostOf(item.url)?.let { o.put("site", it) }
-        o.put("url", item.url.substringBefore('#').substringBefore('?').take(300))
+        publicAddress(item.url)?.let { o.put("url", it.take(300)) }
         o.put("title", clean(item.title).take(MAX_TITLE))
         clean(item.description).take(MAX_DESCRIPTION).takeIf { it.isNotEmpty() }?.let { o.put("description", it) }
         compact(item.text, textBudget(job, item, count)).takeIf { it.isNotEmpty() }?.let { o.put("text", it) }
         if (job == AiJob.SORT) {
-            item.folders.take(10).takeIf { it.isNotEmpty() }?.let { o.put("in", JSONArray(it)) }
+            item.folders.filter { folderFits(item, it) }.take(10).takeIf { it.isNotEmpty() }?.let { o.put("in", JSONArray(it)) }
             if (item.wantsShopRange) o.put("shopRange", true)
             if (item.wantsCreator) o.put("creator", true)
         }
         return o
     }
+
+    /** The address without user, password, query and fragment: those can hold logins and tokens. */
+    fun publicAddress(url: String): String? =
+        UrlUtils.parseHttpUrl(url)?.newBuilder()?.username("")?.password("")?.query(null)?.fragment(null)?.build()?.toString()
 
     private fun kind(item: AiItem) = when (item.category) {
         LinkCategory.PRODUCT -> "product"
@@ -95,7 +99,7 @@ internal object AiPrompts {
         LinkCategory.SOCIAL -> if (item.isReel) "instagram reel" else "social"
     }
 
-    fun clean(text: String) = text.replace(Regex("""[\p{Cc}\p{Cf}]+"""), " ").replace(Regex(""" +"""), " ").trim()
+    fun clean(text: String) = text.replace(Regex("""[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]+"""), " ").replace(Regex(""" +"""), " ").trim()
 
     /** Blank-line free text, control characters gone, cut at a line end when possible. */
     fun compact(text: String, max: Int): String {

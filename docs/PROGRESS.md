@@ -106,3 +106,7 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 - `restingUntil` is computed with the clock when the query runs, so it can show a rest that has ended until the next table change. Screens should compare with their own clock. (P3-05)
 - `putCached` trims to the newest 10,000 on every write. Cheap now; move to an occasional trim if the cache gets busy. (P3-04)
 - `enqueue` for a link already waiting keeps its attempts and place and only refreshes the text. The caller drops a link after 3 attempts with `finish`. (P3-04)
+
+## P3-03 follow-ups (16 Dec 2026)
+- `:core:model` `FolderNormalizer.cleanSegment` should strip `\p{Cf}` (zero-width, bidi) and C1 control characters for every folder source (typed, imported, AI). `AiAnswerCheck` refuses such AI paths itself, but other sources still accept them. (P6-01)
+- `DefaultAiJobs` day key uses `LocalDate.now()` until P3-05 adds `aiDay`. (P3-03 after P3-05 merge)

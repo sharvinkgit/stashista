@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class KeySwitchTest {
@@ -164,5 +165,79 @@ class KeySwitchTest {
         val rig = Rig(secrets = listOf("gsk_one")) { _, _, _ -> AiReply.RateLimited(NOW + 9_000) }
         val id = rig.keys.observeAll().first().first().id
         assertEquals(KeyTest.Failed(AiStop.Resting(NOW + 9_000)), rig.jobs.testKey(id))
+    }
+
+    @Test
+    fun whenEveryKeyRestsOnEveryModelNothingIsSentAndTheStopIsResting() = runTest {
+        val rig = Rig(script = { _, _, _ -> error("must not be called") })
+        rig.keys.observeAll().first().forEach { key -> listOf(Q, S20, S120).forEach { rig.keys.rest(key.id, it, NOW + 45_000) } }
+        val batch = rig.run(listOf(item(1)))
+        assertEquals(AiStop.Resting(NOW + 45_000), batch.stop)
+        assertEquals(0, rig.provider.calls.size)
+        assertEquals(0, rig.store.observeRequests(DAY).first()) // nothing was counted
+    }
+
+    @Test
+    fun unreadableSecretsMeanNoKeyAndNoAttemptIsBurned() = runTest {
+        val rig = Rig(script = { _, _, _ -> error("must not be called") })
+        rig.keys.observeAll().first().forEach { rig.keys.delete(it.id) }
+        assertEquals(AiStop.NoKey, rig.run(listOf(item(1))).stop)
+        val lost = Rig(secrets = listOf("gsk_one"), script = { _, _, _ -> error("must not be called") })
+        val id = lost.keys.observeAll().first().single().id
+        val broken = object : com.stashista.core.model.AiKeyRepository by lost.keys {
+            override suspend fun secret(id: Long) = com.stashista.core.model.Outcome.Failed(com.stashista.core.model.Failure.SECRET_LOST)
+        }
+        val jobs = DefaultAiJobs(lost.provider, broken, lost.store, lost.settingsRepo, now = { NOW }, today = { DAY }, pause = {})
+        assertEquals(AiStop.NoKey, jobs.run(AiJob.SORT, listOf(item(1)), emptyList(), false).stop)
+        assertEquals(0, lost.provider.calls.size + (id * 0).toInt())
+    }
+
+    @Test
+    fun everyModelUnavailableMarksTheListStaleAndIsAProviderProblem() = runTest {
+        val rig = Rig { _, _, _ -> AiReply.ModelUnavailable }
+        assertEquals(AiStop.ProviderProblem, rig.run(listOf(item(1))).stop)
+        assertEquals(0L, rig.store.models("groq")?.checkedAt)
+        rig.run(listOf(item(2))) // the list is read again because it is stale and something is left to ask
+        assertEquals(1, rig.provider.listCalls)
+    }
+
+    @Test
+    fun aRunSendsAtMostSixRequests() = runTest {
+        val rig = Rig(secrets = listOf("a", "b", "c", "d")) { _, _, _ -> AiReply.ServerError }
+        rig.run(listOf(item(1)))
+        assertEquals(6, rig.provider.calls.size)
+    }
+
+    @Test
+    fun theKeyTestCannotBeRunAsAJobAndNeedsNoSwitch() = runTest {
+        val rig = Rig(AppSettings(aiOn = false), secrets = listOf("gsk_one"))
+        assertTrue(rig.run(listOf(item(1)), job = AiJob.TEST).answers.isEmpty())
+        assertEquals(0, rig.provider.calls.size)
+        val id = rig.keys.observeAll().first().single().id
+        assertIs<KeyTest.Works>(rig.jobs.testKey(id)) // AI off does not stop a key test
+    }
+
+    @Test
+    fun aKeyThatTheModelListRefusesFailsTheTestWithoutAChatRequest() = runTest {
+        val rig = Rig(secrets = listOf("gsk_one"), withModelList = false)
+        val refusing = object : com.stashista.core.model.AiProvider by rig.provider {
+            override suspend fun listModels(key: String): AiReply<List<String>> = AiReply.KeyRejected
+        }
+        val jobs = DefaultAiJobs(refusing, rig.keys, rig.store, rig.settingsRepo, now = { NOW }, today = { DAY }, pause = {})
+        val id = rig.keys.observeAll().first().single().id
+        assertEquals(KeyTest.Failed(null), jobs.testKey(id))
+        assertEquals(0, rig.provider.calls.size)
+        assertEquals(KeyState.NOT_WORKING, rig.keys.observeAll().first().single().state)
+    }
+
+    @Test
+    fun theModelListIsNotReadWhenEveryLinkComesFromTheCache() = runTest {
+        val rig = Rig(withModelList = false)
+        rig.run(listOf(item(1)))
+        assertEquals(1, rig.provider.listCalls)
+        rig.store.putModels("groq", com.stashista.core.model.ModelList(emptyList(), 0)) // stale on purpose
+        rig.run(listOf(item(1)))
+        assertEquals(1, rig.provider.listCalls) // nothing to ask: no list call, no chat call
+        assertEquals(1, rig.provider.calls.size)
     }
 }

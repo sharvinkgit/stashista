@@ -18,15 +18,16 @@ class AiRequestContentsTest {
     fun noKeyNoIdsNoQueryAndNoOtherData() = runTest {
         val rig = Rig(secrets = listOf("gsk_SECRET1234"))
         val link = item(
-            41, url = "https://shop.example/p/9?utm_source=mail&token=abc123#frag", title = "Kettle", text = "Boils water",
-            folders = listOf("Shopping/Products/Kitchen"),
+            41, url = "https://user:pass@shop.example/p/9?utm_source=mail&token=abc123#frag", title = "Kettle", text = "Boils water",
+            folders = listOf("Shopping/Products/Kitchen", "Websites/NotFitting"), category = LinkCategory.PRODUCT,
         )
         rig.run(listOf(link), listOf("Shopping/Products/Kitchen"))
         val sent = rig.provider.calls.single()
         val everything = sent.request.system + sent.request.user
         assertFalse("gsk_" in everything)
         assertFalse("key-41" in everything) // the canonical key
-        assertFalse("utm_source" in everything || "token" in everything || "frag" in everything)
+        assertFalse("utm_source" in everything || "token" in everything || "frag" in everything || "pass" in everything || "user:" in everything)
+        assertEquals(listOf("Shopping/Products/Kitchen"), items(sent.request.user).single().getJSONArray("in").let { a -> (0 until a.length()).map { a.getString(it) } })
         assertEquals("https://shop.example/p/9", items(sent.request.user).single().getString("url"))
         assertFalse("\"id\"" in sent.request.user || "linkId" in sent.request.user)
         assertEquals(setOf("n", "kind", "site", "url", "title", "text", "in"), items(sent.request.user).single().keys().asSequence().toSet())

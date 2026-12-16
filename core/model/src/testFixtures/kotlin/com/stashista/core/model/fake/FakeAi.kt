@@ -76,17 +76,23 @@ class FakeAiStore(private val now: () -> Long = System::currentTimeMillis) : AiS
     private class Row(val item: AiItem, val job: AiJob, val attempts: Int, val notBefore: Long, val addedAt: Long)
 
     private val lock = Any()
-    private val cache = mutableMapOf<List<Any>, String>()
+    private val cache = LinkedHashMap<List<Any>, String>() // oldest first, like created_at
     private val requests = MutableStateFlow<Map<Pair<String, String>, Int>>(emptyMap())
     private val tokens = mutableMapOf<Pair<String, String>, Int>()
     private val modelLists = mutableMapOf<String, ModelList>()
     private val queue = mutableMapOf<Pair<Long, AiJob>, Row>()
 
     override suspend fun cached(key: String, job: AiJob, promptVersion: Int, models: List<String>) =
-        synchronized(lock) { models.firstNotNullOfOrNull { cache[listOf(key, job, promptVersion, it)] } }
+        synchronized(lock) {
+            cache.entries.reversed().firstOrNull { (k, _) -> k[0] == key && k[1] == job && k[2] == promptVersion && k[3] in models }?.value
+        }
 
     override suspend fun putCached(key: String, job: AiJob, promptVersion: Int, model: String, answer: String) =
-        synchronized(lock) { cache[listOf(key, job, promptVersion, model)] = answer }
+        synchronized(lock) {
+            val id = listOf(key, job, promptVersion, model)
+            cache.remove(id) // a rewrite is the newest again
+            cache[id] = answer
+        }
 
     override suspend fun tryUseRequest(day: String, provider: String, limit: Int): Boolean = synchronized(lock) {
         val used = requests.value[day to provider] ?: 0

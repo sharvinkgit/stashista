@@ -101,4 +101,16 @@ class AiBatchIsolationTest {
         val batch = rig.run(listOf(item(1), item(2)))
         assertTrue(batch.answers.isEmpty())
     }
+
+    @Test
+    fun aPriceIsNeverTakenFromTheCache() = runTest {
+        val rig = Rig { call, _, _ ->
+            ok(results("""{"n":1,"price":"${if (call == 0) "₹100" else "₹90"}"}"""))
+        }
+        val first = rig.run(listOf(item(1, category = LinkCategory.PRODUCT, text = "Now ₹100")), job = com.stashista.core.model.AiJob.PRICE)
+        val second = rig.run(listOf(item(1, category = LinkCategory.PRODUCT, text = "Now ₹90")), job = com.stashista.core.model.AiJob.PRICE)
+        assertEquals(2, rig.provider.calls.size)
+        assertEquals("₹100", first.answers[1]?.price)
+        assertEquals("₹90", second.answers[1]?.price)
+    }
 }

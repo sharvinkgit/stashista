@@ -15,7 +15,7 @@ import com.stashista.core.model.fake.FakeAiStore
 import com.stashista.core.model.fake.FakeSettingsRepository
 import kotlinx.coroutines.runBlocking
 
-const val NOW = 1_000_000L
+const val NOW = 1_700_000_000_000L
 const val DAY = "2026-12-16"
 val Q = ModelPick.QWEN3
 val S20 = ModelPick.GPT_OSS_20B

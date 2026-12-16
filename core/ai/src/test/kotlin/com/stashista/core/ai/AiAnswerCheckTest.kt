@@ -146,4 +146,64 @@ class AiAnswerCheckTest {
     fun anAnswerWithNothingUsableIsNoAnswer() {
         assertTrue(sort(results("""{"n":1,"folders":["Social/Evil"],"title":"https://x.test"}"""), item(1)).isEmpty())
     }
+
+    @Test
+    fun invisibleAndOddCharactersAreRefusedInFoldersAndRemovedFromTitles() {
+        listOf("\u200B", "\u202E", "\u2028", "\u0085", "\uE000", "\u2029").forEach { odd ->
+            val out = sort(results("""{"n":1,"folders":["Websites/Te${odd}ch","Websites/Fine"]}"""), item(1))
+            assertEquals(listOf("Websites/Fine"), out[1]!!.answer.folders, "U+" + odd[0].code.toString(16))
+        }
+        val title = sort(results("""{"n":1,"title":"Safe\u200Bword\u202Eone\u2028two"}"""), item(1))[1]!!.answer.title!!
+        assertTrue(title.none { it.code in setOf(0x200B, 0x202E, 0x2028) }, title)
+    }
+
+    @Test
+    fun aPriceMustMatchAWrittenAmountNotJustItsDigits() {
+        val page = item(1, category = LinkCategory.PRODUCT, title = "Kettle", text = "Now ₹1,299 only. Item 1800 in stock")
+        assertNull(sort(results("""{"n":1,"price":"₹1","title":"K"}"""), page)[1]!!.answer.price)
+        assertNull(sort(results("""{"n":1,"price":"₹129","title":"K"}"""), page)[1]!!.answer.price)
+        assertEquals("₹1,299", sort(results("""{"n":1,"price":"₹1,299.00"}"""), page)[1]!!.answer.price)
+        assertEquals("₹1,800", sort(results("""{"n":1,"price":"₹1800"}"""), page)[1]!!.answer.price)
+    }
+
+    @Test
+    fun aShopRangeMustMatchWrittenAmounts() {
+        val shop = item(1, title = "Shop", text = "Prices from 499 to 2,999", shop = true)
+        assertEquals(499.0, sort(results("""{"n":1,"shop":{"min":499,"max":2999,"currency":"INR"}}"""), shop)[1]!!.answer.shopMin)
+        assertNull(sort(results("""{"n":1,"shop":{"min":49,"max":29},"title":"T"}"""), shop)[1]!!.answer.shopMin)
+        assertNull(sort(results("""{"n":1,"shop":{"min":499,"max":2999,"currency":"ZZZ"}}"""), shop)[1]!!.answer.shopCurrency)
+    }
+
+    @Test
+    fun deepNestingIsRefusedBeforeAnyParserSeesIt() {
+        val deep = "[".repeat(5_000) + "]".repeat(5_000)
+        assertTrue(sort("""{"results":[{"n":1,"title":"A","x":$deep}]}""", item(1)).isEmpty())
+        assertTrue(sort("{".repeat(20_000), item(1)).isEmpty())
+        assertTrue(sort("x".repeat(200_000), item(1)).isEmpty())
+        assertEquals("A", sort("""{"results":[{"n":1,"title":"A","x":[[[[1]]]]}]}""", item(1))[1]!!.answer.title)
+    }
+
+    @Test
+    fun manyBracesBeforeTheAnswerAreNotScannedForever() {
+        val noise = "{ ".repeat(10) + "} "
+        assertTrue(sort(noise.repeat(50) + results("""{"n":1,"title":"Late"}"""), item(1)).isEmpty())
+    }
+
+    @Test
+    fun creatorHandleIsAWholeWordOfAtLeastTwoCharactersAndTitlesHaveNoHostPaths() {
+        val page = item(1, title = "Chef", text = "by chef.ana.official and Mo", creator = true)
+        assertNull(sort(results("""{"n":1,"creator":{"handle":"chef.ana"},"title":"T"}"""), page)[1]!!.answer.creatorHandle)
+        assertEquals("chef.ana.official", sort(results("""{"n":1,"creator":{"handle":"chef.ana.official"}}"""), page)[1]!!.answer.creatorHandle)
+        assertNull(sort(results("""{"n":1,"creator":{"handle":"M"},"title":"T"}"""), item(1, text = "M", creator = true))[1]!!.answer.creatorHandle)
+        assertNull(sort(results("""{"n":1,"title":"evil.test/login now","folders":["Websites/A"]}"""), item(1))[1]!!.answer.title)
+        assertEquals("Next.js guide", sort(results("""{"n":1,"title":"Next.js guide"}"""), item(1))[1]!!.answer.title)
+    }
+
+    @Test
+    fun titlesAreCutByCodePointsAndTheNumberMustBeASmallWholeNumber() {
+        val emoji = "\uD83D\uDE00".repeat(100)
+        val title = sort(results("""{"n":1,"title":"$emoji"}"""), item(1))[1]!!.answer.title!!
+        assertEquals(80, title.codePointCount(0, title.length))
+        assertTrue(sort(results("""{"n":4294967297,"title":"A"}""", """{"n":1.0,"title":"B"}"""), item(1)).isEmpty())
+    }
 }
