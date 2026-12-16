@@ -5,6 +5,15 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Nothing may be copied to the cloud or to another phone. allowBackup alone does not stop phone-to-phone copies. -->
+    <!-- Lets LinkOpener list the apps that can open a web link, so it never hands a link back to Stashista. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:name=".StashistaApplication"
         android:allowBackup="false"
@@ -16,7 +25,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stashista">
 
-        <!-- The only way in. Share and open-with filters come with P2-17 (SECURITY_PLAN section 7). -->
+        <!-- The only way in (SECURITY_PLAN section 7). File and own-link filters come with the sharing module. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -26,6 +35,22 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Share a link from any app: text only; IncomingIntentParser checks it. -->
+            <intent-filter android:label="@string/share_label">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- "Open with" for web links; only the data address is read. -->
+            <intent-filter android:label="@string/open_with_label">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
             </intent-filter>
         </activity>
     </application>

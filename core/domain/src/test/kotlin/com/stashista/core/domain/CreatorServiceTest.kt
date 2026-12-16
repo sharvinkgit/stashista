@@ -33,7 +33,7 @@ class CreatorServiceTest {
 
     private fun service() = DefaultCreatorService(
         CreatorResolver(CoroutineScope(Job()).also { it.cancel() }, http, creators, links, HostThrottle(0)),
-        creators, http, HostThrottle(0), tmp.root,
+        creators, http, HostThrottle(0), { tmp.root },
     )
 
     private suspend fun creator() = Creator("instagram:ana", "instagram", "ana", profileUrl = sites.httpUrl("/ana")).also { creators.upsert(it) }

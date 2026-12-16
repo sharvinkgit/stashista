@@ -42,6 +42,8 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.serialization.core)
     implementation(libs.coroutines.android)
+    implementation(libs.work.runtime)
+    implementation(libs.coil.network.okhttp)
 
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)

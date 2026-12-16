@@ -56,9 +56,16 @@ import com.stashista.core.model.MainTab
 import com.stashista.core.model.SettingsGroup
 import com.stashista.core.model.ThemeMode
 import com.stashista.core.ui.LocalAppServices
+import coil3.ImageLoader
+import com.stashista.core.ui.LocalLinkImageLoader
+import com.stashista.feature.browser.BrowserRoute
+import com.stashista.feature.browser.browserGraph
 import com.stashista.feature.cart.CartRoute
 import com.stashista.feature.cart.OrdersRoute
 import com.stashista.feature.cart.cartGraph
+import com.stashista.feature.folders.CreatorRoute
+import com.stashista.feature.folders.CreatorsRoute
+import com.stashista.feature.folders.FolderPageRoute
 import com.stashista.feature.folders.FoldersRoute
 import com.stashista.feature.folders.foldersGraph
 import com.stashista.feature.home.HomeRoute
@@ -79,7 +86,7 @@ internal val Tabs by lazy {
         TabSpec(MainTab.PRODUCTS, ProductsRoute, "Products", StashistaIcons.Products),
         TabSpec(MainTab.WEBSITES, WebsitesRoute, "Websites", StashistaIcons.Websites),
         TabSpec(MainTab.FOLDERS, FoldersRoute, "Folders", StashistaIcons.Folder),
-        TabSpec(MainTab.SETTINGS, SettingsRoute, "Settings", StashistaIcons.Settings),
+        TabSpec(MainTab.SETTINGS, SettingsRoute(), "Settings", StashistaIcons.Settings),
     )
 }
 
@@ -91,7 +98,13 @@ internal fun NavController.switchTab(route: Any) = navigate(route) {
 }
 
 @Composable
-fun StashistaApp(services: AppServices, settings: AppSettings) {
+fun StashistaApp(
+    services: AppServices,
+    settings: AppSettings,
+    imageLoader: ImageLoader? = null,
+    /** Called with the function that opens a link in the in-app browser while the screen is up, and with null when it leaves. */
+    setBrowserOpener: (((String) -> Boolean)?) -> Unit = {},
+) {
     val dark = when (settings.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -111,14 +124,20 @@ fun StashistaApp(services: AppServices, settings: AppSettings) {
         reduceMotion = settings.reduceMotion,
         compactGrid = settings.gridDensity == GridDensity.COMPACT,
     ) {
-        CompositionLocalProvider(LocalAppServices provides services) { AppScaffold(services) }
+        CompositionLocalProvider(LocalAppServices provides services, LocalLinkImageLoader provides imageLoader) {
+            AppScaffold(services, setBrowserOpener)
+        }
     }
 }
 
 @Composable
-private fun AppScaffold(services: AppServices) {
+private fun AppScaffold(services: AppServices, setBrowserOpener: (((String) -> Boolean)?) -> Unit) {
     val controller = rememberNavController()
     val navigator = remember(controller) { ControllerNavigator(controller) }
+    DisposableEffect(controller) {
+        setBrowserOpener { url -> controller.navigate(BrowserRoute(url)) { launchSingleTop = true }; true }
+        onDispose { setBrowserOpener(null) }
+    }
     val entry by controller.currentBackStackEntryAsState()
     val destination = entry?.destination
     val onTab = destination == null || Tabs.any { destination.hasRoute(it.route::class) }
@@ -146,28 +165,34 @@ private fun AppScaffold(services: AppServices) {
             foldersGraph(services, navigator)
             settingsGraph(services, navigator)
             cartGraph(services, navigator)
+            browserGraph(services, navigator)
         }
     }
 }
 
-/**
- * shortcut: only [back] and [openTab] work; the other pages do not exist yet. Each page's task adds its route here.
- */
+/** shortcut: profile, share and edit-profile pages have no route yet (P3); their calls do nothing. Saved-profile folders likewise. */
 internal class ControllerNavigator(private val controller: NavController) : AppNavigator {
     override fun back() {
         if (controller.previousBackStackEntry != null) controller.popBackStack() else openTab(MainTab.HOME)
     }
     override fun openTab(tab: MainTab) = controller.switchTab(Tabs.first { it.tab == tab }.route)
-    override fun openFolders(source: FolderSourceRef, path: String?) = Unit
-    override fun openCreators(platform: String) = Unit
-    override fun openCreator(creatorId: String) = Unit
+    override fun openFolders(source: FolderSourceRef, path: String?) {
+        if (source != FolderSourceRef.Library) return
+        if (path == null) openTab(MainTab.FOLDERS) else controller.navigate(FolderPageRoute(path)) { launchSingleTop = true }
+    }
+    override fun openCreators(platform: String) = controller.navigate(CreatorsRoute(platform)) { launchSingleTop = true }
+    override fun openCreator(creatorId: String) = controller.navigate(CreatorRoute(creatorId)) { launchSingleTop = true }
     override fun openCart() = controller.navigate(CartRoute) { launchSingleTop = true }
     override fun openOrders() = controller.navigate(OrdersRoute) { launchSingleTop = true }
-    override fun openBrowser(url: String?, showHistory: Boolean) = Unit
+    override fun openBrowser(url: String?, showHistory: Boolean) = controller.navigate(BrowserRoute(url, showHistory)) { launchSingleTop = true }
     override fun openProfiles(saved: Boolean) = Unit
     override fun editProfile(id: Long?) = Unit
     override fun openShare(ref: FolderSourceRef) = Unit
-    override fun openSettings(group: SettingsGroup?) = openTab(MainTab.SETTINGS)
+    override fun openSettings(group: SettingsGroup?) {
+        // Only the personal-details page has its own place so far; every other group is the tab itself.
+        if (group != SettingsGroup.PERSONAL_DETAILS) return openTab(MainTab.SETTINGS)
+        controller.navigate(SettingsRoute(personal = true)) { launchSingleTop = true }
+    }
 }
 
 /** Design B: a 60 by 32 dp tonal pill behind the icon of the selected tab (DESIGN.md section 5). */

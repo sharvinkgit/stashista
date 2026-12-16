@@ -62,7 +62,9 @@ class GuardedHttp internal constructor(
 ) {
     constructor() : this(Dns.SYSTEM, GuardRules(), {})
 
-    private val client: OkHttpClient = OkHttpClient.Builder()
+    // Lazy: building the client loads the TLS stack, which the app must not do on the main thread at start-up.
+    private val client: OkHttpClient by lazy {
+        OkHttpClient.Builder()
         .dns(GuardedDns(dns, rules.isAllowedAddress))
         .proxy(Proxy.NO_PROXY) // a proxy would hide the real address from the third check
         .cookieJar(CookieJar.NO_COOKIES)
@@ -76,6 +78,7 @@ class GuardedHttp internal constructor(
         .addNetworkInterceptor(ConnectedAddressCheck(rules.isAllowedAddress, rules.allowedPorts))
         .also(configure)
         .build()
+    }
 
     /**
      * Reads [url] as [kind]. May be called from the main thread; the work runs on OkHttp's threads and stops when the

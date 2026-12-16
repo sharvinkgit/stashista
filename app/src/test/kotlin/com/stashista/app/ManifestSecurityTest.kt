@@ -37,12 +37,20 @@ class ManifestSecurityTest {
         // Test host of the Compose tests; it comes from `debugImplementation` and is not in the release manifest.
         val debugOnly = setOf("androidx.activity.ComponentActivity")
         // Libraries' own exported parts, each protected by a permission that only the system or adb holds.
-        val libraryParts = setOf("androidx.profileinstaller.ProfileInstallReceiver")
+        val libraryParts = setOf(
+            "androidx.profileinstaller.ProfileInstallReceiver",
+            "androidx.work.impl.background.systemjob.SystemJobService", // BIND_JOB_SERVICE: only the system
+            "androidx.work.impl.diagnostics.DiagnosticsReceiver", // DUMP: only adb
+        )
         assertEquals(setOf("com.stashista.app.MainActivity"), exported - debugOnly - libraryParts)
     }
 
     @Test fun libraryReceiversAreProtectedByAPermission() {
         info.receivers.orEmpty().filter { it.exported }.forEach { assertTrue("${it.name} needs a permission", it.permission != null) }
+    }
+
+    @Test fun libraryServicesAreProtectedByAPermission() {
+        info.services.orEmpty().filter { it.exported }.forEach { assertTrue("${it.name} needs a permission", it.permission != null) }
     }
 
     @Test fun mainActivityIsTheSingleTaskLauncher() {
@@ -58,6 +66,10 @@ class ManifestSecurityTest {
             "android.permission.INTERNET",
             "android.permission.ACCESS_NETWORK_STATE",
             "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            // WorkManager (background save queue): keep the CPU awake for a job, rerun after a reboot, long jobs.
+            "android.permission.WAKE_LOCK",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.FOREGROUND_SERVICE",
         )
         val asked = info.requestedPermissions.orEmpty().toSet()
         assertEquals(emptySet<String>(), asked - allowed)

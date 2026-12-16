@@ -24,6 +24,10 @@ import com.stashista.core.model.fake.FakeAppServices
 import com.stashista.feature.folders.FoldersRoute
 import com.stashista.feature.home.HomeRoute
 import com.stashista.feature.products.ProductsRoute
+import androidx.navigation.toRoute
+import com.stashista.core.model.FolderSourceRef
+import com.stashista.core.model.SettingsGroup
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,5 +78,50 @@ class NavigationTest {
         rule.onNodeWithText("go folders").performClick()
         rule.onNodeWithText("go products again").performClick()
         rule.onNodeWithText("count 2").assertExists()
+    }
+}
+
+/** P2-17: every AppNavigator call that has a page goes to that page (PROGRESS "For P2-17"). */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class NavigatorRoutesTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var controller: androidx.navigation.NavHostController
+    private lateinit var nav: ControllerNavigator
+
+    private fun start() {
+        val services = FakeAppServices()
+        rule.setContent {
+            StashistaTheme {
+                controller = rememberNavController()
+                nav = ControllerNavigator(controller)
+                NavHost(controller, HomeRoute, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+                    composable<HomeRoute> { Text("home") }
+                    composable<com.stashista.feature.settings.SettingsRoute> { Text("settings ${it.toRoute<com.stashista.feature.settings.SettingsRoute>().personal}") }
+                    composable<FoldersRoute> { Text("folders tab") }
+                    composable<com.stashista.feature.folders.FolderPageRoute> { Text("folder ${it.toRoute<com.stashista.feature.folders.FolderPageRoute>().path}") }
+                    composable<com.stashista.feature.folders.CreatorsRoute> { Text("creators ${it.toRoute<com.stashista.feature.folders.CreatorsRoute>().platform}") }
+                    composable<com.stashista.feature.folders.CreatorRoute> { Text("creator ${it.toRoute<com.stashista.feature.folders.CreatorRoute>().creatorId}") }
+                    composable<com.stashista.feature.browser.BrowserRoute> { Text("browser ${it.toRoute<com.stashista.feature.browser.BrowserRoute>().url}") }
+                }
+            }
+        }
+        assertNotNull(services)
+    }
+
+    private fun go(call: () -> Unit, shown: String) {
+        rule.runOnUiThread(call)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(shown).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun foldersCreatorsBrowserAndPersonalDetailsHavePages() {
+        start()
+        go({ nav.openFolders(FolderSourceRef.Library, "Cooking/Soup") }, "folder Cooking/Soup")
+        go({ nav.openFolders(FolderSourceRef.Library, null) }, "folders tab")
+        go({ nav.openCreators("instagram") }, "creators instagram")
+        go({ nav.openCreator("instagram:ana") }, "creator instagram:ana")
+        go({ nav.openBrowser("https://example.org/") }, "browser https://example.org/")
+        go({ nav.openSettings(SettingsGroup.PERSONAL_DETAILS) }, "settings true")
     }
 }

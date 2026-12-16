@@ -1,6 +1,9 @@
 package com.stashista.app
 
 import android.content.Context
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.stashista.core.data.LibraryFolderSource
 import com.stashista.core.data.SqliteCreatorRepository
 import com.stashista.core.data.SqliteFolderRepository
 import com.stashista.core.data.SqliteHistoryRepository
@@ -10,50 +13,114 @@ import com.stashista.core.data.SqlitePersonalDetailsRepository
 import com.stashista.core.data.SqliteSettingsRepository
 import com.stashista.core.data.SqliteSitePriceRepository
 import com.stashista.core.data.StashistaDatabase
+import com.stashista.core.domain.AndroidLinkLauncher
+import com.stashista.core.domain.CreatorResolver
+import com.stashista.core.domain.DefaultCreatorService
+import com.stashista.core.domain.DefaultLinkOpener
+import com.stashista.core.domain.DefaultLinkOrganizer
+import com.stashista.core.domain.DefaultPriceService
+import com.stashista.core.domain.DefaultSavePipeline
+import com.stashista.core.domain.HostThrottle
+import com.stashista.core.domain.PendingWorker
+import com.stashista.core.domain.PriceRefresher
+import com.stashista.core.domain.Reclassifier
+import com.stashista.core.domain.SitePrices
+import com.stashista.core.domain.Scraper
+import com.stashista.core.domain.net.GuardedHttp
 import com.stashista.core.model.AppServices
-import com.stashista.core.model.SafeLog
+import com.stashista.core.model.FolderSource
+import com.stashista.core.model.FolderSourceRef
+import com.stashista.core.model.FolderSources
+import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.fake.FakeAppServices
+import com.stashista.core.model.fake.FakeFolderSources
 import com.stashista.core.security.KeystoreSecretStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import java.io.File
 
 /**
  * Builds every service once (PLAN section 3). Nothing here touches the disk on the calling thread: the database opens on
  * first use, on its own threads. [scope] belongs to the app and lives as long as the process.
  *
- * shortcut: the repositories and the secret store are real. Profiles, AI, pipeline, sharing, backup, shred and the other
- * services that have no real version yet are the in-memory fakes from `:core:model` test fixtures; each task that
- * builds one swaps it in below.
+ * shortcut: profiles, AI, link tools for sharing, backup, shred and photo cleaning have no real version yet; they stay
+ * the in-memory fakes from `:core:model` test fixtures and each task that builds one swaps it in below.
  */
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** Set by the screen while it is shown: opens a safe link in the in-app browser. Null when no screen is up. */
+    @Volatile
+    var browserOpener: ((String) -> Boolean)? = null
+
+    private val appContext = context.applicationContext
     private val database = StashistaDatabase(context)
     private val folders = SqliteFolderRepository(database)
     private val links = SqliteLinkRepository(database, scope)
     private val pending = SqlitePendingRepository(database)
+    private val creators = SqliteCreatorRepository(database)
+    private val settings = SqliteSettingsRepository(database, scope)
+
+    private val http = GuardedHttp()
+    private val throttle = HostThrottle()
+    private val scraper = Scraper(http)
+    private val creatorResolver = CreatorResolver(scope, http, creators, links, throttle)
+    private val scheduler = WorkSaveScheduler(appContext, scope)
+    private val sitePriceRepo = SqliteSitePriceRepository(database)
+    private val shopRanges = SitePrices(scope, http, links, sitePriceRepo, throttle)
+    private val librarySource = LibraryFolderSource(database, links)
+
+    private val pipeline = DefaultSavePipeline(
+        links, pending, scraper, throttle, settings, scheduler,
+        afterSave = { id, page -> creatorResolver.resolveForLink(id, page) }, // v1.2 did this on save (PARITY I02)
+    )
+    val pendingWorker = PendingWorker(pipeline, scheduler)
+
+    /** Pictures load through the same guarded client as pages (SECURITY_PLAN 9). */
+    val imageLoader: ImageLoader = ImageLoader.Builder(appContext)
+        .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
+        .build()
 
     val services: AppServices = FakeAppServices(
         pending = pending,
         links = links,
         folders = folders,
-        creators = SqliteCreatorRepository(database),
-        sitePrices = SqliteSitePriceRepository(database),
+        creators = creators,
+        sitePrices = sitePriceRepo,
         history = SqliteHistoryRepository(database),
         personalDetails = SqlitePersonalDetailsRepository(database, KeystoreSecretStore()),
-        settings = SqliteSettingsRepository(database, scope),
+        settings = settings,
+        pipeline = pipeline,
+        organizer = DefaultLinkOrganizer(scope, links, folders),
+        prices = DefaultPriceService(PriceRefresher(scope, links, scraper, throttle), shopRanges),
+        creatorService = DefaultCreatorService(creatorResolver, creators, http, throttle, { File(appContext.cacheDir, "profile_photos") }),
+        tools = Reclassifier(links, folders),
+        opener = DefaultLinkOpener(
+            AndroidLinkLauncher(appContext),
+            openInAppBrowser = { browserOpener?.invoke(it) ?: false },
+            openLinksInApps = { settings.settings.value?.openLinksInApps ?: true },
+        ),
+        folderSources = LibraryAndFakeSources(librarySource, FakeFolderSources(links, folders)),
     )
 
     init {
-        scope.launch(Dispatchers.IO) {
-            try {
-                folders.seedDefaults()
-            } catch (e: Exception) {
-                // The app still opens; the default folders are tried again at the next start.
-                SafeLog.e("AppContainer", "Could not create the default folders", e)
-            }
-        }
+        StartupWork(
+            scope,
+            seedFolders = folders::seedDefaults,
+            sweepEmptyFolders = { folders.cleanupEmptyAutoFolders() },
+            resumeQueue = { if (pending.observeCount().first() > 0) scheduler.startWorker() },
+            resolveMissingCreators = { creatorResolver.resolveMissing() },
+            refreshCreators = { creatorResolver.refreshSoon() },
+            refreshShopRanges = {
+                shopRanges.refreshSoon(links.observeAll().first().filter { it.category == LinkCategory.PRODUCT }.map { it.domain }.distinct())
+            },
+        ).run()
     }
+}
+
+/** shortcut: only the library is real; saved profiles and import previews stay fakes until the profile task. */
+private class LibraryAndFakeSources(private val library: FolderSource, private val others: FolderSources) : FolderSources {
+    override fun open(ref: FolderSourceRef): FolderSource = if (ref == FolderSourceRef.Library) library else others.open(ref)
 }

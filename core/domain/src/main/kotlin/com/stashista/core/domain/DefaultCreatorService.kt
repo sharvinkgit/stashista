@@ -18,7 +18,7 @@ import java.io.File
 
 /**
  * The creator contract (PARITY I09). Everything read from the network is untrusted and goes through [GuardedHttp] and the
- * shared [HostThrottle]. [tempDir] receives the profile picture for `PhotoSanitizer`; the caller deletes the file.
+ * shared [HostThrottle]. [tempDir] gives the folder that receives the profile picture for `PhotoSanitizer`; the caller deletes the file.
  *
  * shortcut: "adult" is judged by the host name and the page's own adult label (RTA), no word list of page text; a site
  * that cannot be read is refused as unclear. Upgrade when a real filter list is chosen.
@@ -28,7 +28,7 @@ class DefaultCreatorService(
     private val creators: CreatorRepository,
     private val http: GuardedHttp,
     private val throttle: HostThrottle,
-    private val tempDir: File,
+    private val tempDir: () -> File, // a function: asking Android for the cache folder touches the disk
 ) : CreatorService {
 
     override fun refreshSoon(creatorIds: Collection<String>?) = resolver.refreshSoon(creatorIds)
@@ -70,8 +70,8 @@ class DefaultCreatorService(
         image as FetchResult.Ok
         if (image.status !in 200..299) return Outcome.Failed(Failure.SITE_BLOCKED)
         return try {
-            tempDir.mkdirs()
-            val file = File.createTempFile("profile", ".img", tempDir)
+            val dir = tempDir().apply { mkdirs() }
+            val file = File.createTempFile("profile", ".img", dir)
             file.writeBytes(image.body)
             Outcome.Ok(file.path)
         } catch (e: java.io.IOException) {
