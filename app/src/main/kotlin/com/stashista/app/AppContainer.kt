@@ -8,6 +8,8 @@ import com.stashista.core.data.SqliteCreatorRepository
 import com.stashista.core.data.SqliteFolderRepository
 import com.stashista.core.data.SqliteHistoryRepository
 import com.stashista.core.data.SqliteLinkRepository
+import com.stashista.core.ai.DefaultAiJobs
+import com.stashista.core.ai.GroqProvider
 import com.stashista.core.data.SqlitePendingRepository
 import com.stashista.core.data.SqliteAiKeyRepository
 import com.stashista.core.data.SqliteAiStore
@@ -17,6 +19,7 @@ import com.stashista.core.data.SqliteSitePriceRepository
 import com.stashista.core.data.StashistaDatabase
 import com.stashista.core.domain.AndroidLinkLauncher
 import com.stashista.core.domain.CreatorResolver
+import com.stashista.core.domain.AiQueueWorker
 import com.stashista.core.domain.DefaultCreatorService
 import com.stashista.core.domain.DefaultLinkOpener
 import com.stashista.core.domain.DefaultLinkOrganizer
@@ -29,6 +32,7 @@ import com.stashista.core.domain.Reclassifier
 import com.stashista.core.domain.SitePrices
 import com.stashista.core.domain.Scraper
 import com.stashista.core.domain.net.GuardedHttp
+import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.FolderSource
 import com.stashista.core.model.FolderSourceRef
@@ -41,13 +45,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Builds every service once (PLAN section 3). Nothing here touches the disk on the calling thread: the database opens on
  * first use, on its own threads. [scope] belongs to the app and lives as long as the process.
  *
- * shortcut: profiles, AI, link tools for sharing, backup, shred and photo cleaning have no real version yet; they stay
+ * shortcut: profiles, link tools for sharing, backup, shred and photo cleaning have no real version yet; they stay
  * the in-memory fakes from `:core:model` test fixtures and each task that builds one swaps it in below.
  */
 class AppContainer(context: Context) {
@@ -74,18 +79,25 @@ class AppContainer(context: Context) {
     private val shopRanges = SitePrices(scope, http, links, sitePriceRepo, throttle)
     private val librarySource = LibraryFolderSource(database, links)
 
+    private val secretStore = KeystoreSecretStore()
+    // Built on first use: OkHttp sets up TLS when it is built, which must not happen on the main thread at start.
+    private val aiClient = okhttp3.Call.Factory { request -> aiHttp.newCall(request) }
+    private val aiHttp by lazy { PinnedAiClient.create() }
+    private val aiKeys = SqliteAiKeyRepository(database, secretStore)
+    private val aiStore = SqliteAiStore(database)
+    private val aiJobs = DefaultAiJobs(GroqProvider(aiClient), aiKeys, aiStore, settings)
+
     private val pipeline = DefaultSavePipeline(
         links, pending, scraper, throttle, settings, scheduler,
+        aiReady = { aiJobs.ready.first() },
         afterSave = { id, page -> creatorResolver.resolveForLink(id, page) }, // v1.2 did this on save (PARITY I02)
     )
-    val pendingWorker = PendingWorker(pipeline, scheduler)
+    val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders)) // one queue worker only
 
     /** Pictures load through the same guarded client as pages (SECURITY_PLAN 9). */
     val imageLoader: ImageLoader = ImageLoader.Builder(appContext)
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
         .build()
-
-    private val secretStore = KeystoreSecretStore()
 
     val services: AppServices = FakeAppServices(
         pending = pending,
@@ -95,8 +107,9 @@ class AppContainer(context: Context) {
         sitePrices = sitePriceRepo,
         history = SqliteHistoryRepository(database),
         personalDetails = SqlitePersonalDetailsRepository(database, secretStore),
-        aiKeys = SqliteAiKeyRepository(database, secretStore),
-        aiStore = SqliteAiStore(database),
+        aiKeys = aiKeys,
+        aiStore = aiStore,
+        ai = aiJobs,
         settings = settings,
         pipeline = pipeline,
         organizer = DefaultLinkOrganizer(scope, links, folders),
@@ -112,6 +125,9 @@ class AppContainer(context: Context) {
     )
 
     init {
+        // AI switched on or a key added: rows that wait for it start now, not after their 6 h wait (PROGRESS P3-04).
+        scope.launch { aiJobs.ready.collect { if (it) { aiStore.wake(AiJob.SORT, System.currentTimeMillis()); scheduler.startWorker() } } }
+        scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
         StartupWork(
             scope,
             seedFolders = folders::seedDefaults,

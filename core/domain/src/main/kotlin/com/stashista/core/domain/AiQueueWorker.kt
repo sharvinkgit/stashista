@@ -103,7 +103,7 @@ class AiQueueWorker(
         for ((q, link) in rows) {
             val answer = result.answers[q.item.linkId] ?: continue
             try {
-                applier.apply(link, answer, known, fresh = false)
+                applier.applyQueued(link, answer, known, q.item)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

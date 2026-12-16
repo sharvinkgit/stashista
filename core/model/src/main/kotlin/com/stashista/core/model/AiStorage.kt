@@ -47,4 +47,6 @@ interface AiStore {
     suspend fun finish(linkIds: Collection<Long>, job: AiJob)
     suspend fun retryAfter(linkIds: Collection<Long>, job: AiJob, until: Long, countsAsAttempt: Boolean)
     suspend fun nextDue(): Long? // earliest not_before, to plan the next run
+    /** Makes every waiting row of [job] due at [now]: AI was switched on or a key added, so nothing waits for its old time. */
+    suspend fun wake(job: AiJob, now: Long)
 }
