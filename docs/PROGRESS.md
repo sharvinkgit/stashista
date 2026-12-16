@@ -105,7 +105,14 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 - `SqliteAiKeyRepository.observeAll` opens (decrypts) every key on each emission to find UNREADABLE keys. Fine for a few keys; P3-05 can cache the result or check once per screen. (P3-05)
 - `restingUntil` is computed with the clock when the query runs, so it can show a rest that has ended until the next table change. Screens should compare with their own clock. (P3-05)
 - `putCached` trims to the newest 10,000 on every write. Cheap now; move to an occasional trim if the cache gets busy. (P3-04)
-- `enqueue` for a link already waiting keeps its attempts and place and only refreshes the text. The caller drops a link after 3 attempts with `finish`. (P3-04)
+- `enqueue` for a link already waiting keeps its attempts and place and only refreshes the text. The caller drops a link after 3 attempts with `finish`. (P3-04: done; `SqliteLinkRepository.enqueue` and `FakeAiStore` now follow the same rule.)
 
 ## P3-03 follow-ups (16 Dec 2026)
 - `:core:model` `FolderNormalizer.cleanSegment` should strip `\p{Cf}` (zero-width, bidi) and C1 control characters for every folder source (typed, imported, AI). `AiAnswerCheck` refuses such AI paths itself, but other sources still accept them. (P6-01)
+
+## P3-04 (16 Dec 2026)
+- `AiQueueWorker` (:core:domain) drains the SORT queue in batches of 20; `PendingWorker` takes it as an optional third argument and runs it after the save queue, planning one retry from the earlier of the save and AI waits. The app does not pass it yet. (P3-06)
+- Queue rule: one row per link and job; saving or queueing again keeps attempts and place. A `null` stop with no answer is an attempt, the third removes the row; stops only set `retryAfter` (rest: its end, daily limit: next local midnight, offline/provider: 10 min, no key/switched off: 6 h).
+- Turning AI on or adding a key should call `scheduler.startWorker()` so rows waiting 6 h start at once. (P3-06)
+- Not applied from queue answers yet: price, product flag, shop range and creator fields of `AiAnswer`. (P3-06) Until then the queue asks with `wantsShopRange` and `wantsCreator` false: they cost tokens and split the cache.
+- `AiQueueWorker.drain` is serialised by a mutex; `AppContainer` must create one instance. A stop ends the run and the wait is that of the stop; a call that throws counts an attempt; a cut-short answer is resent once in the same run. `PendingWorker` only runs when the save queue pass gets the lock; AI-only rows are reached through the retry it plans.

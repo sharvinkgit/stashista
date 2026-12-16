@@ -112,7 +112,9 @@ class FakeAiStore(private val now: () -> Long = System::currentTimeMillis) : AiS
         synchronized(lock) { modelLists[provider] = list }
 
     override suspend fun enqueue(item: AiItem, job: AiJob) = synchronized(lock) {
-        queue[item.linkId to job] = Row(item, job, attempts = 0, notBefore = 0, addedAt = now())
+        // Same rule as the database: a link already waiting keeps its place and attempts; its text is refreshed.
+        val old = queue[item.linkId to job]
+        queue[item.linkId to job] = if (old == null) Row(item, job, attempts = 0, notBefore = 0, addedAt = now()) else Row(item, job, old.attempts, old.notBefore, old.addedAt)
     }
 
     override suspend fun nextBatch(job: AiJob, limit: Int, now: Long): List<QueuedAi> = synchronized(lock) {

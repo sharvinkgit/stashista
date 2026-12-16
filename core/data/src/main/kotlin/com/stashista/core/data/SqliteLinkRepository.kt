@@ -338,16 +338,16 @@ class SqliteLinkRepository(
             result
         }
 
+    /** Same rule as `AiStore.enqueue`: a link already waiting keeps its place and its attempts; only its text is refreshed. */
     private fun enqueue(d: SQLiteDatabase, item: AiItem, t: Long) {
-        val values = ContentValues().apply {
-            put("link_id", item.linkId)
-            put("job", AiJob.SORT.name)
-            put("input", AiQueueCodec.encode(item))
-            put("attempts", 0)
-            put("not_before", 0)
-            put("added_at", t)
+        val input = AiQueueCodec.encode(item)
+        val updated = d.update("ai_queue", ContentValues().apply { put("input", input) }, "link_id = ? AND job = ?", arrayOf(item.linkId.toString(), AiJob.SORT.name))
+        if (updated == 0) {
+            d.insertOrThrow(
+                "ai_queue", null,
+                ContentValues().apply { put("link_id", item.linkId); put("job", AiJob.SORT.name); put("input", input); put("added_at", t) },
+            )
         }
-        d.insertWithOnConflict("ai_queue", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     /** Makes the tag rows of [id] equal [wanted]; [current] are the rows known to exist. Folders are ensured. */

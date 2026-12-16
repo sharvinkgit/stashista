@@ -55,6 +55,7 @@ class DefaultLinkOrganizer(
 
     private val running = AtomicBoolean(false)
     private val tagger = FolderTagger(links, folders)
+    private val applier = AnswerApplier(links, tagger, now)
 
     override fun organizeNew(folderPath: String?): Boolean = start {
         val base = folderPath?.let { FolderNormalizer.normalizePath(it) }?.takeIf { it.isNotEmpty() }
@@ -104,7 +105,7 @@ class DefaultLinkOrganizer(
             for (link in items) {
                 try {
                     val answer = batchResult?.answers?.get(link.id)
-                    val placed = if (answer != null) applyAnswer(link, answer, known, fresh) else applyRules(link, known)
+                    val placed = if (answer != null) applier.apply(link, answer, known, fresh) else applyRules(link, known)
                     if (placed) _state.update { it.copy(placed = it.placed + 1) }
                 } catch (e: CancellationException) {
                     throw e
@@ -136,28 +137,6 @@ class DefaultLinkOrganizer(
         folders = listOf(link.folderPath) + link.tags.map { it.folderPath },
         isReel = UrlUtils.isInstagramReel(link.url),
     )
-
-    /** True when the link got a new tag or text. */
-    private suspend fun applyAnswer(link: LinkItem, answer: AiAnswer, known: MutableSet<String>, fresh: Boolean): Boolean {
-        val result = tagger.addTags(link, answer.folders, known, TagSource.AI)
-        var changed = result.added.isNotEmpty()
-        val stamp = now()
-        links.mutate(link.id) { current ->
-            // The user's own title and description win (PARITY J03). Text is filled only on "Send to AI".
-            val title = answer.title?.trim()?.takeIf { fresh && it.isNotEmpty() && !current.titleLocked && it != current.title }
-            val description = answer.description?.trim()?.takeIf {
-                fresh && it.isNotEmpty() && it != current.description && (current.description.isBlank() || !current.titleLocked)
-            }
-            if (title != null || description != null) changed = true
-            current.copy(
-                title = title ?: current.title,
-                description = description ?: current.description,
-                aiSortedAt = stamp,
-                updatedAt = if (title != null || description != null) stamp else current.updatedAt,
-            )
-        }
-        return changed
-    }
 
     /** True when the link got a new tag or its main folder was repaired. */
     private suspend fun applyRules(link: LinkItem, known: MutableSet<String>): Boolean {
