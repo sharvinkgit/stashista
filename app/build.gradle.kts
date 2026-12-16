@@ -37,7 +37,7 @@ android {
         }
     }
     buildTypes {
-        // Only the real release build is signed with the release key. The speed-test builds copy `release` but the baseline-profile plugin signs them with the debug key.
+        // Only the real release build is signed with the release key. The speed-test builds are forced to the debug key below.
         release {
             if (hasSigningKey) signingConfig = signingConfigs.getByName("release")
         }
@@ -100,6 +100,12 @@ dependencies {
 }
 
 androidComponents {
+    // The speed-test builds copy `release` but share its id, so they must never carry the release key. finalizeDsl runs after the baseline-profile plugin has set them up.
+    finalizeDsl { ext ->
+        ext.buildTypes.filter { it.name == "benchmarkRelease" || it.name == "nonMinifiedRelease" }.forEach {
+            it.signingConfig = ext.signingConfigs.getByName("debug")
+        }
+    }
     onVariants { variant ->
         // The seeding code (P2-18) exists in the two speed-test builds only; debug and release never compile it.
         if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
