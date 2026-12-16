@@ -44,8 +44,12 @@ class CreatorResolver(
     private val throttle: HostThrottle,
     private val now: () -> Long = System::currentTimeMillis,
     private val oembedEndpoints: Map<String, String> = OEMBED,
+    private val sites: CreatorSites = CreatorSites(http, throttle, AdultSiteFilter.bundled()),
 ) {
     private val passRunning = AtomicBoolean(false)
+
+    /** Link-in-bio pages and creator sites read in one pass share this budget (PARITY I04). Renewed when a pass starts. */
+    @Volatile private var budget = ReadBudget(EXTRA_READS_PER_PASS)
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
 
     /**
@@ -108,9 +112,11 @@ class CreatorResolver(
         if (!passRunning.compareAndSet(false, true)) return
         scope.launch {
             try {
+                budget = ReadBudget(EXTRA_READS_PER_PASS)
                 val due = (ids?.mapNotNull { creators.get(it) } ?: creators.needingRefresh(now() - STALE_AFTER_MS, PROFILES_PER_PASS * 4))
                     .filter(::isDue).take(PROFILES_PER_PASS)
                 for (creator in due) readOnce(creator.id)
+                suggestMatches()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -118,6 +124,13 @@ class CreatorResolver(
             } finally {
                 passRunning.set(false)
             }
+        }
+    }
+
+    /** Asks the user about creators who look like one person (STRONG or NAME); pairs already answered are not asked again. */
+    suspend fun suggestMatches() {
+        for (match in CreatorMatcher.suggestions(creators.observeAll().first())) {
+            creators.suggestMatch(match.a.id, match.b.id, match.strength)
         }
     }
 
@@ -143,9 +156,11 @@ class CreatorResolver(
                     displayName = creator.displayName ?: profile.displayName,
                     avatarUrl = profile.avatarUrl ?: creator.avatarUrl,
                     followers = profile.followers ?: creator.followers,
+                    bioLinks = profile.bioLinks.ifEmpty { creator.bioLinks },
                     updatedAt = now(),
                 ),
             )
+            if (profile != null && profile.bioLinks.isNotEmpty()) storeSites(id, profile.bioLinks)
             return creators.get(id)
         } catch (e: CancellationException) {
             throw e
@@ -153,6 +168,13 @@ class CreatorResolver(
             SafeLog.w("creators", "profile failed")
             return null
         }
+    }
+
+    /** Replaces the automatic sites of [id]; sites the user added stay. Read from [bioLinks] only, found on the profile page. */
+    private suspend fun storeSites(id: String, bioLinks: List<String>) {
+        val found = sites.classify(id, bioLinks, budget)
+        val user = creators.observeSites(setOf(id)).first().filter { it.addedByUser }
+        creators.putSites(id, user + found)
     }
 
     /** Never read: due. Complete: due after a week. Missing picture or count (blocked, private, hidden): due after a day. */
@@ -194,7 +216,7 @@ class CreatorResolver(
         return if (name == null && authorUrl == null) null else name to authorUrl
     }
 
-    private class Profile(val displayName: String?, val avatarUrl: String?, val followers: Long?)
+    private class Profile(val displayName: String?, val avatarUrl: String?, val followers: Long?, val bioLinks: List<String> = emptyList())
 
     private suspend fun fetchProfile(creator: Creator): Profile? {
         if (creator.platform == "X") return null // profiles need a login and scripts
@@ -205,7 +227,15 @@ class CreatorResolver(
             UrlUtils.hostOf(safe)?.let { throttle.block(it, REST_MS) }
             return null
         }
-        return parseProfile(creator.platform, String(page.body, Charsets.UTF_8), page.finalUrl)
+        val html = String(page.body, Charsets.UTF_8)
+        val profile = parseProfile(creator.platform, html, page.finalUrl)
+        val links = BioLinks.from(creator.platform, html, page.finalUrl).let { first ->
+            // a link-in-bio page is read once, through the same throttle (PARITY I04); its links come after the profile's own
+            val hub = first.firstOrNull(BioLinks::isLinkInBio)?.takeIf { budget.take() }?.let { get(it, FetchKind.PAGE) }
+            if (hub == null) first else (first + BioLinks.fromLinkInBio(String(hub.body, Charsets.UTF_8), hub.finalUrl)).distinct().take(BioLinks.MAX)
+        }
+        if (links.isEmpty()) return profile
+        return Profile(profile?.displayName, profile?.avatarUrl, profile?.followers, links)
     }
 
     private fun parseProfile(platform: String, html: String, pageUrl: String): Profile? {
@@ -253,6 +283,8 @@ class CreatorResolver(
         const val STALE_AFTER_MS = 7L * 24 * 60 * 60 * 1000
         const val RETRY_AFTER_MS = 24L * 60 * 60 * 1000
         const val PROFILES_PER_PASS = 25
+        /** Extra page reads per pass besides the profile pages: link-in-bio pages and creator sites together. */
+        const val EXTRA_READS_PER_PASS = 50
         const val MISSING_PER_PASS = 40
         private const val REST_MS = 30L * 60 * 1000
         private const val MAX_NAME = 80

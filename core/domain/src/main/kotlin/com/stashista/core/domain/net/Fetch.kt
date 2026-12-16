@@ -64,6 +64,8 @@ sealed interface FetchResult {
         val finalUrl: String, val status: Int, val contentType: String?, val body: ByteArray, val truncated: Boolean,
         /** Only the names in [KEPT_HEADERS], lower case, each value cut to 100 characters. */
         val headers: Map<String, String> = emptyMap(),
+        /** Every address asked, first to last (the last is [finalUrl]); redirects through other hosts show here. */
+        val hops: List<String> = emptyList(),
     ) : FetchResult {
         override fun toString() = "Ok(status=$status, bytes=${body.size}, truncated=$truncated)" // no address
     }
