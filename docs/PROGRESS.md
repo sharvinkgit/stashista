@@ -2,7 +2,22 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 1 and 2 done (P2-19 phase check on branch `task/P2-19-phase-check`, waiting for merge). Next: Phase 3 (AI). **Branch:** tasks on `task/P2-…`, merged into `develop`.
+**Phase:** 1, 2 and 3 done (P3-07 phase check on branch `task/P3-07-phase-check`, waiting for merge). Next: Phase 4 (profiles and sharing), P4-01 onward in `PLAN.md`, after P3-07 is merged into `develop`. **Branch:** tasks on `task/P…`, merged into `develop`.
+
+## Phase 3 done (16 Dec 2026)
+**What works:** AI sorting with the user's own Groq key. Settings → AI has the on/off switch ("Sort new links with AI", off by default; off means nothing is sent anywhere), the Reels switch, keys (add, show/hide, last 4 characters only, test, remove with a question), model list and the model per job. A saved link goes into a queue; the worker sends it in batches (up to 20 links per call, 20 new links need at most 2 calls, the same 20 again need 0) and applies the answer: title, description, price and at most 2 new tag folders, never over what the user edited or placed. Keys are kept encrypted on the phone. The key never appears in errors (`AiKeyNeverInErrorTest`).
+**Decision of 16 Dec 2026:** AI may turn an untouched, unsorted link into a product (type and main folder change) when its answer says it is a product and the page is not a listing page. A link the user sorted or edited only gets folders added.
+**Live test (`GroqLiveTest`, run again at P3-07 with the key from the user environment, passed, not skipped):** the free tier allows 100 requests and 8,000 tokens a minute. 5 links in one call: 5 answers, about 2,000 tokens. 20 links in one call: 20 answers, about 5,100 tokens (so one batch of 20 uses most of a minute's tokens). One price job: price and original price read correctly, about 460 tokens. Sorting used `qwen/qwen3.8-27b`, price `openai/gpt-oss-20b`.
+**Tests:** 1,108 unit tests, 1 skipped, 0 failed. The one skipped test is `GroqLiveTest` when no key is set (it ran and passed in the separate run above). Command: `./gradlew :build-logic:check checkModuleRules lintDebug test assembleDebug assembleRelease checkUnsafeCalls`, all green (many test tasks were restored from the Gradle cache because their inputs had not changed since the last run; the separate GroqLiveTest run was forced). `git grep` for `gsk_` keys: nothing found.
+**Database:** schema is still version 1. Phase 3 only added code that reads and writes the existing tables; `v1.db` is byte-identical to the Phase 2 file, `FrozenFixtureTest` and `MigrationTest` pass.
+**Release APK:** `stashista-1.1.0.apk` (versionName 1.1.0, versionCode 3, minSdk 26), signed with the release key. Certificate SHA-256 `757e7b5ef80c8e44b730774004cbcbdaa19d8943b426fc32df3b2a11a2dcaace` (checked with `apksigner verify --print-certs`, matches). APK file SHA-256 `34a93c571d29089917652f9d01228a017d71dcf61493ae27d713e7df238c3d30`. In `dist/` (git-ignored, never committed). Version 1.1.0 because Phase 3 adds a feature and PLAN names no other number.
+**Update test (Android 16 emulator):** installed the real 1.0.0 APK from `dist/` (versionCode 2, same key) fresh, shared `https://example.org` and `https://example.com` into it (both saved, "Example Domain" twice on Home), then `adb install -r` of 1.1.0. Result: versionCode 3 installed, both links still on Home, Settings showed 2 links and 26 folders, app opens, Settings → AI opens (AI sorting off by default, API key form present). No `FATAL EXCEPTION` in logcat. No API key was typed into the emulator. The AI screen is a protected window, so screenshots of it are black by design; its text was read with `uiautomator`.
+**Data safety:** this APK has no backup yet, so data lives only on this phone; uninstalling the app or clearing its data loses it. Backup comes in Phase 5.
+**Known limits / open:**
+- Emulator only, 2 links; not run on a real phone or on Android 8-15. The key test and sorting with a real key were not run inside the emulator (live numbers come from the unit-test run against Groq).
+- J19 and the AI creator fields are not built: the AI answer does not yet give a shop range or a creator (`wantsShopRange` and `wantsCreator` are off in `AiQueueWorker`). Owner: new task P4-13 in `PLAN.md`, which also adds the Organize question dialog (J08) and the "~" mark (G15). Phase 2's own shop range (no AI) still works.
+- Free-tier limits: 20 links in one call uses most of a minute's 8,000 tokens; a second batch right after may wait or fail with a rate-limit message.
+- Other PARITY rows are still `todo` or `partly` for later phases (sharing, profiles, backup, themes, device checks). The P2 lists ("Not done", P2-18 not fixed, hardening follow-ups) still stand.
 
 ## Phase 2 done (16 Dec 2026)
 **What works:** save from Share and Open with, background queue, duplicates, folders and creators, Home / Products / Websites / Folders / Settings tabs, cart and orders, in-app browser (two-step Fill built, not yet run inside real pages), history, personal details, wired to the real database and services. Speed numbers: see "P2-18 speed".
@@ -21,10 +36,6 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 
 ## Decisions (15 December 2026)
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
-
-## Next
-- Phase 3 (AI): P3-01 to P3-07 in `PLAN.md`. Merge `task/P2-19-phase-check` into `develop` first.
-- Model sizes and the free-model router: see the `stashista-master` skill ("Saving Claude usage").
 
 ## P2-17 wiring (done 16 Dec 2026)
 - `AppContainer` builds the real database, repositories, `GuardedHttp`/`HostThrottle`, `Scraper`, `DefaultSavePipeline` + `PendingWorker` (WorkManager `save-queue` and `save-retry`), organizer, `Reclassifier`, `DefaultPriceService`, `CreatorResolver`, `DefaultCreatorService`, `DefaultLinkOpener`/`AndroidLinkLauncher`, `SecretStore`, library folder source. Coil loads pictures through `GuardedHttp`.

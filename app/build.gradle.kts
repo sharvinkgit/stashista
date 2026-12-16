@@ -23,8 +23,8 @@ val allowUnsignedRelease = providers.gradleProperty("stashista.unsignedRelease")
 android {
     defaultConfig {
         applicationId = "com.stashista.app"
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "1.1.0"
     }
     signingConfigs {
         if (hasSigningKey) {
