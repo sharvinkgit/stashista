@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="settings_error">Settings could not be loaded.</string>
+
+    <string name="settings_stats">Your library</string>
+    <string name="settings_stat_links">Links</string>
+    <string name="settings_stat_products">Products</string>
+    <string name="settings_stat_websites">Websites</string>
+    <string name="settings_stat_social">Social</string>
+    <string name="settings_stat_pending">Pending</string>
+    <string name="settings_stat_cart">In cart</string>
+    <string name="settings_stat_orders">Orders</string>
+    <string name="settings_stat_folders">Folders</string>
+    <string name="settings_stat_spoken">%1$s: %2$d</string>
+
+    <string name="settings_shortcuts">Shortcuts</string>
+    <string name="settings_cart">Cart</string>
+    <string name="settings_cart_empty">Your cart is empty</string>
+    <plurals name="settings_cart_items">
+        <item quantity="one">%d item waiting</item>
+        <item quantity="other">%d items waiting</item>
+    </plurals>
+    <string name="settings_orders">Orders</string>
+    <string name="settings_orders_empty">No orders yet</string>
+    <plurals name="settings_orders_count">
+        <item quantity="one">%d order</item>
+        <item quantity="other">%d orders</item>
+    </plurals>
+    <string name="settings_folders">Manage folders</string>
+    <string name="settings_folders_hint">Create, rename, delete and organize folders</string>
+    <string name="settings_personal">Personal details</string>
+    <string name="settings_personal_hint">Details used by Fill in the browser</string>
+    <string name="settings_history">Browser history</string>
+    <string name="settings_history_hint">Pages visited in the browser</string>
+    <string name="settings_browser">Open browser</string>
+    <string name="settings_browser_hint">Browse and save pages straight to your stash</string>
+
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_duplicates">Duplicate protection</string>
+    <string name="settings_duplicates_title">Duplicate protection is on</string>
+    <string name="settings_duplicates_body">Every link is reduced to a canonical key, so the same post, video or page is found even with tracking parameters or a short link. Different products of the same shop are never treated as duplicates.</string>
+
+    <string name="settings_tools">Tidy-up tools</string>
+    <string name="settings_tool_prices">Refresh missing prices</string>
+    <string name="settings_tool_prices_none">Every product has a price</string>
+    <string name="settings_tool_prices_checking">Checking prices</string>
+    <string name="settings_tool_prices_progress">Checking %1$d of %2$d products</string>
+    <plurals name="settings_tool_prices_missing">
+        <item quantity="one">%d product without a price</item>
+        <item quantity="other">%d products without a price</item>
+    </plurals>
+    <string name="settings_tool_recheck">Re-check classification</string>
+    <string name="settings_tool_recheck_hint">Fix social links or images wrongly saved as products</string>
+    <string name="settings_tool_recheck_running">Checking links</string>
+    <string name="settings_tool_pending">Process pending now</string>
+    <string name="settings_tool_pending_none">Nothing pending</string>
+    <string name="settings_tool_pending_running">Saving %1$d of %2$d</string>
+    <plurals name="settings_tool_pending_waiting">
+        <item quantity="one">%d link waiting</item>
+        <item quantity="other">%d links waiting</item>
+    </plurals>
+
+    <string name="settings_notice_prices_busy">Already refreshing prices</string>
+    <string name="settings_notice_prices_none">Checking products</string>
+    <plurals name="settings_notice_prices_started">
+        <item quantity="one">Looking up %d price</item>
+        <item quantity="other">Looking up %d prices</item>
+    </plurals>
+    <string name="settings_notice_processing_busy">Already processing</string>
+    <string name="settings_notice_processing_none">Nothing pending, queue checked</string>
+    <string name="settings_notice_processing_started">Processing pending links</string>
+    <string name="settings_notice_recheck_ok">All links are correctly classified</string>
+    <plurals name="settings_notice_recheck_fixed">
+        <item quantity="one">Fixed %d link</item>
+        <item quantity="other">Fixed %d links</item>
+    </plurals>
+    <string name="settings_notice_recheck_failed">Re-check failed. %1$s</string>
+
+    <string name="personal_title">Personal details</string>
+    <string name="personal_back">Back to settings</string>
+    <string name="personal_add">Add field</string>
+    <string name="personal_edit_title">Edit field</string>
+    <string name="personal_add_title">Add field</string>
+    <string name="personal_empty_title">No personal details yet</string>
+    <string name="personal_empty_body">Add details like your name, email, phone and address. When a page in the browser shows a form, tap Fill and matching fields are filled in. They are stored encrypted on this phone.</string>
+    <string name="personal_hint">Tap Fill in the browser to use these. Values are hidden here until you tap Show.</string>
+    <string name="personal_error">Personal details could not be loaded.</string>
+    <plurals name="personal_unreadable">
+        <item quantity="one">%d detail could not be read. It is kept and was not deleted.</item>
+        <item quantity="other">%d details could not be read. They are kept and were not deleted.</item>
+    </plurals>
+    <string name="personal_type">Type</string>
+    <string name="personal_label">Label</string>
+    <string name="personal_label_example">For example GST number</string>
+    <string name="personal_value">Value</string>
+    <string name="personal_label_missing">Enter a label</string>
+    <string name="personal_value_missing">Enter a value</string>
+    <string name="personal_save">Save</string>
+    <string name="personal_cancel">Cancel</string>
+    <string name="personal_show">Show</string>
+    <string name="personal_hide">Hide</string>
+    <string name="personal_show_field">Show %1$s</string>
+    <string name="personal_hide_field">Hide %1$s</string>
+    <string name="personal_edit_field">Edit %1$s</string>
+    <string name="personal_delete_field">Delete %1$s</string>
+    <string name="personal_value_hidden">Value hidden</string>
+    <string name="personal_delete_title">Delete %1$s?</string>
+    <string name="personal_delete_body">This value will no longer be used to fill forms.</string>
+    <string name="personal_delete">Delete</string>
+
+    <string name="settings_ai">AI</string>
+    <string name="settings_ai_title">AI sorting</string>
+    <string name="settings_ai_off">Off. Links are sorted by built-in rules.</string>
+    <string name="settings_ai_on">On</string>
+
+    <string name="ai_title">AI sorting</string>
+    <string name="ai_back">Back</string>
+    <string name="ai_sorting">AI sorting</string>
+    <string name="ai_on">AI mode</string>
+    <string name="ai_on_hint">Use AI to write short titles and pick the best folder for each link. When off, links are sorted on this phone with built-in rules.</string>
+    <string name="ai_disclosure">AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to Groq.</string>
+    <string name="ai_auto_sort">Sort new links with AI</string>
+    <string name="ai_auto_sort_hint">Each saved link is checked once. Existing folders are never moved.</string>
+    <string name="ai_reels">Auto-sort Instagram Reels</string>
+    <string name="ai_reels_hint">Files reels into topic folders under Social, Instagram, Reels.</string>
+    <string name="ai_status_off">AI is off. Nothing is sent anywhere.</string>
+    <string name="ai_status_no_key">Add a working API key to use AI.</string>
+    <string name="ai_status_ready">AI is on. %1$d of %2$d requests used today.</string>
+
+    <string name="ai_keys">API keys</string>
+    <string name="ai_keys_empty">No keys yet. Paste one below. Keys are kept encrypted on this phone.</string>
+    <string name="ai_key_ends">Ends in %1$s</string>
+    <string name="ai_key_enabled">Use %1$s</string>
+    <string name="ai_key_test">Test</string>
+    <string name="ai_key_up">Move %1$s up</string>
+    <string name="ai_key_down">Move %1$s down</string>
+    <string name="ai_key_delete">Remove %1$s</string>
+    <string name="ai_status_working">Working</string>
+    <string name="ai_status_not_working">Not working. Switch it off and on to try again.</string>
+    <string name="ai_status_unreadable">Can\'t be read. Remove it and enter it again.</string>
+    <string name="ai_status_key_off">Switched off</string>
+    <string name="ai_status_resting">Resting until %1$s</string>
+
+    <string name="ai_add_title">Add a key</string>
+    <string name="ai_add_name">Name (optional)</string>
+    <string name="ai_add_key">API key</string>
+    <string name="ai_add_save">Save key</string>
+    <string name="ai_add_show">Show</string>
+    <string name="ai_add_hide">Hide</string>
+    <string name="ai_add_get">Get a key</string>
+    <string name="ai_add_privacy">After saving, only the last 4 characters are shown.</string>
+    <string name="ai_problem_empty">Paste your API key first</string>
+    <string name="ai_problem_spaces">An API key can\'t contain spaces</string>
+    <string name="ai_problem_short">That key looks too short. Paste the whole key.</string>
+
+    <string name="ai_delete_title">Remove %1$s?</string>
+    <string name="ai_delete_body">The key is deleted from this phone. Links that were already sorted stay as they are.</string>
+    <string name="ai_delete">Remove</string>
+    <string name="ai_cancel">Cancel</string>
+
+    <string name="ai_models">Models</string>
+    <string name="ai_models_title">Model choice</string>
+    <string name="ai_models_count">%1$d models available</string>
+    <string name="ai_models_none">Not checked yet. Models are picked automatically.</string>
+    <string name="ai_models_show">Show</string>
+    <string name="ai_models_hide">Hide</string>
+    <string name="ai_models_checked">Checked %1$s</string>
+    <string name="ai_models_refresh">Check models</string>
+    <string name="ai_model_auto">Automatic</string>
+    <string name="ai_job_sort">Sorting</string>
+    <string name="ai_job_price">Prices</string>
+    <plurals name="ai_notice_models">
+        <item quantity="one">%d model available</item>
+        <item quantity="other">%d models available</item>
+    </plurals>
+    <string name="ai_notice_models_failed">Could not check the models. %1$s</string>
+
+    <string name="ai_test_works">Connected. Model %1$s replied.</string>
+    <string name="ai_test_rejected">The key was not accepted. Check that the whole gsk_ key was pasted.</string>
+    <string name="ai_test_no_key">Enter or save an API key first.</string>
+    <string name="ai_test_failed">The test could not run. Try again.</string>
+    <string name="ai_test_unavailable">Model %1$s is not available to your key, using %2$s</string>
+    <string name="ai_test_works_reply">Connected. Model %1$s replied: %2$s</string>
+    <string name="ai_test_daily_limit">The daily limit is reached. Try again tomorrow.</string>
+    <string name="ai_test_resting">The provider asked to wait. Try again after %1$s.</string>
+    <string name="ai_test_offline">No internet connection.</string>
+    <string name="ai_test_provider">The provider had a problem. Try again later.</string>
+    <string name="ai_key_default">Key %1$d</string>
+    <string name="ai_job_choice">%1$s: %2$s</string>
+    <string name="ai_add_test">Test</string>
+    <string name="ai_testing_entered">Testing the entered key…</string>
+    <string name="ai_testing_saved">Testing the saved key…</string>
+    <string name="ai_notice_saved">API key saved</string>
+    <string name="ai_notice_removed">API key removed</string>
+</resources>

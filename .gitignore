@@ -26,3 +26,7 @@ captures/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+dist/
+
+# graphify knowledge graph (local only)
+graphify-out/

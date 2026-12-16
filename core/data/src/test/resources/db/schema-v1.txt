@@ -1,0 +1,201 @@
+table ai_cache
+  column answer TEXT notnull=1 default=null pk=0
+  column canonical_key TEXT notnull=1 default=null pk=1
+  column created_at INTEGER notnull=1 default=null pk=0
+  column job TEXT notnull=1 default=null pk=2
+  column model TEXT notnull=1 default=null pk=4
+  column prompt_version INTEGER notnull=1 default=null pk=3
+table ai_models
+  column checked_at INTEGER notnull=1 default=null pk=0
+  column models TEXT notnull=1 default=null pk=0
+  column provider TEXT notnull=0 default=null pk=1
+table ai_queue
+  column added_at INTEGER notnull=1 default=null pk=0
+  column attempts INTEGER notnull=1 default=0 pk=0
+  column input TEXT notnull=1 default=null pk=0
+  column job TEXT notnull=1 default=null pk=2
+  column link_id INTEGER notnull=1 default=null pk=1
+  column not_before INTEGER notnull=1 default=0 pk=0
+  fk link_id -> links(id) delete=CASCADE
+table ai_usage
+  column day TEXT notnull=1 default=null pk=1
+  column provider TEXT notnull=1 default=null pk=2
+  column requests INTEGER notnull=1 default=0 pk=0
+  column tokens INTEGER notnull=1 default=0 pk=0
+table android_metadata
+  column locale TEXT notnull=0 default=null pk=0
+table api_key_rests
+  column key_id INTEGER notnull=1 default=null pk=1
+  column model TEXT notnull=1 default=null pk=2
+  column until INTEGER notnull=1 default=null pk=0
+  fk key_id -> api_keys(id) delete=CASCADE
+table api_keys
+  column created_at INTEGER notnull=1 default=null pk=0
+  column enabled INTEGER notnull=1 default=1 pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column last4 TEXT notnull=1 default=null pk=0
+  column nickname TEXT notnull=1 default=null pk=0
+  column provider TEXT notnull=1 default=null pk=0
+  column secret BLOB notnull=1 default=null pk=0
+  column secret_id TEXT notnull=1 default=null pk=0
+  column sort_order INTEGER notnull=1 default=null pk=0
+  column state TEXT notnull=1 default='OK' pk=0
+table creator_matches
+  column a_id TEXT notnull=1 default=null pk=1
+  column answer TEXT notnull=0 default=null pk=0
+  column b_id TEXT notnull=1 default=null pk=2
+  column strength TEXT notnull=1 default=null pk=0
+  column updated_at INTEGER notnull=1 default=null pk=0
+table creator_sites
+  column added_by_user INTEGER notnull=1 default=0 pk=0
+  column checked_at INTEGER notnull=1 default=null pk=0
+  column creator_id TEXT notnull=1 default=null pk=0
+  column domain TEXT notnull=1 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column kind TEXT notnull=1 default=null pk=0
+  column url TEXT notnull=1 default=null pk=0
+  fk creator_id -> creators(id) delete=CASCADE
+table creators
+  column avatar_url TEXT notnull=0 default=null pk=0
+  column bio_links TEXT notnull=1 default='[]' pk=0
+  column display_name TEXT notnull=0 default=null pk=0
+  column followers INTEGER notnull=0 default=null pk=0
+  column handle TEXT notnull=1 default=null pk=0
+  column id TEXT notnull=0 default=null pk=1
+  column person_id INTEGER notnull=0 default=null pk=0
+  column platform TEXT notnull=1 default=null pk=0
+  column profile_url TEXT notnull=1 default=null pk=0
+  column updated_at INTEGER notnull=1 default=0 pk=0
+  index idx_creators_person: CREATE INDEX idx_creators_person ON creators(person_id)
+  index idx_creators_platform: CREATE INDEX idx_creators_platform ON creators(platform)
+table folders
+  column created_at INTEGER notnull=1 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column origin TEXT notnull=1 default=null pk=0
+  column parent_path TEXT notnull=0 default=null pk=0
+  column path TEXT notnull=1 default=null pk=0
+  index idx_folders_parent: CREATE INDEX idx_folders_parent ON folders(parent_path)
+table history
+  column id INTEGER notnull=0 default=null pk=1
+  column title TEXT notnull=1 default='' pk=0
+  column url TEXT notnull=1 default=null pk=0
+  column visited_at INTEGER notnull=1 default=null pk=0
+  index idx_history_visited: CREATE INDEX idx_history_visited ON history(visited_at)
+table import_journal
+  column files TEXT notnull=1 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column step TEXT notnull=1 default=null pk=0
+table link_tags
+  column created_at INTEGER notnull=1 default=null pk=0
+  column folder_path TEXT notnull=1 default=null pk=2
+  column link_id INTEGER notnull=1 default=null pk=1
+  column source TEXT notnull=1 default=null pk=0
+  fk link_id -> links(id) delete=CASCADE
+  index idx_tags_folder: CREATE INDEX idx_tags_folder ON link_tags(folder_path)
+table links
+  column ai_sorted_at INTEGER notnull=0 default=null pk=0
+  column canonical_key TEXT notnull=1 default=null pk=0
+  column category TEXT notnull=1 default=null pk=0
+  column category_locked INTEGER notnull=1 default=0 pk=0
+  column created_at INTEGER notnull=1 default=null pk=0
+  column creator_id TEXT notnull=0 default=null pk=0
+  column description TEXT notnull=1 default='' pk=0
+  column domain TEXT notnull=1 default='' pk=0
+  column favicon_url TEXT notnull=0 default=null pk=0
+  column folder_path TEXT notnull=1 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column image_url TEXT notnull=0 default=null pk=0
+  column in_cart INTEGER notnull=1 default=0 pk=0
+  column is_image INTEGER notnull=1 default=0 pk=0
+  column is_order INTEGER notnull=1 default=0 pk=0
+  column ordered_at INTEGER notnull=0 default=null pk=0
+  column original_price TEXT notnull=0 default=null pk=0
+  column price TEXT notnull=0 default=null pk=0
+  column price_approx INTEGER notnull=1 default=0 pk=0
+  column social_app TEXT notnull=0 default=null pk=0
+  column sold_out INTEGER notnull=1 default=0 pk=0
+  column title TEXT notnull=1 default='' pk=0
+  column title_locked INTEGER notnull=1 default=0 pk=0
+  column updated_at INTEGER notnull=1 default=null pk=0
+  column url TEXT notnull=1 default=null pk=0
+  column user_sorted INTEGER notnull=1 default=0 pk=0
+  index idx_links_created: CREATE INDEX idx_links_created ON links(created_at)
+  index idx_links_creator: CREATE INDEX idx_links_creator ON links(creator_id)
+  index idx_links_folder: CREATE INDEX idx_links_folder ON links(folder_path)
+table my_profile_links
+  column added_at INTEGER notnull=1 default=null pk=0
+  column link_id INTEGER notnull=1 default=null pk=2
+  column profile_id INTEGER notnull=1 default=null pk=1
+  fk link_id -> links(id) delete=CASCADE
+  fk profile_id -> my_profiles(id) delete=CASCADE
+  index idx_profile_links_link: CREATE INDEX idx_profile_links_link ON my_profile_links(link_id)
+table my_profiles
+  column about TEXT notnull=1 default='' pk=0
+  column created_at INTEGER notnull=1 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column name TEXT notnull=1 default=null pk=0
+  column photo_file TEXT notnull=0 default=null pk=0
+  column share_id TEXT notnull=1 default=null pk=0
+table pending
+  column added_at INTEGER notnull=1 default=null pk=0
+  column attempts INTEGER notnull=1 default=0 pk=0
+  column folder_path TEXT notnull=0 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column last_error TEXT notnull=0 default=null pk=0
+  column title TEXT notnull=0 default=null pk=0
+  column url TEXT notnull=1 default=null pk=0
+table personal_details
+  column id INTEGER notnull=0 default=null pk=1
+  column secret BLOB notnull=1 default=null pk=0
+  column secret_id TEXT notnull=1 default=null pk=0
+  column sort_order INTEGER notnull=1 default=null pk=0
+table saved_folders
+  column path TEXT notnull=1 default=null pk=2
+  column profile_id INTEGER notnull=1 default=null pk=1
+  fk profile_id -> saved_profiles(id) delete=CASCADE
+table saved_links
+  column category TEXT notnull=1 default=null pk=0
+  column creator_handle TEXT notnull=0 default=null pk=0
+  column creator_site TEXT notnull=0 default=null pk=0
+  column description TEXT notnull=1 default='' pk=0
+  column folders TEXT notnull=1 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column image_url TEXT notnull=0 default=null pk=0
+  column price_approx INTEGER notnull=1 default=0 pk=0
+  column price_currency TEXT notnull=0 default=null pk=0
+  column price_now TEXT notnull=0 default=null pk=0
+  column price_was TEXT notnull=0 default=null pk=0
+  column profile_id INTEGER notnull=1 default=null pk=0
+  column site_name TEXT notnull=0 default=null pk=0
+  column sold_out INTEGER notnull=1 default=0 pk=0
+  column title TEXT notnull=1 default=null pk=0
+  column url TEXT notnull=1 default=null pk=0
+  fk profile_id -> saved_profiles(id) delete=CASCADE
+  index idx_saved_links_profile: CREATE INDEX idx_saved_links_profile ON saved_links(profile_id)
+table saved_profiles
+  column about TEXT notnull=0 default=null pk=0
+  column id INTEGER notnull=0 default=null pk=1
+  column kind TEXT notnull=1 default=null pk=0
+  column name TEXT notnull=0 default=null pk=0
+  column owner_name TEXT notnull=1 default=null pk=0
+  column photo_file TEXT notnull=0 default=null pk=0
+  column received_at INTEGER notnull=1 default=null pk=0
+  column share_id TEXT notnull=1 default=null pk=0
+  column shared_on TEXT notnull=1 default=null pk=0
+  column title TEXT notnull=1 default=null pk=0
+table settings
+  column name TEXT notnull=0 default=null pk=1
+  column value TEXT notnull=1 default=null pk=0
+table site_checks
+  column ai_checked_at INTEGER notnull=0 default=null pk=0
+  column domain TEXT notnull=0 default=null pk=1
+  column failures INTEGER notnull=1 default=0 pk=0
+  column last_failed_at INTEGER notnull=0 default=null pk=0
+table site_prices
+  column approximate INTEGER notnull=1 default=0 pk=0
+  column currency TEXT notnull=0 default=null pk=0
+  column domain TEXT notnull=0 default=null pk=1
+  column max_price REAL notnull=1 default=null pk=0
+  column min_price REAL notnull=1 default=null pk=0
+  column source TEXT notnull=1 default=null pk=0
+  column updated_at INTEGER notnull=1 default=null pk=0

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_close">Close browser</string>
+    <string name="browser_new_tab">New tab</string>
+    <string name="browser_address_hint">Search or enter address</string>
+    <string name="browser_edit_address">Edit address</string>
+    <string name="browser_cancel">Cancel</string>
+    <string name="browser_clear_text">Clear</string>
+    <string name="browser_secure">Secure connection</string>
+    <string name="browser_not_secure">Not secure</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_stop">Stop loading</string>
+    <string name="browser_home">Back to Stashista</string>
+    <string name="browser_save">Save to Stashista</string>
+    <string name="browser_history">History</string>
+    <string name="browser_more">More options</string>
+    <string name="browser_menu_fill">Fill form</string>
+    <string name="browser_menu_external">Open in external browser</string>
+    <string name="browser_menu_share">Share</string>
+    <string name="browser_menu_copy">Copy link</string>
+    <string name="browser_fill">Fill</string>
+    <string name="browser_start_title">Stashista browser</string>
+    <string name="browser_start_body">Search the web or enter an address. Tap Save to keep any page in your stash, and Fill to complete forms with your personal details.</string>
+    <string name="browser_recent">Recent</string>
+    <string name="browser_see_all">See all</string>
+
+    <string name="browser_saved">Saved. It will be sorted shortly.</string>
+    <string name="browser_already">Already in your stash: %1$s</string>
+    <string name="browser_open_page_first">Open a web page first.</string>
+    <string name="browser_open_form_first">Open a page with a form first.</string>
+    <string name="browser_no_details">Add personal details in Settings first.</string>
+    <string name="browser_no_fields">No matching fields found.</string>
+    <string name="browser_filled_one">Filled 1 field.</string>
+    <string name="browser_filled">Filled %1$d fields.</string>
+    <string name="browser_https_only">Fill works only on secure pages (https). Nothing was sent.</string>
+    <string name="browser_page_changed">The page changed, so nothing was filled. Tap Fill again.</string>
+    <string name="browser_too_large">This page is too large to fill safely. Nothing was sent.</string>
+    <string name="browser_no_app">No app found to open this link.</string>
+    <string name="browser_link_copied">Link copied.</string>
+    <string name="browser_history_cleared">History cleared.</string>
+    <string name="browser_download_no_app">No app can download this file.</string>
+    <string name="browser_download_bad">This download can\'t be opened.</string>
+    <string name="browser_no_picker">No app available to pick files.</string>
+    <string name="browser_page_crashed">This page stopped working and was closed. Your links are safe.</string>
+
+    <string name="browser_fill_title">Fill on %1$s?</string>
+    <string name="browser_fill_body">Only the ticked values are sent to this page. After filling, the page can read them.</string>
+    <string name="browser_fill_field">On the page: %1$s</string>
+    <string name="browser_fill_confirm">Fill</string>
+
+    <string name="browser_open_app_title">Open in another app?</string>
+    <string name="browser_open_app_body">This page wants to open %1$s.</string>
+    <string name="browser_open_app_unknown">another app</string>
+    <string name="browser_open_app_confirm">Open</string>
+
+    <string name="history_title">History</string>
+    <string name="history_close">Close history</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_empty_title">No browsing history yet.</string>
+    <string name="history_empty_body">Pages you open in the in-app browser are listed here.</string>
+    <string name="history_empty_action">Back to the browser</string>
+    <string name="history_error">History could not be loaded.</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_remove">Remove from history</string>
+    <string name="history_more">More actions</string>
+    <string name="history_open">Open</string>
+    <string name="history_copy">Copy link</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_clear_title">Clear browsing history?</string>
+    <string name="history_clear_body">All pages visited in the in-app browser are removed from history. Websites opened here also forget you, so you will be signed out of them. Saved links are not affected.</string>
+    <string name="history_clear_confirm">Clear</string>
+</resources>

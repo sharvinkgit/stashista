@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="websites_title">Websites</string>
+    <string name="websites_all">All websites</string>
+    <string name="websites_social">Social</string>
+    <string name="websites_search">Search website names</string>
+    <string name="websites_price">Price</string>
+    <string name="websites_select">Select</string>
+    <string name="websites_load_error">Websites could not be loaded.</string>
+
+    <string name="websites_empty_title">No websites yet.</string>
+    <string name="websites_empty_body">Articles and pages you save appear here.</string>
+    <string name="websites_add_link">Add link</string>
+    <string name="websites_no_site_title">No site called “%1$s”.</string>
+    <string name="websites_no_site_body">Try part of the name.</string>
+    <string name="websites_clear_search">Clear search</string>
+    <string name="websites_no_range_title">No shop in this range.</string>
+    <string name="websites_no_range_body">Move a handle or tap Reset.</string>
+    <string name="websites_reset">Reset</string>
+    <string name="websites_nothing_in_title">Nothing in %1$s.</string>
+    <string name="websites_nothing_in_body">No website is listed here.</string>
+    <string name="websites_show_all">Show all websites</string>
+    <plurals name="websites_showing">
+        <item quantity="one">%1$d of %2$d site</item>
+        <item quantity="other">%1$d of %2$d sites</item>
+    </plurals>
+    <string name="websites_hidden_currency">%1$d in other currencies are hidden.</string>
+    <string name="websites_range_badge">Shop prices %1$s</string>
+
+    <string name="websites_pick_move">Move to folder</string>
+    <string name="websites_pick_add">Add to other folders</string>
+    <string name="websites_pick_confirm">Done</string>
+    <string name="websites_cancel">Cancel</string>
+
+    <string name="websites_notice_saved">Saved. It will be sorted shortly.</string>
+    <string name="websites_notice_already">Already saved: %1$s</string>
+</resources>

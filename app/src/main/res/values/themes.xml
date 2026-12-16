@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what the window needs before Compose draws; everything else is StashistaTheme. -->
+    <style name="Base.Theme.Stashista" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <style name="Theme.Stashista" parent="Base.Theme.Stashista" />
+
+    <!-- The launch theme: core-splashscreen draws the splash on every Android version, then switches to Theme.Stashista. -->
+    <style name="Theme.Stashista.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Stashista</item>
+    </style>
+</resources>
