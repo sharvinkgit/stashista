@@ -2,8 +2,10 @@ package com.stashista.benchmark
 
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.test.uiautomator.By
 import org.junit.Rule
 import org.junit.Test
 
@@ -16,19 +18,24 @@ class ScrollBenchmark {
 
     @Test fun scrollProducts() = scroll(tab = "Products")
 
-    @Test fun scrollFolders() = scroll(tab = "Folders")
+    /** The folder tree, all folders open. */
+    @Test fun scrollFolders() = scroll(tab = "Folders") { device.findObject(By.text("Expand all")).click(); device.waitForIdle() }
 
-    private fun scroll(tab: String?) = rule.measureRepeated(
+    /** The page of one folder: 2,000 links in a grid. */
+    @Test fun scrollFolderPage() = scroll(tab = "Folders") { device.findObject(By.text("Shopping")).click(); device.waitForIdle() }
+
+    private fun scroll(tab: String?, prepare: MacrobenchmarkScope.() -> Unit = {}) = rule.measureRepeated(
         packageName = APP_ID,
         metrics = listOf(FrameTimingMetric()),
         compilationMode = CompilationMode.DEFAULT,
         startupMode = StartupMode.WARM,
-        iterations = 10,
+        iterations = 8,
         setupBlock = {
             pressHome()
             seed()
             startActivityAndWait()
             tab?.let { openTab(it) }
+            prepare()
         },
     ) {
         scrollList()

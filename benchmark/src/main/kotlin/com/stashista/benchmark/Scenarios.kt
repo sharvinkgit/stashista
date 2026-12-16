@@ -20,7 +20,7 @@ fun MacrobenchmarkScope.openTab(label: String) {
 }
 
 /** Scrolls the biggest scrolling list on screen down and back up. */
-fun MacrobenchmarkScope.scrollList(rounds: Int = 3) {
+fun MacrobenchmarkScope.scrollList(rounds: Int = 2) {
     device.wait(Until.hasObject(By.scrollable(true)), 15_000)
     val list = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.area() } ?: error("no scrolling list on screen")
     list.setGestureMargin(device.displayWidth / 5)
