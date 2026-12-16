@@ -839,7 +839,7 @@ internal object PageReader {
         return best
     }
 
-    private fun isShopify(doc: Document, scripts: String): Boolean =
+    internal fun isShopify(doc: Document, scripts: String): Boolean =
         scripts.contains("Shopify.shop") || scripts.contains("ShopifyAnalytics") ||
             scripts.contains("cdn.shopify.com") ||
             doc.selectFirst("meta[name=shopify-digital-wallet], meta[name=shopify-checkout-api-token], link[href*=cdn.shopify.com], script[src*=cdn.shopify.com]") != null

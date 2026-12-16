@@ -88,9 +88,10 @@ class GuardedHttp internal constructor(
     suspend fun fetch(url: String, kind: FetchKind): FetchResult {
         val safe = UrlSafety.parse(url) ?: return FetchResult.Failed(FetchProblem.INVALID_URL)
         val httpUrl = safe.url.toHttpUrlOrNull() ?: return FetchResult.Failed(FetchProblem.INVALID_URL)
-        val call = newCall(Request.Builder().url(httpUrl).build(), kind)
+        val hops = HopLog()
+        val call = newCall(Request.Builder().url(httpUrl).tag(HopLog::class.java, hops).build(), kind)
         return try {
-            call.await { response -> read(response, kind) }
+            call.await { response -> read(response, kind, hops.urls.toList()) }
         } catch (e: IOException) {
             val guard = e.findGuard()
             FetchResult.Failed(guard?.problem ?: problemOf(e), guard?.status)
@@ -107,7 +108,7 @@ class GuardedHttp internal constructor(
             timeout().timeout(rules.timeoutMillis(kind), TimeUnit.MILLISECONDS)
         }
 
-    private fun read(response: Response, kind: FetchKind): FetchResult.Ok {
+    private fun read(response: Response, kind: FetchKind, hops: List<String>): FetchResult.Ok {
         val body = response.body
         val buffer = Buffer()
         var truncated = false
@@ -125,6 +126,7 @@ class GuardedHttp internal constructor(
             body = buffer.readByteArray(),
             truncated = truncated,
             headers = KEPT_HEADERS.mapNotNull { n -> response.header(n)?.let { n to it.take(100) } }.toMap(),
+            hops = hops,
         )
     }
 
@@ -200,7 +202,9 @@ internal class GuardInterceptor(private val rules: GuardRules) : Interceptor {
         if (original.method != "GET" || original.body != null) throw GuardedHttpException(FetchProblem.INVALID_URL)
         gate(original.url, kind, allowCleartext = true)
 
+        val log = original.tag(HopLog::class.java)
         val clean = Request.Builder().url(original.url).tag(FetchKind::class.java, kind).apply {
+            log?.let { tag(HopLog::class.java, it) }
             KEPT_HEADERS.forEach { name -> original.header(name)?.let { header(name, it) } }
             header("User-Agent", GuardedHttp.USER_AGENT)
             header("Accept", kind.accept)
@@ -209,12 +213,12 @@ internal class GuardInterceptor(private val rules: GuardRules) : Interceptor {
         if (!original.url.isHttps) {
             val https = original.url.newBuilder().scheme("https").port(rules.httpsPortFor(original.url.port)).build()
             try {
-                return follow(chain, clean.newBuilder().url(https).build(), kind)
+                return follow(chain, clean.newBuilder().url(https).build(), kind, log)
             } catch (e: IOException) {
                 if (!kind.allowsCleartext || !worthPlainTry(e, chain)) throw e
             }
         }
-        return follow(chain, clean, kind)
+        return follow(chain, clean, kind, log)
     }
 
     private fun worthPlainTry(e: IOException, chain: Interceptor.Chain): Boolean = when {
@@ -225,10 +229,12 @@ internal class GuardInterceptor(private val rules: GuardRules) : Interceptor {
         else -> true // refused, TLS failure, reset
     }
 
-    private fun follow(chain: Interceptor.Chain, first: Request, kind: FetchKind): Response {
+    private fun follow(chain: Interceptor.Chain, first: Request, kind: FetchKind, log: HopLog?): Response {
         var request = first
         var hops = 0
+        log?.urls?.clear() // an https-first try that failed leaves nothing behind
         while (true) {
+            log?.urls?.add(request.url.toString())
             gate(request.url, kind, allowCleartext = kind.allowsCleartext)
             val response = chain.proceed(request)
             val location = if (response.isRedirect) response.header("Location") else null
@@ -276,6 +282,11 @@ internal class GuardInterceptor(private val rules: GuardRules) : Interceptor {
         /** Only cache validators from the caller (Coil). Everything else is dropped: cookies, Referer, Authorization… */
         val KEPT_HEADERS = listOf("Cache-Control", "If-None-Match", "If-Modified-Since")
     }
+}
+
+/** The address of every hop of one fetch, first request to last, in order. Callers read it through [FetchResult.Ok.hops]. */
+internal class HopLog {
+    val urls = java.util.concurrent.CopyOnWriteArrayList<String>()
 }
 
 /** Counts unpacked bytes while they are read and fails on the first byte past [max]. */
