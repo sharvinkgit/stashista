@@ -50,4 +50,4 @@ jobs:
         run: ./gradlew lintDebug
 
       - name: Build debug and unsigned release
-        run: ./gradlew assembleDebug assembleRelease
+        run: ./gradlew assembleDebug assembleRelease -Pstashista.unsignedRelease=true

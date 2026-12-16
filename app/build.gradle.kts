@@ -1,14 +1,58 @@
+import java.util.Properties
+
 plugins {
     id("stashista.android-app")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.baselineprofile)
 }
 
+// Release signing. The key lives outside the repository; see docs/SIGNING.md. Never print these values.
+val signingFile: File = file(
+    providers.gradleProperty("stashista.keystore")
+        .orElse(providers.environmentVariable("STASHISTA_KEYSTORE_PROPERTIES"))
+        .orElse(providers.systemProperty("user.home").map { "$it/.stashista/keystore.properties" })
+        .get(),
+)
+val signingProps = Properties()
+if (signingFile.isFile) {
+    providers.fileContents(layout.projectDirectory.file(signingFile.absolutePath)).asText.get().reader().use { signingProps.load(it) }
+}
+val hasSigningKey = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").all { !signingProps.getProperty(it).isNullOrBlank() }
+val allowUnsignedRelease = providers.gradleProperty("stashista.unsignedRelease").map { it == "true" }.orElse(false).get()
+
 android {
     defaultConfig {
         applicationId = "com.stashista.app"
         versionCode = 1
         versionName = "1.0.0"
+    }
+    signingConfigs {
+        if (hasSigningKey) {
+            create("release") {
+                storeFile = file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
+        }
+    }
+    buildTypes {
+        // Only the real release build is signed with the release key. The speed-test builds are forced to the debug key below.
+        release {
+            if (hasSigningKey) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+// A release APK or bundle without the key must fail, unless CI says -Pstashista.unsignedRelease=true.
+if (!hasSigningKey && !allowUnsignedRelease) {
+    tasks.matching { it.name == "packageRelease" || it.name == "bundleRelease" }.configureEach {
+        doFirst {
+            throw GradleException(
+                "Release signing key not found. Put keystore.properties in ~/.stashista/ (or set -Pstashista.keystore=<path> " +
+                    "or env STASHISTA_KEYSTORE_PROPERTIES), see docs/SIGNING.md. For an unsigned build pass -Pstashista.unsignedRelease=true.",
+            )
+        }
     }
 }
 
@@ -56,6 +100,12 @@ dependencies {
 }
 
 androidComponents {
+    // The speed-test builds copy `release` but share its id, so they must never carry the release key. finalizeDsl runs after the baseline-profile plugin has set them up.
+    finalizeDsl { ext ->
+        ext.buildTypes.filter { it.name == "benchmarkRelease" || it.name == "nonMinifiedRelease" }.forEach {
+            it.signingConfig = ext.signingConfigs.getByName("debug")
+        }
+    }
     onVariants { variant ->
         // The seeding code (P2-18) exists in the two speed-test builds only; debug and release never compile it.
         if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
