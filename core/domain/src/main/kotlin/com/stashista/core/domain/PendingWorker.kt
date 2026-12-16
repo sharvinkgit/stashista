@@ -28,9 +28,17 @@ object SaveRetry {
  * The background job (PARITY A17, FIX-20). It tries every waiting row once and always ends as finished, so new links
  * never wait behind an old failure. Rows left over start the retry schedule; failed rows are never deleted.
  */
-class PendingWorker(private val pipeline: DefaultSavePipeline, private val scheduler: SaveScheduler) {
+class PendingWorker(
+    private val pipeline: DefaultSavePipeline,
+    private val scheduler: SaveScheduler,
+    /** Drains the AI queue after the save queue, in the same background run (PLAN 4.5). Null until the app wires AI. */
+    private val aiQueue: AiQueueWorker? = null,
+) {
     suspend fun run() {
         val run = pipeline.runQueue() ?: return // another run is going and picks up new rows itself
-        if (run.waiting > 0) scheduler.scheduleRetry(SaveRetry.delayAfter(run.mostAttempts)) else scheduler.cancelRetry()
+        val aiWait = aiQueue?.drain()
+        val saveWait = if (run.waiting > 0) SaveRetry.delayAfter(run.mostAttempts) else null
+        val wait = listOfNotNull(saveWait, aiWait).minOrNull()
+        if (wait != null) scheduler.scheduleRetry(wait) else scheduler.cancelRetry()
     }
 }

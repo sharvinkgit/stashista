@@ -65,6 +65,17 @@ class AiStoreTest {
     }
 
     @Test
+    fun savingAgainKeepsTheAttemptsOfALinkAlreadyWaiting() = envTest { e ->
+        val item = e.queued("https://a.example/2")
+        e.links.save(link("https://a.example/2"), forAi = item)
+        e.aiStore.retryAfter(listOf(item.linkId), AiJob.SORT, until = 0, countsAsAttempt = true)
+        e.links.save(link("https://a.example/2"), forAi = item.copy(title = "again"))
+        val row = e.aiStore.nextBatch(AiJob.SORT, 10, now = 1).single()
+        assertEquals(1, row.attempts)
+        assertEquals("again", row.item.title)
+    }
+
+    @Test
     fun enqueueForADeletedLinkDoesNothing() = envTest { e ->
         e.aiStore.enqueue(AiItem(999, "k", "u", "t", "d", "x", LinkCategory.WEBSITE, emptyList()), AiJob.SORT)
         assertEquals(0L, e.count("ai_queue"))
