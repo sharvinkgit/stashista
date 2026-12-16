@@ -33,7 +33,8 @@ interface AiProvider {
     val id: String // "groq"
     val keyPageUrl: String
     suspend fun listModels(key: String): AiReply<List<String>>
-    suspend fun complete(key: String, request: AiRequest): AiReply<AiText>
+    /** [mayRepeat] is asked right before a second request (a parameter was refused); false = return the first reply. */
+    suspend fun complete(key: String, request: AiRequest, mayRepeat: suspend () -> Boolean = { true }): AiReply<AiText>
 }
 
 /** Jobs: what the rest of the app uses. */

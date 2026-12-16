@@ -4,4 +4,11 @@ plugins {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(libs.coroutines.core)
+    implementation(libs.okhttp) // Call.Factory comes from :app (the pinned AI client); this module never builds its own
+
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(kotlin("test"))
+    testImplementation(libs.orgjson) // the Android jar's org.json is empty in plain unit tests
 }
