@@ -53,13 +53,21 @@ internal fun nextRestEnd(keys: List<AiKeyInfo>, now: Long): Long? = keys.mapNotN
 internal fun modelChoices(models: List<String>, chosen: String?): List<String?> =
     listOf<String?>(null) + (models + listOfNotNull(chosen)).distinct()
 
-/** What the user reads after "Test" (v1.2 AiClient.kt:421-452, PARITY J15). [time] formats the end of a rest. */
-internal fun keyTestMessage(r: Resources, result: KeyTest, time: (Long) -> String): String = when (result) {
-    is KeyTest.Works -> r.getString(R.string.ai_test_works, result.model)
+/** The provider's reply is shown as plain text, at most 40 characters, one line, and with anything that looks like a key removed. */
+internal fun cleanReply(reply: String): String =
+    reply.replace(Regex("gsk_\\S*"), "\u2026").replace(Regex("\\s+"), " ").trim().take(40)
+
+/** What the user reads after "Test" (v1.2 AiClient.kt:421-452, PARITY J15). [time] formats the end of a rest; [models] is the size of the saved model list. */
+internal fun keyTestMessage(r: Resources, result: KeyTest, time: (Long) -> String, models: Int? = null): String = when (result) {
+    is KeyTest.Works -> {
+        val reply = cleanReply(result.reply)
+        val head = if (reply.isEmpty()) r.getString(R.string.ai_test_works, result.model) else r.getString(R.string.ai_test_works_reply, result.model, reply)
+        if (models != null && models > 0) head + " \u00b7 " + r.getQuantityString(R.plurals.ai_notice_models, models, models) else head
+    }
     is KeyTest.Failed -> when (val stop = result.stop) {
         null -> r.getString(R.string.ai_test_rejected)
         AiStop.NoKey -> r.getString(R.string.ai_test_no_key)
-        AiStop.SwitchedOff -> r.getString(R.string.ai_test_off)
+        AiStop.SwitchedOff -> r.getString(R.string.ai_test_failed) // a key test ignores the AI switch; never "turn on AI mode"
         AiStop.DailyLimit -> r.getString(R.string.ai_test_daily_limit)
         is AiStop.Resting -> r.getString(R.string.ai_test_resting, time(stop.until))
         AiStop.Offline -> r.getString(R.string.ai_test_offline)

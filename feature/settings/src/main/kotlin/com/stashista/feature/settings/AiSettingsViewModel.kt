@@ -14,7 +14,13 @@ import com.stashista.core.model.ModelList
 import com.stashista.core.model.Outcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.stashista.core.model.aiDay
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -22,7 +28,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 
 /** [state] is the contract state; the rest is what only this screen needs. */
 internal data class AiSettingsUi(
@@ -30,9 +37,12 @@ internal data class AiSettingsUi(
     val testedKey: Long? = null, // the key [AiSettingsState.testResult] belongs to
     val confirmDelete: Long? = null,
     val refreshingModels: Boolean = false,
+    val adding: Boolean = false,
 )
 
 internal sealed interface AiNotice {
+    data object KeySaved : AiNotice
+    data object KeyRemoved : AiNotice
     data class KeyProblemFound(val problem: KeyProblem) : AiNotice
     data class Problem(val reason: Failure) : AiNotice
     data class ModelsRefreshed(val count: Int) : AiNotice
@@ -43,14 +53,18 @@ internal interface AiSettingsActions {
     fun setAiOn(on: Boolean)
     fun setAutoSort(on: Boolean)
     fun setSortReels(on: Boolean)
-    fun addKey(nickname: String, secret: String, onAdded: () -> Unit)
+    /** [defaultName] makes "Key n" in the phone's language; it is used when [nickname] is blank. */
+    fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit)
+    /** Tests a typed, unsaved key (v1.2). The key is only an argument: it is not kept. */
+    fun testSecret(secret: String)
     fun setKeyEnabled(id: Long, enabled: Boolean)
     fun move(id: Long, up: Boolean)
     fun askDelete(id: Long?)
     fun delete(id: Long)
     fun testKey(id: Long)
     fun toggleModels()
-    fun refreshModels()
+    /** [secret] = the typed key, tried first; null = the saved key. */
+    fun refreshModels(secret: String? = null)
     fun setModel(job: AiJob, model: String?)
     fun noticeShown()
 }
@@ -64,17 +78,21 @@ internal interface AiSettingsActions {
 internal class AiSettingsViewModel(
     private val services: AppServices,
     private val saved: SavedStateHandle = SavedStateHandle(),
-    private val today: () -> String = { LocalDate.now().toString() },
     private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    /** Emits the time now and again at each local midnight, so "used today" starts from 0 while the page is open. */
+    private val dayTicks: Flow<Long> = midnightTicks(clock, zone),
 ) : ViewModel(), AiSettingsActions {
     private val provider get() = (services.settings.settings.value ?: AppSettings()).aiProvider
     private val models = MutableStateFlow<ModelList?>(null)
     private val testing = MutableStateFlow<Long?>(null)
     private val result = MutableStateFlow<Pair<Long, KeyTest>?>(null)
     private val refreshing = MutableStateFlow(false)
+    private val adding = MutableStateFlow(false)
     val notice = MutableStateFlow<AiNotice?>(null)
 
-    private val usedToday = services.settings.settings.flatMapLatest { services.aiStore.observeRequests(today()) }.catch { emit(0) }
+    private val usedToday = dayTicks.map { aiDay(Instant.ofEpochMilli(it), zone) }.distinctUntilChanged()
+        .flatMapLatest { services.aiStore.observeRequests(it) }.catch { emit(0) }
     private val keys = services.aiKeys.observeAll().catch { emit(emptyList()) }
 
     private val parts = combine(
@@ -85,9 +103,14 @@ internal class AiSettingsViewModel(
     }
 
     val ui: StateFlow<AiSettingsUi> = combine(
-        parts, testing, result, saved.getStateFlow<Long?>(CONFIRM_DELETE, null), refreshing,
-    ) { s, testing, result, confirm, refreshing ->
-        AiSettingsUi(s.copy(testingKey = testing, testResult = result?.second), result?.first, confirm, refreshing)
+        parts, testing, result, saved.getStateFlow<Long?>(CONFIRM_DELETE, null), refreshing, adding,
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        val result = values[2] as Pair<Long, KeyTest>?
+        AiSettingsUi(
+            (values[0] as AiSettingsState).copy(testingKey = values[1] as Long?, testResult = result?.second),
+            result?.first, values[3] as Long?, values[4] as Boolean, values[5] as Boolean,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiSettingsUi())
 
     init {
@@ -103,17 +126,26 @@ internal class AiSettingsViewModel(
     }
 
     /** The key is checked here and again by the repository. [onAdded] runs after it was stored, so the screen can clear the field. */
-    override fun addKey(nickname: String, secret: String, onAdded: () -> Unit) {
+    override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit) {
         keyProblem(secret)?.let { notice.value = AiNotice.KeyProblemFound(it); return }
-        launchSafely {
-            val name = nickname.trim().ifEmpty { "Key ${ui.value.state.keys.size + 1}" }
-            when (val r = services.aiKeys.add(provider, name, secret.trim())) {
-                is Outcome.Ok -> onAdded()
-                is Outcome.Failed -> notice.value = when (r.reason) {
-                    Failure.EMPTY_NAME -> AiNotice.KeyProblemFound(KeyProblem.EMPTY)
-                    Failure.INVALID_NAME -> AiNotice.KeyProblemFound(KeyProblem.TOO_SHORT)
-                    else -> AiNotice.Problem(r.reason)
+        if (!adding.compareAndSet(false, true)) return // a second tap on Save while the first is working
+        viewModelScope.launch {
+            try {
+                val name = nickname.trim().ifEmpty { nextKeyName(ui.value.state.keys.map { it.nickname }, defaultName) }
+                when (val r = services.aiKeys.add(provider, name, secret.trim())) {
+                    is Outcome.Ok -> { notice.value = AiNotice.KeySaved; onAdded() }
+                    is Outcome.Failed -> notice.value = when (r.reason) {
+                        Failure.EMPTY_NAME -> AiNotice.KeyProblemFound(KeyProblem.EMPTY)
+                        Failure.INVALID_NAME -> AiNotice.KeyProblemFound(KeyProblem.TOO_SHORT)
+                        else -> AiNotice.Problem(r.reason)
+                    }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notice.value = AiNotice.Problem(Failure.STORAGE) // never e.message
+            } finally {
+                adding.value = false
             }
         }
     }
@@ -134,32 +166,43 @@ internal class AiSettingsViewModel(
     override fun delete(id: Long) {
         saved[CONFIRM_DELETE] = null
         if (result.value?.first == id) result.value = null
-        launchSafely { services.aiKeys.delete(id) }
+        launchSafely { services.aiKeys.delete(id); notice.value = AiNotice.KeyRemoved }
     }
 
-    override fun testKey(id: Long) {
-        if (!testing.compareAndSet(null, id)) return
+    override fun testKey(id: Long) = runTest(id) { services.ai.testKey(id) }
+
+    override fun testSecret(secret: String) {
+        keyProblem(secret)?.let { notice.value = AiNotice.KeyProblemFound(it); return }
+        val key = secret.trim() // only held by this call
+        runTest(ENTERED) { services.ai.testSecret(key) }
+    }
+
+    private fun runTest(target: Long, call: suspend () -> KeyTest) {
+        if (!testing.compareAndSet(null, target)) return
         result.value = null
         viewModelScope.launch {
             val outcome = try {
-                services.ai.testKey(id)
+                call()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 KeyTest.Failed(AiStop.ProviderProblem) // never e.message: a provider error could echo a key
             }
-            result.value = id to outcome
+            if (outcome is KeyTest.Works) services.aiStore.models(provider)?.let { models.value = it } // the test saved the list
+            result.value = target to outcome
             testing.value = null
         }
     }
 
     override fun toggleModels() { saved[MODELS_OPEN] = !(saved.get<Boolean>(MODELS_OPEN) ?: false) }
 
-    override fun refreshModels() {
+    override fun refreshModels(secret: String?) {
+        val typed = secret?.trim()?.takeIf { it.isNotEmpty() }
+        if (typed != null) keyProblem(typed)?.let { notice.value = AiNotice.KeyProblemFound(it); return }
         if (!refreshing.compareAndSet(false, true)) return
         viewModelScope.launch {
             try {
-                when (val r = services.ai.refreshModels()) {
+                when (val r = services.ai.refreshModels(typed)) {
                     is Outcome.Ok -> {
                         models.value = ModelList(r.value, clock())
                         notice.value = AiNotice.ModelsRefreshed(r.value.size)
@@ -195,5 +238,28 @@ internal class AiSettingsViewModel(
     private companion object {
         const val MODELS_OPEN = "modelsOpen"
         const val CONFIRM_DELETE = "confirmDelete"
+    }
+}
+
+/** [AiSettingsUi.testedKey] for a key that was typed and not saved. Saved keys have IDs above 0. */
+internal const val ENTERED = 0L
+
+/** The first "Key n" not used yet, counting from the number of keys plus one. */
+internal fun nextKeyName(existing: List<String>, name: (Int) -> String): String {
+    var n = existing.size + 1
+    while (name(n) in existing) n++
+    return name(n)
+}
+
+/** The time of the next local midnight after [now], in epoch milliseconds. */
+internal fun nextMidnight(now: Long, zone: ZoneId): Long =
+    Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
+/** The time now, then again just after each midnight (also after a time zone or clock change, at the latest within a day). */
+internal fun midnightTicks(clock: () -> Long, zone: ZoneId): Flow<Long> = flow {
+    while (true) {
+        val now = clock()
+        emit(now)
+        delay((nextMidnight(now, zone) - now).coerceIn(1_000L, 24 * 3_600_000L) + 500L)
     }
 }

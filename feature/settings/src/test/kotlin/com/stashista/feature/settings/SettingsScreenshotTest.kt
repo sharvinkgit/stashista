@@ -124,14 +124,15 @@ class SettingsScreenshotTest {
         override fun setAiOn(on: Boolean) = Unit
         override fun setAutoSort(on: Boolean) = Unit
         override fun setSortReels(on: Boolean) = Unit
-        override fun addKey(nickname: String, secret: String, onAdded: () -> Unit) = Unit
+        override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit) = Unit
+        override fun testSecret(secret: String) = Unit
         override fun setKeyEnabled(id: Long, enabled: Boolean) = Unit
         override fun move(id: Long, up: Boolean) = Unit
         override fun askDelete(id: Long?) = Unit
         override fun delete(id: Long) = Unit
         override fun testKey(id: Long) = Unit
         override fun toggleModels() = Unit
-        override fun refreshModels() = Unit
+        override fun refreshModels(secret: String?) = Unit
         override fun setModel(job: AiJob, model: String?) = Unit
         override fun noticeShown() = Unit
     }

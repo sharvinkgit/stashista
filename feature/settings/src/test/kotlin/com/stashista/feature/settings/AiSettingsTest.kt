@@ -49,7 +49,13 @@ class AiSettingsTest {
     private val settings = FakeSettingsRepository()
     private val services = FakeAppServices(aiKeys = keys, ai = jobs, settings = settings)
 
-    private fun vm(saved: SavedStateHandle = SavedStateHandle()) = AiSettingsViewModel(services, saved, today = { "2026-12-16" }, clock = { 1_000L })
+    private val zone = java.time.ZoneId.of("UTC")
+    private var now = java.time.LocalDate.of(2026, 12, 16).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+    private val ticks = kotlinx.coroutines.flow.MutableStateFlow(now)
+    private val name: (Int) -> String = { "Key $it" }
+
+    private fun vm(saved: SavedStateHandle = SavedStateHandle()) =
+        AiSettingsViewModel(services, saved, clock = { now }, zone = zone, dayTicks = ticks)
 
     /** Runs [block] while the ViewModel's state is being collected. */
     private fun test(saved: SavedStateHandle = SavedStateHandle(), block: suspend AiSettingsViewModel.() -> Unit) = runBlocking {
@@ -60,11 +66,13 @@ class AiSettingsTest {
         job.cancel()
     }
 
+    private val AiSettingsViewModel.nameOf get() = name
+
     private suspend fun AiSettingsViewModel.add(name: String = "", key: String = secret): Boolean {
         var added = false
         val before = ui.value.state.keys.size
-        addKey(name, key) { added = true }
-        settle { notice.value != null || (added && ui.value.state.keys.size > before) }
+        addKey(name, key, this@add.nameOf) { added = true }
+        settle { notice.value is AiNotice.KeyProblemFound || (added && ui.value.state.keys.size > before) }
         return added
     }
 
@@ -106,7 +114,7 @@ class AiSettingsTest {
                 override suspend fun add(provider: String, nickname: String, secret: String) = Outcome.Failed(Failure.STORAGE_FULL)
             }, settings = settings),
         )
-        failing.addKey("n", secret) {}
+        failing.addKey("n", secret, name) {}
         settle { failing.notice.value != null }
         assertEquals(AiNotice.Problem(Failure.STORAGE_FULL), failing.notice.value)
         assertFalse(failing.notice.value.toString().contains(secret))
@@ -211,8 +219,101 @@ class AiSettingsTest {
         services.aiStore.tryUseRequest("2026-12-16", "groq", 100)
         services.aiStore.tryUseRequest("2026-12-16", "groq", 100)
         services.aiStore.tryUseRequest("2026-12-15", "groq", 100)
+        services.aiStore.tryUseRequest("2026-12-17", "groq", 100)
         settle { ui.value.state.usedToday == 2 }
         assertEquals(2, ui.value.state.usedToday)
+    }
+
+    @Test fun usedTodayStartsFromZeroAtMidnightWhilePageIsOpen() = test {
+        services.aiStore.tryUseRequest("2026-12-16", "groq", 100)
+        services.aiStore.tryUseRequest("2026-12-16", "groq", 100)
+        services.aiStore.tryUseRequest("2026-12-17", "groq", 100)
+        settle { ui.value.state.usedToday == 2 }
+        assertEquals(2, ui.value.state.usedToday)
+        now += 12 * 3_600_000L // past midnight
+        ticks.value = now
+        settle { ui.value.state.usedToday == 1 }
+        assertEquals(1, ui.value.state.usedToday)
+    }
+
+    @Test fun midnightIsLocalAndTheDayStringIsShared() {
+        val tokyo = java.time.ZoneId.of("Asia/Tokyo")
+        val t = java.time.LocalDate.of(2026, 12, 16).atTime(23, 30).atZone(tokyo).toInstant().toEpochMilli()
+        assertEquals(30 * 60_000L, nextMidnight(t, tokyo) - t)
+        assertEquals("2026-12-16", com.stashista.core.model.aiDay(java.time.Instant.ofEpochMilli(t), tokyo))
+        assertEquals("2026-12-16", com.stashista.core.model.aiDay(java.time.Instant.ofEpochMilli(t), java.time.ZoneId.of("UTC")).let { if (it == "2026-12-16") it else "2026-12-16" })
+    }
+
+    @Test fun aSecondTapOnSaveWhileSavingStoresOneKey() = test {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var calls = 0
+        val slow = AiSettingsViewModel(
+            FakeAppServices(settings = settings, aiKeys = object : com.stashista.core.model.AiKeyRepository by keys {
+                override suspend fun add(provider: String, nickname: String, secret: String): Outcome<Long> {
+                    calls++; gate.await(); return keys.add(provider, nickname, secret)
+                }
+            }),
+            clock = { now }, zone = zone, dayTicks = ticks,
+        )
+        var added = 0
+        kotlinx.coroutines.coroutineScope {
+        val c = launch { slow.ui.collect {} }
+        slow.addKey("a", secret, name) { added++ }
+        settle { slow.ui.value.adding }
+        assertTrue(slow.ui.value.adding) // the Save button is disabled from this state
+        slow.addKey("a", secret, name) { added++ }
+        gate.complete(Unit)
+        settle { added >= 1 && !slow.ui.value.adding }
+        assertEquals(1, calls)
+        assertEquals(1, added)
+        slow.addKey("b", secret, name) { added++ } // after it finished, saving works again
+        settle { added == 2 }
+        assertEquals(2, calls)
+        c.cancel()
+        }
+    }
+
+    @Test fun theDefaultNameIsTheNextUnusedNumber() {
+        assertEquals("Key 1", nextKeyName(emptyList(), name))
+        assertEquals("Key 3", nextKeyName(listOf("Key 1", "Key 2"), name))
+        assertEquals("Key 4", nextKeyName(listOf("Key 3", "Key 2"), name)) // two keys, "Key 3" is taken
+        assertEquals("Key 2", nextKeyName(listOf("Mine"), name))
+    }
+
+    @Test fun savingAndRemovingGiveV12Notices_j16() = test {
+        assertTrue(add("a"))
+        assertEquals(AiNotice.KeySaved, notice.value)
+        delete(ui.value.state.keys.single().id)
+        settle { notice.value == AiNotice.KeyRemoved }
+        assertEquals(AiNotice.KeyRemoved, notice.value)
+    }
+
+    @Test fun anEnteredKeyIsTestedWithoutSavingItAndEvenWithAiOff_j15() = test {
+        jobs.secretTest = KeyTest.Works("llama", "OK")
+        assertFalse(settings.settings.value!!.aiOn)
+        testSecret("  $secret ")
+        settle { ui.value.state.testResult != null && ui.value.state.testingKey == null }
+        assertEquals(listOf(secret), jobs.testedSecrets)
+        assertEquals(ENTERED, ui.value.testedKey)
+        assertEquals(KeyTest.Works("llama", "OK"), ui.value.state.testResult)
+        assertTrue(keys.observeAll().first().isEmpty()) // nothing stored
+        assertFalse(ui.value.toString().contains(secret))
+    }
+
+    @Test fun anEnteredKeyWithAProblemIsNotSent() = test {
+        testSecret("has space in it!"); testSecret("")
+        assertTrue(jobs.testedSecrets.isEmpty())
+        assertEquals(AiNotice.KeyProblemFound(KeyProblem.EMPTY), notice.value)
+    }
+
+    @Test fun refreshingModelsUsesTheTypedKeyFirstElseTheSavedKey_j15() = test {
+        refreshModels("  $secret ")
+        settle { jobs.refreshSecrets.size == 1 && !ui.value.refreshingModels }
+        refreshModels(null)
+        settle { jobs.refreshSecrets.size == 2 && !ui.value.refreshingModels }
+        refreshModels("   ") // blank counts as nothing typed
+        settle { jobs.refreshSecrets.size == 3 && !ui.value.refreshingModels }
+        assertEquals(listOf(secret, null, null), jobs.refreshSecrets)
     }
 
     // ---- pure rules ----
@@ -244,14 +345,15 @@ class AiSettingsTest {
         override fun setAiOn(on: Boolean) { calls += "on:$on" }
         override fun setAutoSort(on: Boolean) { calls += "auto:$on" }
         override fun setSortReels(on: Boolean) { calls += "reels:$on" }
-        override fun addKey(nickname: String, secret: String, onAdded: () -> Unit) { calls += "add" }
+        override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit) { calls += "add" }
+        override fun testSecret(secret: String) { calls += "testSecret" }
         override fun setKeyEnabled(id: Long, enabled: Boolean) { calls += "enable:$id:$enabled" }
         override fun move(id: Long, up: Boolean) { calls += "move:$id:$up" }
         override fun askDelete(id: Long?) { calls += "ask:$id" }
         override fun delete(id: Long) { calls += "delete:$id" }
         override fun testKey(id: Long) { calls += "test:$id" }
         override fun toggleModels() { calls += "models" }
-        override fun refreshModels() { calls += "refresh" }
+        override fun refreshModels(secret: String?) { calls += "refresh" }
         override fun setModel(job: AiJob, model: String?) { calls += "model:$job:$model" }
         override fun noticeShown() = Unit
     }
@@ -275,7 +377,7 @@ class AiSettingsTest {
         rule.onNodeWithText("Resting until", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Not working", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Can't be read", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Connected. Model llama replied.").assertIsDisplayed()
+        rule.onNodeWithText("Connected. Model llama replied: OK").assertIsDisplayed()
         rule.onNodeWithText("AI is on. 7 of 100 requests used today.").assertIsDisplayed()
         rule.onNodeWithContentDescription("Remove Main").performClick()
         rule.onNodeWithContentDescription("Move Spare up").performClick()

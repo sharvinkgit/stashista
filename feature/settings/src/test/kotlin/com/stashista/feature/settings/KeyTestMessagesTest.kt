@@ -14,10 +14,10 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class KeyTestMessagesTest {
     private val r = ApplicationProvider.getApplicationContext<android.content.Context>().resources
-    private fun msg(result: KeyTest) = keyTestMessage(r, result) { "TIME:$it" }
+    private fun msg(result: KeyTest) = keyTestMessage(r, result, time = { "TIME:$it" })
 
     @Test fun aWorkingKeyNamesTheModelThatReplied() =
-        assertEquals("Connected. Model llama-3 replied.", msg(KeyTest.Works("llama-3", "OK")))
+        assertEquals("Connected. Model llama-3 replied: OK", msg(KeyTest.Works("llama-3", "OK")))
 
     @Test fun aRejectedKeyIsToldApartFromOtherProblems() {
         assertEquals("The key was not accepted. Check that the whole gsk_ key was pasted.", msg(KeyTest.Failed(null)))
@@ -25,7 +25,7 @@ class KeyTestMessagesTest {
 
     @Test fun eachStopHasItsOwnSentence() {
         assertEquals("Enter or save an API key first.", msg(KeyTest.Failed(AiStop.NoKey)))
-        assertEquals("Turn on AI mode first.", msg(KeyTest.Failed(AiStop.SwitchedOff)))
+        assertEquals("The test could not run. Try again.", msg(KeyTest.Failed(AiStop.SwitchedOff))) // a key test ignores the AI switch
         assertEquals("The daily limit is reached. Try again tomorrow.", msg(KeyTest.Failed(AiStop.DailyLimit)))
         assertEquals("No internet connection.", msg(KeyTest.Failed(AiStop.Offline)))
         assertEquals("The provider had a problem. Try again later.", msg(KeyTest.Failed(AiStop.ProviderProblem)))
@@ -41,8 +41,16 @@ class KeyTestMessagesTest {
         assertEquals(all.size, all.toSet().size)
     }
 
-    @Test fun theProviderReplyIsNeverShown() {
-        assertFalse(msg(KeyTest.Works("m", "gsk_SECRET")).contains("gsk_SECRET"))
+    @Test fun theReplyIsPlainTextCutTo40AndNeverLooksLikeAKey() {
+        assertEquals("Connected. Model m replied: OK", msg(KeyTest.Works("m", "OK")))
+        assertEquals("Connected. Model m replied: ${"x".repeat(40)}", msg(KeyTest.Works("m", "x".repeat(100))))
+        assertEquals("Connected. Model m replied: a b", msg(KeyTest.Works("m", "a\n\n  b")))
+        assertFalse(msg(KeyTest.Works("m", "my key gsk_SECRET123")).contains("gsk_SECRET"))
+    }
+
+    @Test fun theModelCountIsAddedWhenKnown() {
+        assertEquals("Connected. Model m replied: OK \u00b7 3 models available", keyTestMessage(r, KeyTest.Works("m", "OK"), { "" }, 3))
+        assertEquals("Connected. Model m replied: OK \u00b7 1 model available", keyTestMessage(r, KeyTest.Works("m", "OK"), { "" }, 1))
     }
 
     @Test fun statusTextsNameEveryState() {

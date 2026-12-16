@@ -182,9 +182,17 @@
     <string name="ai_test_works">Connected. Model %1$s replied.</string>
     <string name="ai_test_rejected">The key was not accepted. Check that the whole gsk_ key was pasted.</string>
     <string name="ai_test_no_key">Enter or save an API key first.</string>
-    <string name="ai_test_off">Turn on AI mode first.</string>
+    <string name="ai_test_failed">The test could not run. Try again.</string>
+    <string name="ai_test_works_reply">Connected. Model %1$s replied: %2$s</string>
     <string name="ai_test_daily_limit">The daily limit is reached. Try again tomorrow.</string>
     <string name="ai_test_resting">The provider asked to wait. Try again after %1$s.</string>
     <string name="ai_test_offline">No internet connection.</string>
     <string name="ai_test_provider">The provider had a problem. Try again later.</string>
+    <string name="ai_key_default">Key %1$d</string>
+    <string name="ai_job_choice">%1$s: %2$s</string>
+    <string name="ai_add_test">Test</string>
+    <string name="ai_testing_entered">Testing the entered key…</string>
+    <string name="ai_testing_saved">Testing the saved key…</string>
+    <string name="ai_notice_saved">API key saved</string>
+    <string name="ai_notice_removed">API key removed</string>
 </resources>

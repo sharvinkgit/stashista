@@ -103,6 +103,7 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
     BackHandler(onBack = onBack)
     val state = ui.state
     val settings = state.settings
+    var typed by remember { mutableStateOf("") } // the key being entered: in memory only, never saved state
     val usable = state.keys.any { keyStatus(it, now) is KeyStatus.Working }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -147,10 +148,14 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
                         key, keyStatus(key, now), first = index == 0, last = index == state.keys.lastIndex,
                         testing = state.testingKey == key.id, anyTesting = state.testingKey != null,
                         result = if (ui.testedKey == key.id) state.testResult else null,
+                        modelCount = state.models?.models?.size,
                         actions = actions, resources = resources,
                     )
                 }
-                AddKeyForm(actions)
+                AddKeyForm(
+                    typed, { typed = it }, actions, adding = ui.adding, testing = state.testingKey == ENTERED, anyTesting = state.testingKey != null,
+                    result = if (ui.testedKey == ENTERED) state.testResult else null, modelCount = state.models?.models?.size, resources = resources,
+                )
             }
 
             AiSection(R.string.ai_models) {
@@ -171,7 +176,7 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
                     }
                     Icon(if (open) StashistaIcons.ChevronUp else StashistaIcons.ChevronDown, stringResource(if (open) R.string.ai_models_hide else R.string.ai_models_show))
                 }
-                if (open) ModelsBody(ui, actions)
+                if (open) ModelsBody(ui, typed, actions)
             }
         }
         SnackbarHost(snackbar)
@@ -227,6 +232,7 @@ private fun KeyRow(
     testing: Boolean,
     anyTesting: Boolean,
     result: KeyTest?,
+    modelCount: Int?,
     actions: AiSettingsActions,
     resources: Resources,
 ) {
@@ -254,8 +260,12 @@ private fun KeyRow(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
             TextButton({ actions.testKey(key.id) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = !anyTesting) {
-                if (testing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                else Text(stringResource(R.string.ai_key_test))
+                if (testing) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text(stringResource(R.string.ai_testing_saved), Modifier.padding(start = Spacing.s))
+                } else {
+                    Text(stringResource(R.string.ai_key_test))
+                }
             }
             IconButton({ actions.move(key.id, up = true) }, Modifier.defaultMinSize(Spacing.touchTarget, Spacing.touchTarget), enabled = !first) {
                 Icon(StashistaIcons.ChevronUp, stringResource(R.string.ai_key_up, key.nickname))
@@ -269,7 +279,7 @@ private fun KeyRow(
         }
         result?.let {
             Text(
-                keyTestMessage(resources, it, ::formatTime), style = MaterialTheme.typography.bodySmall,
+                keyTestMessage(resources, it, ::formatTime, modelCount), style = MaterialTheme.typography.bodySmall,
                 color = if (it is KeyTest.Works) colors.text else colors.error,
             )
         }
@@ -277,14 +287,23 @@ private fun KeyRow(
 }
 
 /**
- * The text of the new key is only in `remember`: not in saved state, not in the ViewModel. It is cleared as soon as the key is
- * stored. The field is masked until the user asks to see it, and asks for no suggestions or autocorrect.
+ * The text of the new key is held by the caller in `remember`: not in saved state, not in the ViewModel. It is cleared as soon as the
+ * key is stored. The field is masked until the user asks to see it, and asks for no suggestions or autocorrect.
  */
 @Composable
-private fun AddKeyForm(actions: AiSettingsActions) {
+private fun AddKeyForm(
+    secret: String,
+    onSecret: (String) -> Unit,
+    actions: AiSettingsActions,
+    adding: Boolean,
+    testing: Boolean,
+    anyTesting: Boolean,
+    result: KeyTest?,
+    modelCount: Int?,
+    resources: Resources,
+) {
     val colors = StashistaTheme.colors
     var nickname by remember { mutableStateOf("") }
-    var secret by remember { mutableStateOf("") }
     var reveal by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<KeyProblem?>(null) }
     val uri = LocalUriHandler.current
@@ -297,7 +316,7 @@ private fun AddKeyForm(actions: AiSettingsActions) {
             shape = StashistaTheme.shapes.field,
         )
         OutlinedTextField(
-            secret, { secret = it; problem = null }, Modifier.fillMaxWidth(),
+            secret, { onSecret(it); problem = null }, Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.ai_add_key)) }, singleLine = true,
             isError = problem != null,
             supportingText = problem?.let { { Text(keyProblemText(it)) } },
@@ -312,21 +331,41 @@ private fun AddKeyForm(actions: AiSettingsActions) {
             TextButton({ reveal = !reveal }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
                 Text(stringResource(if (reveal) R.string.ai_add_hide else R.string.ai_add_show))
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                { problem = keyProblem(secret); if (problem == null) actions.testSecret(secret) },
+                Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = !anyTesting && !adding, shape = StashistaTheme.shapes.button,
+            ) {
+                if (testing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                else Text(stringResource(R.string.ai_add_test))
+            }
             Button(
                 {
                     val found = keyProblem(secret)
                     problem = found
-                    if (found == null) actions.addKey(nickname, secret) { secret = ""; nickname = ""; reveal = false }
+                    if (found == null) {
+                        actions.addKey(nickname, secret, { resources.getString(R.string.ai_key_default, it) }) {
+                            onSecret(""); nickname = ""; reveal = false
+                        }
+                    }
                 },
-                Modifier.defaultMinSize(minHeight = Spacing.touchTarget), shape = StashistaTheme.shapes.button,
+                Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = !adding, shape = StashistaTheme.shapes.button,
             ) { Text(stringResource(R.string.ai_add_save)) }
+        }
+        if (testing) Text(stringResource(R.string.ai_testing_entered), style = MaterialTheme.typography.bodySmall, color = colors.text2)
+        result?.let {
+            Text(
+                keyTestMessage(resources, it, ::formatTime, modelCount), style = MaterialTheme.typography.bodySmall,
+                color = if (it is KeyTest.Works) colors.text else colors.error,
+            )
         }
         Text(stringResource(R.string.ai_add_privacy), style = MaterialTheme.typography.bodySmall, color = colors.text2)
     }
 }
 
 @Composable
-private fun ModelsBody(ui: AiSettingsUi, actions: AiSettingsActions) {
+private fun ModelsBody(ui: AiSettingsUi, typed: String, actions: AiSettingsActions) {
     val colors = StashistaTheme.colors
     val state = ui.state
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
@@ -343,7 +382,7 @@ private fun ModelsBody(ui: AiSettingsUi, actions: AiSettingsActions) {
                     { menu = true }, Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.touchTarget), shape = StashistaTheme.shapes.button,
                 ) {
                     Text(
-                        jobName + ": " + (chosen ?: stringResource(R.string.ai_model_auto)),
+                        stringResource(R.string.ai_job_choice, jobName, chosen ?: stringResource(R.string.ai_model_auto)),
                         Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Icon(StashistaIcons.ChevronDown, null)
@@ -359,7 +398,7 @@ private fun ModelsBody(ui: AiSettingsUi, actions: AiSettingsActions) {
             }
         }
         OutlinedButton(
-            actions::refreshModels, Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
+            { actions.refreshModels(typed.trim().ifEmpty { null }) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
             enabled = !ui.refreshingModels, shape = StashistaTheme.shapes.button,
         ) {
             if (ui.refreshingModels) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -389,6 +428,8 @@ internal fun keyStatusText(r: Resources, status: KeyStatus): String = when (stat
 }
 
 internal fun aiNoticeText(r: Resources, notice: AiNotice): String = when (notice) {
+    AiNotice.KeySaved -> r.getString(R.string.ai_notice_saved)
+    AiNotice.KeyRemoved -> r.getString(R.string.ai_notice_removed)
     is AiNotice.KeyProblemFound -> r.getString(
         when (notice.problem) {
             KeyProblem.EMPTY -> R.string.ai_problem_empty
