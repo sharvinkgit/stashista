@@ -9,6 +9,8 @@ import com.stashista.core.data.SqliteFolderRepository
 import com.stashista.core.data.SqliteHistoryRepository
 import com.stashista.core.data.SqliteLinkRepository
 import com.stashista.core.data.SqlitePendingRepository
+import com.stashista.core.data.SqliteAiKeyRepository
+import com.stashista.core.data.SqliteAiStore
 import com.stashista.core.data.SqlitePersonalDetailsRepository
 import com.stashista.core.data.SqliteSettingsRepository
 import com.stashista.core.data.SqliteSitePriceRepository
@@ -83,6 +85,8 @@ class AppContainer(context: Context) {
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
         .build()
 
+    private val secretStore = KeystoreSecretStore()
+
     val services: AppServices = FakeAppServices(
         pending = pending,
         links = links,
@@ -90,7 +94,9 @@ class AppContainer(context: Context) {
         creators = creators,
         sitePrices = sitePriceRepo,
         history = SqliteHistoryRepository(database),
-        personalDetails = SqlitePersonalDetailsRepository(database, KeystoreSecretStore()),
+        personalDetails = SqlitePersonalDetailsRepository(database, secretStore),
+        aiKeys = SqliteAiKeyRepository(database, secretStore),
+        aiStore = SqliteAiStore(database),
         settings = settings,
         pipeline = pipeline,
         organizer = DefaultLinkOrganizer(scope, links, folders),
