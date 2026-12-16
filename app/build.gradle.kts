@@ -1,6 +1,7 @@
 plugins {
     id("stashista.android-app")
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -44,10 +45,22 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.work.runtime)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.profileinstaller)
+    "baselineProfile"(project(":benchmark"))
 
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     // Test host activity for Compose tests. It is exported, so ManifestSecurityTest names it as the one debug-only extra.
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+androidComponents {
+    onVariants { variant ->
+        // The seeding code (P2-18) exists in the two speed-test builds only; debug and release never compile it.
+        if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
+            variant.sources.manifests?.addStaticManifestFile("src/${variant.name}/AndroidManifest.xml")
+            variant.sources.kotlin?.addStaticSourceDirectory("src/benchmarkSeed/kotlin")
+        }
+    }
 }
