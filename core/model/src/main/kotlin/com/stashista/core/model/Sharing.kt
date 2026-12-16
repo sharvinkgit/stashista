@@ -76,6 +76,16 @@ interface StagedImport { // rows are in a temporary database, not in memory
 
 enum class PrivacyWarning { SECRET_IN_URL, LOCAL_ADDRESS }
 
+enum class ShareTarget { WHATSAPP, ANY_APP }
+
+/** Implemented in :app. Starts the system share; never takes an Intent from outside. */
+interface ShareSender {
+    val hasWhatsApp: Boolean // com.whatsapp or com.whatsapp.w4b installed (listed in <queries>)
+    fun sendText(text: String, subject: String?, target: ShareTarget): Outcome<Unit> // NOT_FOUND = no app
+    /** [contentUri] must be one SharePlanner.createFile returned. Read-only grant, type application/octet-stream. */
+    fun sendFile(contentUri: String, target: ShareTarget): Outcome<Unit>
+}
+
 interface SharePlanner { // what would be sent, before anything is written
     suspend fun plan(ref: FolderSourceRef): SharePlan
     /** Returns a content:// address. */

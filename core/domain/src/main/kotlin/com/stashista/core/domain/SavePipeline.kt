@@ -275,6 +275,9 @@ class DefaultSavePipeline(
         }
     }
 
+    // shortcut: not built yet, nothing is undone; P4-11a implements it before the Undo button exists (P4-11).
+    override suspend fun cancel(url: String, since: Long): Boolean = false
+
     override suspend fun copyIntoLibrary(source: FolderSource, linkIds: Set<Long>, folderPath: String?): CopyResult {
         val folder = folderPath?.let(FolderNormalizer::normalizePath)?.takeIf { it.isNotBlank() }
         val time = now()

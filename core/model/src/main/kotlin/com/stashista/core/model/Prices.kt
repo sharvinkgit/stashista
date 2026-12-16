@@ -20,6 +20,11 @@ interface SitePriceRepository {
     suspend fun put(range: SitePriceRange)
     suspend fun isDue(domain: String, now: Long): Boolean
     suspend fun recordFailure(domain: String, now: Long) // wait 1, 2, 4, then 7 days
+    /**
+     * One transaction: true and records [now] as site_checks.ai_checked_at when [domain] was not AI-checked in the last
+     * 30 days and fewer than [dailyLimit] domains have ai_checked_at >= [dayStart]. Counted before sending, like tryUseRequest.
+     */
+    suspend fun tryReserveAiCheck(domain: String, now: Long, dayStart: Long, dailyLimit: Int = 10): Boolean
 }
 
 data class RefreshState(val running: Boolean = false, val done: Int = 0, val total: Int = 0, val updated: Int = 0)

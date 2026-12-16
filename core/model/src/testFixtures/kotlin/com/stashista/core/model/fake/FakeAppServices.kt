@@ -28,6 +28,7 @@ import com.stashista.core.model.SavePipeline
 import com.stashista.core.model.SettingsGroup
 import com.stashista.core.model.SettingsRepository
 import com.stashista.core.model.SharePlanner
+import com.stashista.core.model.ShareSender
 import com.stashista.core.model.ShredService
 import com.stashista.core.model.SitePriceRepository
 
@@ -62,6 +63,7 @@ class FakeAppServices(
     override val backup: BackupService = FakeBackupService(),
     override val shred: ShredService = FakeShredService(),
     override val photos: PhotoSanitizer = FakePhotoSanitizer(),
+    override val sender: ShareSender = FakeShareSender(),
 ) : AppServices
 
 /** Records every navigation call as text, for example `openCreator(instagram:ana)`. */

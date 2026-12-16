@@ -12,6 +12,7 @@ import com.stashista.core.model.SaveResult
 import com.stashista.core.model.SaveSource
 import com.stashista.core.model.SecretPurpose
 import com.stashista.core.model.SecretRead
+import com.stashista.core.model.SharedProfile
 import com.stashista.core.model.TagSource
 import com.stashista.core.model.ThemeMode
 import kotlinx.coroutines.Dispatchers
@@ -208,5 +209,32 @@ class FakeAppServicesTest {
         assertEquals(SecretRead.Lost, store.open(SecretPurpose.API_KEYS, "api_keys/2/secret", sealed))
         store.destroy(SecretPurpose.API_KEYS)
         assertEquals(SecretRead.Lost, store.open(SecretPurpose.API_KEYS, "api_keys/1/secret", sealed))
+    }
+
+    @Test
+    fun `snapshot titles follow the contract rule`() = runTest {
+        fun staged(library: Boolean) = FakeStagedImport(
+            SharedProfile(library, "ab".repeat(16), "asha", if (library) null else "Shoes", null, "2026-12-16", null),
+        )
+        val titles = List(3) { (services.profiles.saveSnapshot(staged(false)) as Outcome.Ok).value.title } +
+            (services.profiles.saveSnapshot(staged(true)) as Outcome.Ok).value.title
+
+        assertEquals(listOf("asha Shoes", "asha Shoes 2026-12-16", "asha Shoes 2026-12-16 (2)", "asha library"), titles)
+        val saved = services.profiles.observeSaved().first().first()
+        assertEquals("ab".repeat(16), saved.shareId)
+        services.profiles.setSavedPhoto(saved.id, "p.jpg")
+        assertEquals("p.jpg", services.profiles.saved(saved.id)?.photoFile)
+    }
+
+    @Test
+    fun `profile link IDs come newest first`() = runTest {
+        val profile = (services.profiles.create("Asha", "", null) as Outcome.Ok).value
+        val old = save(fakeLink("https://a.com", createdAt = 1))
+        val new = save(fakeLink("https://b.com", createdAt = 2))
+        save(fakeLink("https://c.com", createdAt = 3))
+        services.profiles.addLinks(profile, listOf(old, new))
+
+        assertEquals(listOf(new, old), services.profiles.linkIds(profile))
+        assertEquals(32, services.profiles.mine(profile)?.shareId?.length)
     }
 }
