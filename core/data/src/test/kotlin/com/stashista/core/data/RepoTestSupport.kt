@@ -21,6 +21,8 @@ class Env(private val scope: kotlinx.coroutines.CoroutineScope) {
     val creators = SqliteCreatorRepository(db, now)
     val sitePrices = SqliteSitePriceRepository(db)
     val history = SqliteHistoryRepository(db, now)
+    val photosDir: java.io.File = java.nio.file.Files.createTempDirectory("stashista-photos").toFile()
+    val profiles = SqliteProfileRepository(db, { photosDir }, now)
     val secrets = FakeSecretStore()
     val personal = SqlitePersonalDetailsRepository(db, secrets)
     val aiKeys = SqliteAiKeyRepository(db, secrets, now)

@@ -3,12 +3,14 @@ package com.stashista.core.data
 import com.stashista.core.model.FolderSource
 import com.stashista.core.model.SourceAbility
 import com.stashista.core.model.TagSource
+import app.cash.turbine.test
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,10 +18,21 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * What every [FolderSource] promises. Subclass and implement [source] over a source holding: a link in "Social/Instagram"
- * tagged "Shopping/Products". P4 reuses this for profile sources.
+ * tagged "Shopping/Products". The profile sources run the same contract (ProfileFolderSourceContractTest).
  */
 abstract class FolderSourceContract {
     abstract suspend fun source(): FolderSource
+
+    /** Announces a commit that changes nothing in the source's data, so a flow must not emit again. */
+    open fun noise() {}
+
+    /** Adds one link to what the source shows. */
+    abstract suspend fun change()
+
+    abstract val expectedAbilities: Set<SourceAbility>
+
+    /** Deletes what the source shows; false when the source cannot go away (the library). */
+    open suspend fun removeSource(): Boolean = false
 
     @Test
     fun treeCountsDistinctLinksAndTotalsNeverBelowDirect() = runTest {
@@ -40,19 +53,54 @@ abstract class FolderSourceContract {
     }
 
     @Test
+    fun firstValueComesAtOnceAndLaterOnesOnlyOnChange() = runTest {
+        val s = source()
+        s.observeTree().test {
+            val first = awaitItem()
+            noise() // no data change: no emission, so the next item is the one after change()
+            change()
+            assertEquals(first.linkCount + 1, awaitItem().linkCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+        s.observeLinks(null).test {
+            val first = awaitItem()
+            noise()
+            change()
+            assertEquals(first.size + 1, awaitItem().size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun infoIsNullAfterTheSourceIsDeleted() = runTest {
+        val s = source()
+        if (!removeSource()) return@runTest
+        assertNull(s.observeInfo().first())
+    }
+
+    @Test
     fun infoAndAbilitiesAreSet() = runTest {
         val s = source()
         assertNotNull(s.observeInfo().first())
-        assertTrue(s.abilities.isNotEmpty() && SourceAbility.COPY_OUT in s.abilities)
+        assertEquals(expectedAbilities, s.abilities)
     }
 }
 
 @RunWith(RobolectricTestRunner::class)
 class LibraryFolderSourceContractTest : FolderSourceContract() {
+    private lateinit var env: Env
+    override val expectedAbilities = setOf(
+        SourceAbility.EDIT_FOLDERS, SourceAbility.EDIT_LINKS, SourceAbility.ORGANIZE,
+        SourceAbility.COPY_OUT, SourceAbility.SHARE, SourceAbility.PICTURES_AT_ONCE,
+    )
+
     override suspend fun source(): FolderSource {
-        val env = Env(CoroutineScope(Dispatchers.Unconfined))
+        env = Env(CoroutineScope(Dispatchers.Unconfined))
         val id = env.links.save(link("https://a.test/1", folder = "Social/Instagram")).id
         env.links.addTag(listOf(id), "Shopping/Products", TagSource.USER)
         return LibraryFolderSource(env.db, env.links)
     }
+
+    override fun noise() = env.db.notifyChanged("links", "folders")
+    override suspend fun change() { env.links.save(link("https://a.test/${System.nanoTime()}", folder = "Other")) }
 }

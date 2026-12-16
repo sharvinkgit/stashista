@@ -70,6 +70,7 @@ interface StagedImport { // rows are in a temporary database, not in memory
     val folderCount: Int
     val skipped: Int
     suspend fun folders(): List<String> // also the empty ones
+    /** Must not touch the database: saveSnapshot collects it on the single database writer thread (runBlocking). */
     fun links(): Flow<SharedLink>
     suspend fun discard()
 }
