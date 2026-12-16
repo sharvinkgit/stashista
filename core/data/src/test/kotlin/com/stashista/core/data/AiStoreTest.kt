@@ -65,6 +65,12 @@ class AiStoreTest {
     }
 
     @Test
+    fun enqueueForADeletedLinkDoesNothing() = envTest { e ->
+        e.aiStore.enqueue(AiItem(999, "k", "u", "t", "d", "x", LinkCategory.WEBSITE, emptyList()), AiJob.SORT)
+        assertEquals(0L, e.count("ai_queue"))
+    }
+
+    @Test
     fun retryWithoutAnAttemptDoesNotCount_nextDueIsTheEarliest_finishRemoves() = envTest { e ->
         val a = e.queued("https://a.example/1"); val b = e.queued("https://a.example/2")
         assertNull(e.aiStore.nextDue())

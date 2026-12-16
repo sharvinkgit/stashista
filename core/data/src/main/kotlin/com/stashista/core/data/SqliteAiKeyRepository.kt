@@ -60,11 +60,11 @@ class SqliteAiKeyRepository(
             }
         }
 
-    /** A blank key gives [Failure.EMPTY_NAME]; a key with spaces or line breaks gives [Failure.INVALID_NAME] (J16). */
+    /** A blank key gives [Failure.EMPTY_NAME]; a key with spaces or line breaks, or under 12 characters, gives [Failure.INVALID_NAME] (J16). */
     override suspend fun add(provider: String, nickname: String, secret: String): Outcome<Long> {
         val key = secret.trim()
         if (key.isEmpty()) return Outcome.Failed(Failure.EMPTY_NAME)
-        if (key.any(Char::isWhitespace)) return Outcome.Failed(Failure.INVALID_NAME)
+        if (key.any(Char::isWhitespace) || key.length < MIN_KEY_LENGTH) return Outcome.Failed(Failure.INVALID_NAME) // last4 must not be the whole key
         val secretId = newSecretId()
         val sealed = when (val s = secrets.seal(SecretPurpose.API_KEYS, place(secretId), key)) {
             is Outcome.Failed -> return s
@@ -153,6 +153,10 @@ class SqliteAiKeyRepository(
         db.write("api_keys") { d ->
             d.update("api_keys", ContentValues().apply { put("state", KeyState.NOT_WORKING.name) }, "id = ?", arrayOf(id.toString()))
         }
+    }
+
+    private companion object {
+        const val MIN_KEY_LENGTH = 12
     }
 
     private fun place(secretId: String) = "api_keys/$secretId/v1"

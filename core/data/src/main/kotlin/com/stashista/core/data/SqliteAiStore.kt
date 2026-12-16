@@ -75,6 +75,8 @@ class SqliteAiStore(
     override suspend fun enqueue(item: AiItem, job: AiJob) {
         val t = now()
         db.write("ai_queue") { d ->
+            // a link deleted meanwhile has nothing to queue: the foreign key would refuse it
+            if (!d.rawQuery("SELECT 1 FROM links WHERE id = ?", arrayOf(item.linkId.toString())).use { it.moveToFirst() }) return@write
             // A link already waiting keeps its place and its attempts; only its text is refreshed.
             val updated = d.update("ai_queue", ContentValues().apply { put("input", AiQueueCodec.encode(item)) }, "link_id = ? AND job = ?", arrayOf(item.linkId.toString(), job.name))
             if (updated == 0) {

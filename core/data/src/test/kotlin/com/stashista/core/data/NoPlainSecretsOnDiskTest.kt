@@ -1,5 +1,6 @@
 package com.stashista.core.data
 
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,10 +60,24 @@ class NoPlainSecretsOnDiskTest {
     }
 
     @Test
-    fun errorsAndToStringNeverShowTheKey() {
-        val info = com.stashista.core.model.AiKeyInfo(1, "groq", "mine", testKey.takeLast(4), true, com.stashista.core.model.KeyState.OK, null)
-        assertFalse(info.toString().contains(testKey))
-        assertFalse(SecretBusyException().toString().contains(testKey))
+    fun listsAndFailuresNeverShowTheKey() {
+        val db = newDb()
+        try {
+            kotlinx.coroutines.runBlocking {
+                val store = ScramblingSecretStore()
+                val repo = SqliteAiKeyRepository(db, store)
+                val id = (repo.add("groq", "mine", testKey) as com.stashista.core.model.Outcome.Ok).value
+                assertFalse(repo.observeAll().first().toString().contains(testKey))
+                val failing = com.stashista.core.model.fake.FakeSecretStore().apply { sealFailure = com.stashista.core.model.Failure.SECRET_BUSY }
+                assertFalse(SqliteAiKeyRepository(db, failing).add("groq", "n", testKey).toString().contains(testKey))
+                val lost = com.stashista.core.model.fake.FakeSecretStore() // never sealed this row: opening says Lost
+                assertFalse(SqliteAiKeyRepository(db, lost).secret(id).toString().contains(testKey))
+                assertTrue(SqliteAiKeyRepository(db, lost).secret(id) is com.stashista.core.model.Outcome.Failed)
+                assertFalse(SecretBusyException().toString().contains(testKey))
+            }
+        } finally {
+            db.close()
+        }
     }
 
     private fun indexOf(hay: ByteArray, needle: ByteArray): Int {

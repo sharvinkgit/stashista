@@ -36,7 +36,9 @@ class AiKeyRepositoryTest {
     fun blankAndSpacedKeysAreRefused_j16() = envTest { e ->
         assertEquals(Outcome.Failed(Failure.EMPTY_NAME), e.aiKeys.add("groq", "n", "  "))
         assertEquals(Outcome.Failed(Failure.INVALID_NAME), e.aiKeys.add("groq", "n", "gsk a b"))
-        assertEquals(0L, e.count("api_keys"))
+        assertEquals(Outcome.Failed(Failure.INVALID_NAME), e.aiKeys.add("groq", "n", "gsk_short12"))
+        assertTrue(e.aiKeys.add("groq", "n", "gsk_short123") is Outcome.Ok)
+        assertEquals(1L, e.count("api_keys"))
     }
 
     @Test
