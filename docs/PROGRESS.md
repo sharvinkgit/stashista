@@ -2,7 +2,15 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 1 done; 2 in progress (P2-01 to P2-16 merged into `develop`; P2-17 wiring next). **Branch:** tasks on `task/P2-…`, merged into `develop`.
+**Phase:** 1 and 2 done (P2-19 phase check on branch `task/P2-19-phase-check`, waiting for merge). Next: Phase 3 (AI). **Branch:** tasks on `task/P2-…`, merged into `develop`.
+
+## Phase 2 done (16 Dec 2026)
+**What works:** save from Share and Open with, background queue, duplicates, folders and creators, Home / Products / Websites / Folders / Settings tabs, cart and orders, in-app browser with two-step Fill, history, personal details, wired to the real database and services. Speed numbers: see "P2-18 speed".
+**Tests:** 1,075 unit tests pass, 0 skipped, 0 failed (`./gradlew :build-logic:check checkModuleRules lintDebug test assembleDebug assembleRelease checkUnsafeCalls`, all green). The old "regenerate v1.db" test was removed (it was the one skipped test).
+**Release APK:** `stashista-1.0.0.apk` (versionName 1.0.0, versionCode 2, minSdk 26), signed with the release key. Certificate SHA-256 `757e7b5ef80c8e44b730774004cbcbdaa19d8943b426fc32df3b2a11a2dcaace` (checked with `apksigner verify --print-certs`, matches the expected one). APK file SHA-256 `cb4941fbf36e01f5d0e92d59ed29bce3609a97d39cb25f2f1dd0c87e65a1fa67`. It is in `dist/` (git-ignored, never committed). versionCode went from 1 to 2 so the update test could use the P2-00 build (versionCode 1) as the older one.
+**`v1.db` is frozen:** database version is still 1; the stored file and `schema-v1.txt` match the current schema. `FrozenFixtureTest` pins the file's SHA-256 and checks its schema against the dump; `MigrationTest` opens it. Any schema change now needs version 2, a `migrate1to2`, and a new `v2.db`.
+**Update test (Android 16 emulator):** installed the P2-00 release build (commit 7faf5ca, versionCode 1, same key) fresh, shared `https://example.org` and `https://example.com`, created the folder "UpdateTestFolder", then ran `adb install -r` with the new APK. Result: versionCode 2 installed, both links on Home, the folder in Folders, app opened, no crash in logcat (no FATAL / AndroidRuntime lines).
+**Known limits / follow-ups:** the lists above (P2-17 not done, P2-18 not fixed, hardening follow-ups, known limits) all still stand. Also: update test covered 2 links and 1 folder only, on the emulator, not on a real phone or Android 8-15; the release build was not run with the baseline profile measured (P2-18 numbers are from the speed-test build); many PARITY rows are still `todo`/`partly` (AI, sharing, backup, themes and other later phases, plus checks that need a device).
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is set as a user environment variable (16 Dec 2026).
