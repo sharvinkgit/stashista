@@ -3,9 +3,11 @@ package com.stashista.core.data
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.fake.FakeSecretStore
+import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import java.util.concurrent.atomic.AtomicLong
 
 /** A database with the three repositories and a clock that moves forward by one on every reading. */
 class Env(private val scope: kotlinx.coroutines.CoroutineScope) {
@@ -37,6 +39,8 @@ fun envTest(block: suspend TestScope.(Env) -> Unit) = runTest {
     try {
         block(env)
     } finally {
+        // Stop the repositories' observers first: closing the database under a running read fails the test.
+        backgroundScope.coroutineContext.job.children.toList().forEach { it.cancelAndJoin() }
         env.db.close()
     }
 }
