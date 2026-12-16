@@ -43,7 +43,7 @@ class NavigationTest {
         rule.onNodeWithText("Products").performClick()
         rule.onNodeWithText("No products yet.").assertExists()
         rule.onNodeWithText("Settings").performClick()
-        rule.onNodeWithText("Settings will show up here.").assertExists()
+        rule.onNodeWithText("Your library").assertExists()
         back()
         rule.waitForIdle()
         rule.onNodeWithText("Nothing saved yet.").assertExists()

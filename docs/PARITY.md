@@ -265,19 +265,19 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| L01 | Stats: links, products, websites, social, pending, in cart, orders, folders. **[change]** under Backup and storage | SettingsScreen.kt:136-148, 419-498 | f:settings | LibraryStatsTest | todo |
-| L02 | Shortcuts: Cart, Orders, Manage folders, Personal data, Browser history, Open browser | SettingsScreen.kt:178-215 | f:settings | SettingsScreenTest | todo |
-| L03 | Theme System, Light, Dark; system bar icons follow; wallpaper colours are not used | SettingsScreen.kt:218-244, Theme.kt:124-150 | design, f:settings | ThemeTest | todo |
+| L01 | Stats: links, products, websites, social, pending, in cart, orders, folders. **[change]** under Backup and storage | SettingsScreen.kt:136-148, 419-498 | f:settings | LibraryStatsTest | done (P2-16; LibraryStatsTest) |
+| L02 | Shortcuts: Cart, Orders, Manage folders, Personal data, Browser history, Open browser | SettingsScreen.kt:178-215 | f:settings | SettingsScreenTest | done (P2-16) |
+| L03 | Theme System, Light, Dark; system bar icons follow; wallpaper colours are not used | SettingsScreen.kt:218-244, Theme.kt:124-150 | design, f:settings | ThemeTest | settings choice done (P2-16); ThemeTest and system bar icons later |
 | L04 | The pink look (colours, heart pattern, round shapes, bold titles) becomes the Girly style, light and dark | Theme.kt:28-113, Hearts.kt:37-194, Type.kt:13-29 | design | ContrastTest, screenshots | todo |
-| L05 | Duplicate protection is explained | SettingsScreen.kt:297-305 | f:settings | SettingsScreenTest | todo |
-| L06 | Tools with live status: Refresh missing prices, Re-check classification, Process pending now | SettingsScreen.kt:313-386 | f:settings | SettingsScreenTest | todo |
-| L07 | Personal details: 12 field types; add, edit, delete with question; next type suggested; label from the type; keyboard per type; "Enter a label", "Enter a value". **[change FIX-09]** stored encrypted | PersonalDataScreen.kt:83-454 | f:settings, data | PersonalDetailsRepositoryTest.labelValueAndTypeAreSealedTogether_nothingIsStoredInTheClear, aLostRowIsCountedAndKept_thenOtherRowsStillReadable, aBusyStoreEndsTheFlowWithSecretBusy_andDeletesNothing (data part; PersonalDetailsTest) | doing |
+| L05 | Duplicate protection is explained | SettingsScreen.kt:297-305 | f:settings | SettingsScreenTest | done (P2-16) |
+| L06 | Tools with live status: Refresh missing prices, Re-check classification, Process pending now | SettingsScreen.kt:313-386 | f:settings | SettingsScreenTest | done (P2-16) |
+| L07 | Personal details: 12 field types; add, edit, delete with question; next type suggested; label from the type; keyboard per type; "Enter a label", "Enter a value". **[change FIX-09]** stored encrypted | PersonalDataScreen.kt:83-454 | f:settings, data | PersonalDetailsRepositoryTest.labelValueAndTypeAreSealedTogether_nothingIsStoredInTheClear, aLostRowIsCountedAndKept_thenOtherRowsStillReadable, aBusyStoreEndsTheFlowWithSecretBusy_andDeletesNothing (data part; PersonalDetailsTest) | done (P2-16; PersonalDetailsTest) |
 | L08 | Personal details keep the order they were added; saving one deleted meanwhile adds it again | SqlitePersonalDataRepository.kt:23-49 | data | PersonalDetailsRepositoryTest.fieldsKeepTheOrderTheyWereAdded_l08, savingOneDeletedMeanwhileAddsItAgainWithTheSameId_l08 | done |
 | L09 | **[change]** Backup was open JSON. Now encrypted. Kept merge rules: one transaction, nothing deleted, a link is replaced only by a newer one, tags only added, folder origins only get stronger, personal details by label and value, history by URL and time, waiting links skipped when already saved | BackupManager.kt:83-410 | data, security | BackupMergeTest | todo |
 | L10 | Import lists what was added; "everything was already in your stash"; waiting links start afterwards; a newer format is refused clearly | BackupManager.kt:31-60, 195-236, SettingsScreen.kt:502-620 | f:settings | BackupScreenTest | todo |
 | L11 | File name with the date (`…-yyyyMMdd`), system file picker | SettingsScreen.kt:509-547 | f:settings | BackupScreenTest | todo |
 | L12 | API key encrypted with the Keystore. **[change]** the encrypted backup now contains keys. **[change FIX-08]** a failed read never deletes a key | SecureKeyStore.kt:22-138 | security, data | SecretStoreTest | todo |
-| L13 | About: version and privacy text. **[change]** plus "Made by Kandregula Sharvin", licences, what's new, report a problem | SettingsScreen.kt:393-412 | f:settings | SettingsScreenTest | todo |
+| L13 | About: version and privacy text. **[change]** plus "Made by Kandregula Sharvin", licences, what's new, report a problem | SettingsScreen.kt:393-412 | f:settings | SettingsScreenTest | later (P5-06, with the About group) |
 | L14 | No Android cloud backup | AndroidManifest.xml:20 | app | ManifestSecurityTest | todo |
 | L15 | Loading, empty and no-result state on every list; sort menu marks the current choice; search boxes have a clear button | LinkComponents.kt:893-1130 | ui | Screenshots | todo |
 
