@@ -141,6 +141,8 @@ class CartScreenTest {
         rule.onNodeWithText("Cast iron pan").performClick()
         waitFor { opener.opened.isNotEmpty() }
         assertEquals("https://other.example/p/2", opener.opened.single().first)
+        rule.waitForIdle()
+        waitFor { !gone("Cast iron pan") }
         rule.onNodeWithText("Cast iron pan").performTouchInput { longClick() }
         rule.onNodeWithText("Edit title").assertExists()
         rule.onNodeWithText("Remove from cart").assertExists()
