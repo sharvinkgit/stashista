@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -163,11 +164,12 @@ fun WebsitesScreen(services: AppServices, modifier: Modifier = Modifier) {
 
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(notice) {
         val text = when (val n = notice) {
             null -> return@LaunchedEffect
-            Notice.Saved -> context.getString(R.string.websites_notice_saved)
-            is Notice.AlreadySaved -> context.getString(R.string.websites_notice_already, n.title)
+            Notice.Saved -> resources.getString(R.string.websites_notice_saved)
+            is Notice.AlreadySaved -> resources.getString(R.string.websites_notice_already, n.title)
             is Notice.Problem -> failureText(n.reason)
         }
         vm.noticeShown()

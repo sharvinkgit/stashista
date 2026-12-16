@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -44,7 +45,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** One day of history. [label] is null for today and yesterday, which the screen names itself. */
 internal data class HistoryDay(val day: LocalDate, val entries: List<HistoryEntry>)
@@ -147,8 +147,8 @@ internal fun ClearHistoryDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 private fun dayLabel(day: LocalDate, today: LocalDate): String = when {
     day == today -> stringResource(R.string.history_today)
     day == today.minusDays(1) -> stringResource(R.string.history_yesterday)
-    day.year == today.year -> day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()))
-    else -> day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.getDefault()))
+    day.year == today.year -> day.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", LocalConfiguration.current.locales[0]))
+    else -> day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", LocalConfiguration.current.locales[0]))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -158,9 +158,10 @@ private fun HistoryRow(entry: HistoryEntry, zone: ZoneId, onOpen: () -> Unit, on
     var menuOpen by remember { mutableStateOf(false) }
     val host = remember(entry.url) { AddressInput.displayHost(entry.url) }
     val title = remember(entry.title) { cleanTitle(entry.title) }.ifBlank { host.ifBlank { entry.url } }
-    val time = remember(entry.visitedAt, zone) {
+    val locale = LocalConfiguration.current.locales[0]
+    val time = remember(entry.visitedAt, zone, locale) {
         Instant.ofEpochMilli(entry.visitedAt).atZone(zone).toLocalTime()
-            .format(DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()))
+            .format(DateTimeFormatter.ofPattern("HH:mm", locale))
     }
     val moreLabel = stringResource(R.string.history_more)
     Box {
