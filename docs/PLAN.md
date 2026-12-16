@@ -45,6 +45,7 @@ Phase 2 app: Android only updates an app signed with the same key, so a late cha
 :core:ui            → model, designsystem      shared composables, folder browser, sliders
 :feature:*          → model, designsystem, ui  one per area
 :app                → everything               AppContainer, navigation, intents, manifest
+:benchmark          → app          speed tests and baseline profile (a test module; shares no code)
 ```
 
 **The one rule:** a core module depends only on `:core:model` (`:core:ui` also on `:core:designsystem`). A feature never
