@@ -195,12 +195,12 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| H01 | Cart list with price, sold-out mark, remove, mark as ordered, long-press menu, empty text | CartScreen.kt:79-296 | f:cart | CartScreenTest | todo |
-| H02 | Total only when all prices share one currency; "Mixed currencies", "Total unavailable", "Estimated · n of m priced" | CartScreen.kt:298-372 | f:cart | CartSummaryTest | todo |
-| H03 | Checkout asks, then moves everything to Orders; "Moved n items to Orders" with View | CartScreen.kt:93-102, 178-204 | f:cart | CartScreenTest | todo |
-| H04 | **New.** Hand-off to the shop. The prompt lists it, but v1.2 only opened a product when tapped. Checkout gets an "Open <shop>" button per shop, before items move to Orders | none | f:cart | CartScreenTest | todo |
-| H05 | Orders: newest first, "Ordered <date>", count, Open, Remove from orders, Delete with question | OrdersScreen.kt:76-283 | f:cart | OrdersScreenTest | todo |
-| H06 | Ordering clears the cart mark and stores the time; undo puts the link back in Products | SqliteLinkRepository.kt:385-411 | data | LinkRepositoryTest | todo |
+| H01 | Cart list with price, sold-out mark, remove, mark as ordered, long-press menu, empty text | CartScreen.kt:79-296 | f:cart | CartScreenTest | done: CartScreenTest.listsTheCartWithPriceAndSoldOutMark_h01, removeTakesTheItemOutOfTheCart_h01, tapOpensTheProductAndLongPressOpensTheMenu_h01, emptyCartPointsToProducts_h01 |
+| H02 | Total only when all prices share one currency; "Mixed currencies", "Total unavailable", "Estimated · n of m priced" | CartScreen.kt:298-372 | f:cart | CartSummaryTest | done: CartSummaryTest (all), CartScreenTest.showsTheTotalAndHowManyItemsHaveAPrice_h02, mixedCurrenciesShowNoTotal_h02 |
+| H03 | Checkout asks, then moves everything to Orders; "Moved n items to Orders" with View | CartScreen.kt:93-102, 178-204 | f:cart | CartScreenTest | done: CartScreenTest.checkoutAsksFirstAndCancelChangesNothing_h03, checkoutMovesEverythingToOrders_h03 |
+| H04 | **New.** Hand-off to the shop. The prompt lists it, but v1.2 only opened a product when tapped. Checkout gets an "Open <shop>" button per shop, before items move to Orders | none | f:cart | CartScreenTest | done: CartScreenTest.checkoutOffersOneButtonPerShopThatOpensTheShopPage_h04, anUnsafeShopAddressIsRefusedAndTheReasonShown_h04; CartViewModelTest |
+| H05 | Orders: newest first, "Ordered <date>", count, Open, Remove from orders, Delete with question | OrdersScreen.kt:76-283 | f:cart | OrdersScreenTest | done: OrdersScreenTest (all); selection and folder move at ViewModel level (CartViewModelTest) |
+| H06 | Ordering clears the cart mark and stores the time; undo puts the link back in Products | SqliteLinkRepository.kt:385-411 | data | LinkRepositoryTest | partly: screen and ViewModel side done (CartViewModelTest.markOrderedClearsTheCartMarkAndStoresTheTime_h06, undoingAnOrderMakesItAProductAgain_h06); data side is P2-17 |
 
 ## I. Creators
 
