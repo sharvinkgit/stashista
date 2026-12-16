@@ -126,7 +126,7 @@ internal fun HomeContent(
     val picked = state.menu.options.firstOrNull { it.key == state.menu.selectedKey }
     val links = (state.links as? Load.Ready)?.value
     // Library abilities, except multi-share: that opens with profile sharing (P4).
-    val bulk = selectionActionsFor(abilities).filter { it != LinkAction.SHARE }
+    val bulk = selectionActionsFor(abilities)
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {

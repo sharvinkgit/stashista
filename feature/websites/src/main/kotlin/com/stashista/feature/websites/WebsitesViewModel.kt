@@ -159,7 +159,6 @@ internal class WebsitesViewModel(
             when (action) {
                 LinkAction.OPEN -> open(link.url, OpenWith.AUTO)
                 LinkAction.OPEN_EXTERNAL -> open(link.url, OpenWith.EXTERNAL_BROWSER)
-                LinkAction.SHARE -> (services.opener.sharePlain(link.url, link.title) as? Outcome.Failed)?.let { problem(it.reason) }
                 LinkAction.SEND_TO_AI -> services.organizer.sendToAi(listOf(link.id))
                 LinkAction.MOVE_TO_PRODUCTS -> services.links.setCategory(listOf(link.id), LinkCategory.PRODUCT)
                 LinkAction.MOVE_TO_WEBSITES -> services.links.setCategory(listOf(link.id), LinkCategory.WEBSITE)
