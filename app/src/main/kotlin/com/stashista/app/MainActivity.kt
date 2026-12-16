@@ -1,20 +1,21 @@
 package com.stashista.app
 
-import android.graphics.Color
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
-import androidx.lifecycle.lifecycleScope
-import com.stashista.core.model.SaveRequest
-import com.stashista.core.model.SaveResult
-import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stashista.core.model.SaveRequest
+import com.stashista.core.model.SaveResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val container get() = (application as StashistaApplication).container
@@ -45,9 +46,11 @@ class MainActivity : ComponentActivity() {
             Incoming.Ignore -> return
             Incoming.NoLink -> R.string.incoming_no_link
             is Incoming.SaveUrl -> {
-                lifecycleScope.launch {
+                // The app scope, not lifecycleScope: a rotation or finish right after a share must not cancel the save.
+                container.scope.launch {
                     val result = container.services.pipeline.submit(SaveRequest(incoming.url, incoming.source, incoming.title))
-                    Toast.makeText(applicationContext, text(result), Toast.LENGTH_SHORT).show()
+                    val shown = text(result)
+                    withContext(Dispatchers.Main) { Toast.makeText(applicationContext, shown, Toast.LENGTH_SHORT).show() }
                 }
                 setIntent(Intent()) // a later recreation must not see the old share again
                 return
