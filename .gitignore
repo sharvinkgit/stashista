@@ -27,3 +27,6 @@ captures/
 Thumbs.db
 .claude/settings.local.json
 dist/
+
+# graphify knowledge graph (local only)
+graphify-out/
