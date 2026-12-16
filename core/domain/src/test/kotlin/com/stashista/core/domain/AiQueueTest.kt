@@ -9,7 +9,9 @@ import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.TagSource
 import com.stashista.core.model.fake.FakeAiJobs
 import com.stashista.core.model.fake.FakeAiStore
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -123,6 +125,82 @@ class AiQueueTest {
         worker.drain()
         assertTrue(ai.runs.isEmpty())
         assertTrue(waiting().isEmpty())
+    }
+
+    @Test
+    fun twoDrainsAtOnceMakeOneRun() = runTest {
+        queue(3).forEach { ai.answers[it] = AiAnswer() }
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slow = object : com.stashista.core.model.AiJobs by ai {
+            override suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean): com.stashista.core.model.AiBatch {
+                gate.await()
+                return ai.run(job, items, knownFolders, fresh)
+            }
+        }
+        val w = AiQueueWorker(store, slow, env.links, env.folders, env.now)
+        val a = async { w.drain() }
+        val b = async { w.drain() }
+        yield()
+        gate.complete(Unit)
+        a.await(); b.await()
+        assertEquals(1, ai.runs.size)
+    }
+
+    @Test
+    fun aStopEndsTheRunAndTheWaitIsThatOfTheStop() = runTest {
+        queue(45)
+        ai.stop = AiStop.Offline
+        val wait = worker.drain()!!
+        assertEquals(1, ai.runs.size)
+        assertTrue(wait in 599_000L..600_000L, "wait $wait")
+    }
+
+    @Test
+    fun aCallThatThrowsCountsAnAttemptAndDoesNotBlockTheQueue() = runTest {
+        queue(1)
+        val boom = object : com.stashista.core.model.AiJobs by ai {
+            override suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean): com.stashista.core.model.AiBatch =
+                error("provider crashed")
+        }
+        val w = AiQueueWorker(store, boom, env.links, env.folders, env.now)
+        assertTrue(w.drain()!! >= 60_000)
+        assertEquals(1, store.nextBatch(AiJob.SORT, 10, Long.MAX_VALUE).single().attempts)
+    }
+
+    @Test
+    fun aCutShortAnswerSendsTheSkippedLinksOnceMoreInTheSameRun() = runTest {
+        val ids = queue(20)
+        ids.take(15).forEach { ai.answers[it] = AiAnswer() }
+        worker.drain()
+        assertEquals(listOf(20, 5), ai.runs.map { it.second.size })
+        assertEquals(5, waiting().size)
+        assertTrue(waiting().all { it.attempts == 1 })
+    }
+
+    @Test
+    fun theRequestAsksForNoShopRangeOrCreatorYet() = runTest {
+        queue(1)
+        worker.drain()
+        assertTrue(ai.runs.single().second.none { it.wantsShopRange || it.wantsCreator })
+    }
+
+    @Test
+    fun aFailingAiStepStillPlansTheRetryOfTheSaveRows() = runTest {
+        val e = SaveEnv(settings = AppSettings(aiOn = true), ai = true)
+        try {
+            val boom = object : com.stashista.core.model.AiJobs by ai {
+                override val ready = kotlinx.coroutines.flow.flowOf(true)
+                override suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean): com.stashista.core.model.AiBatch =
+                    throw java.io.IOException("x")
+            }
+            val bad = AiQueueWorker(object : com.stashista.core.model.AiStore by e.aiStore {
+                override suspend fun nextBatch(job: AiJob, limit: Int, now: Long): List<com.stashista.core.model.QueuedAi> = error("db")
+            }, boom, e.repo, com.stashista.core.model.fake.FakeFolderRepository(e.repo, e.now), e.now)
+            PendingWorker(e.pipeline, e.scheduler, bad).run()
+            assertEquals(1, e.scheduler.retries.size)
+        } finally {
+            e.close()
+        }
     }
 
     @Test

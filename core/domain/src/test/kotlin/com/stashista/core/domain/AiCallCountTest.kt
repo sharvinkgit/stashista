@@ -7,6 +7,7 @@ import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
 import com.stashista.core.model.fake.FakeAiJobs
 import com.stashista.core.model.fake.FakeFolderRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -31,8 +32,11 @@ class AiCallCountTest {
             val ai = fakeAi()
             val w = worker(e, ai)
             assertTrue(save20(e).all { it == SaveResult.Queued })
+            e.pipeline.runQueue() // saves and queues the 20
+            e.repo.unsortedIds(null).forEach { ai.answers[it] = AiAnswer() }
             w.run()
-            assertEquals(20, e.repo.observeAll().let { e.repo.unsortedIds(null).size })
+            assertEquals(20, e.repo.observeAll().first().size)
+            assertTrue(e.aiStore.nextBatch(com.stashista.core.model.AiJob.SORT, 100, Long.MAX_VALUE).isEmpty(), "queue empty after round 1")
             assertTrue(ai.runs.size <= 2, "calls: ${ai.runs.size}")
             ai.runs.clear()
             val again = save20(e)

@@ -36,7 +36,13 @@ class PendingWorker(
 ) {
     suspend fun run() {
         val run = pipeline.runQueue() ?: return // another run is going and picks up new rows itself
-        val aiWait = aiQueue?.drain()
+        val aiWait = try {
+            aiQueue?.drain()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SaveRetry.LATER // the AI step never stops the retry of the save rows
+        }
         val saveWait = if (run.waiting > 0) SaveRetry.delayAfter(run.mostAttempts) else null
         val wait = listOfNotNull(saveWait, aiWait).minOrNull()
         if (wait != null) scheduler.scheduleRetry(wait) else scheduler.cancelRetry()

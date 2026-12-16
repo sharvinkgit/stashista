@@ -114,5 +114,5 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 - `AiQueueWorker` (:core:domain) drains the SORT queue in batches of 20; `PendingWorker` takes it as an optional third argument and runs it after the save queue, planning one retry from the earlier of the save and AI waits. The app does not pass it yet. (P3-06)
 - Queue rule: one row per link and job; saving or queueing again keeps attempts and place. A `null` stop with no answer is an attempt, the third removes the row; stops only set `retryAfter` (rest: its end, daily limit: next local midnight, offline/provider: 10 min, no key/switched off: 6 h).
 - Turning AI on or adding a key should call `scheduler.startWorker()` so rows waiting 6 h start at once. (P3-06)
-- Not applied from queue answers yet: price, product flag, shop range and creator fields of `AiAnswer`. (later)
-- `PendingWorker` only runs when the save queue pass gets the lock; AI-only rows are reached through the retry it plans.
+- Not applied from queue answers yet: price, product flag, shop range and creator fields of `AiAnswer`. (P3-06) Until then the queue asks with `wantsShopRange` and `wantsCreator` false: they cost tokens and split the cache.
+- `AiQueueWorker.drain` is serialised by a mutex; `AppContainer` must create one instance. A stop ends the run and the wait is that of the stop; a call that throws counts an attempt; a cut-short answer is resent once in the same run. `PendingWorker` only runs when the save queue pass gets the lock; AI-only rows are reached through the retry it plans.
