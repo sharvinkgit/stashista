@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -98,6 +99,8 @@ class ProductsScreenTest {
         show()
         rule.onNodeWithText("Price").performClick()
         rule.onNodeWithContentDescription("Currency, ₹. Tap to switch").performClick()
+        // Filtering runs on Dispatchers.Default, so wait for the switched range instead of reading it at once.
+        rule.waitUntil(3_000) { rule.onAllNodesWithText("All, $0 – $20").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("All, $0 – $20").assertIsDisplayed()
         // A full range lists every currency (DESIGN.md section 6), so nothing disappears yet.
         rule.onNode(card("Cast iron pan")).assertIsDisplayed()

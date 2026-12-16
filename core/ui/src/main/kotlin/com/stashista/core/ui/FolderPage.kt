@@ -291,7 +291,7 @@ private fun PageGrid(
         if (users != null) item(span = { GridItemSpan(6) }) { UsersCard(users, creatorImages) { actions.onOpenCreators(users.creatorPlatform.orEmpty()) } }
         if (view.products.isNotEmpty()) {
             item(span = { GridItemSpan(6) }) { SectionTitle("Products · ${view.products.size}") }
-            items(view.products, key = { "p${it.id}" }, span = { GridItemSpan(3) }) { link ->
+            items(view.products, key = { "p" + if (it.id != 0L) "i${it.id}" else "k${it.canonicalKey}" }, span = { GridItemSpan(3) }) { link ->
                 ProductCard(
                     link, { open(link) },
                     onCartClick = { if (canCart) actions.onLinkAction(if (link.inCart) LinkAction.REMOVE_FROM_CART else LinkAction.ADD_TO_CART, link) },
@@ -301,7 +301,7 @@ private fun PageGrid(
         }
         if (view.others.isNotEmpty()) {
             item(span = { GridItemSpan(6) }) { SectionTitle("Links · ${view.others.size}") }
-            items(view.others, key = { "l${it.id}" }, span = { GridItemSpan(2) }) { link ->
+            items(view.others, key = { "l" + if (it.id != 0L) "i${it.id}" else "k${it.canonicalKey}" }, span = { GridItemSpan(2) }) { link ->
                 FolderLinkTile(link, { open(link) }, selected = link.id in state.selection, onLongClick = { hold(link) })
             }
         }

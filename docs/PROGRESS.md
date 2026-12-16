@@ -2,10 +2,10 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 1 done (merged into `develop`), 2 next. **Branch:** `core/foundation` and area branches; tasks on `task/P2-…`.
+**Phase:** 1 done; 2 in progress (P2-01 to P2-13 merged into `develop`). **Branch:** tasks on `task/P2-…`, merged into `develop`.
 
 ## Done
-- Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is not set (needed in Phase 3).
+- Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is set as a user environment variable (16 Dec 2026).
 - `PLAN.md` (67 tasks), `PARITY.md` (205 rows), `SECURITY_PLAN.md`, `design/DESIGN.md`, `design/mockups.html`
 - Independent review: 2 blockers and 19 smaller findings, all resolved in the documents.
   After those edits the SQL schema was run again (works); the Kotlin contracts were not compiled again.
@@ -17,10 +17,23 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
-- P2-15 browser, history and two-step Fill built against fakes (79 tests: BrowserSettings 8, BrowserIntentRebuild 11, FieldMatcher 13, FillHostilePage 29, HistoryScreen 9, BrowserScreen 7). Not run on a device: the Fill scripts inside real pages, Safe Browsing, file upload, downloads and restore after the app is closed need a phone. No isolated JavaScript world yet (needs `androidx.webkit`). Wiring in P2-17.
-- P2-07 slider done (12 tests). P2-06 folder source done (FolderStatsTest, FolderSourceContractTest). UI must hide Users/Channels nodes with creatorCount 0 (D19). P2-08 menus and dialogs done (dialogs only screenshotted as panels; picker tree always expanded). P2-01 web client done (30 tests; UA is reduced Chrome-on-Android; images may fall back to http; 50-megapixel limit still to do in image loading). P2-02 page reader done (77 domain tests; YouTube/TikTok oEmbed not tried against real sites). P2-10 Home done and merged into tab/home (not run on a device; Open folder and Browser do nothing until P2-17 wiring). P2-09 and P2-03 in progress.
-- Phase 2, starting with P2-01 (`GuardedHttp`), P2-06 and P2-07. P2-00 (signing key) needs the user before P2-19.
+- P2-15 browser, history and two-step Fill built against fakes (80 tests: BrowserSettings 8, BrowserIntentRebuild 11, FieldMatcher 13, FillHostilePage 29, HistoryScreen 9, BrowserScreen 8). Not run on a device: the Fill scripts inside real pages, Safe Browsing, file upload, downloads and restore after the app is closed need a phone. No isolated JavaScript world yet (needs `androidx.webkit`).
+- 16 Dec 2026: P2-01 to P2-13 are in `develop`; 874 tests pass (1 skipped by design). Building now: P2-14 Cart, P2-15 Browser and Fill, P2-16 Settings. Then P2-17 wiring, P2-18 speed, P2-19 phase check (needs P2-00 signing key from the user).
+- Model sizes and the free-model router: see the `stashista-master` skill ("Saving Claude usage").
 
+## For P2-17 (wiring)
+- Replace the `FakeAppServices` shortcuts in `AppContainer`. Home "Open folder" and "Browser" are `= Unit` in `StashistaApp.kt`.
+- App manifest needs `<queries>` for https VIEW, or `LinkOpener` may hand a link back to Stashista (P2-04 review).
+- `SavePipeline` must call `CreatorResolver.resolveForLink` on save (v1.2 did). `CreatorService.addSite` and `fetchProfilePhoto` are not built (PARITY I02, I09).
+- Routes: `openFolders(Library, path)` to `FolderPageRoute`, `openFolders(Library, null)` to `FoldersRoute`, `openCreators` to `CreatorsRoute`, `openCreator` to `CreatorRoute`.
+- Check on the emulator: Move / Add-to-folders dialogs (a text field inside a dialog never goes idle in Robolectric, so they are untested on the PC).
+- Startup sweep of empty AUTO folders (v1.2 `StartupUpgrader`).
+- Browser: `browserGraph` with `BrowserRoute(url, showHistory)` for `openBrowser`; `DefaultLinkOpener`'s in-app browser opens that route. Hide the browser from recents with the rest of the app lock work (P5).
+
+## Known limits
+- A folder page closes if an ancestor folder is renamed from another screen (renames from the page itself are followed).
+- `:core:ui` `FolderPage` list keys use `p${id}` / `l${id}`; links with id 0 could collide (only previews today).
+- No screen has been run on a real device yet; all UI tests are Robolectric.
 ## Phase 1 result (15 Dec 2026)
 - Gatekeeper approved. 349 tests pass on a clean run (1 skipped by design). Debug APK given to the user.
 

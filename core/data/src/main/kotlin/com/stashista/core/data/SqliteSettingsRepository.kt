@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * [AppSettings] in the `settings` table, one row per field (PLAN section 5). A missing row, an unknown name or a bad value
@@ -23,12 +25,14 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
 
     private val state = MutableStateFlow<AppSettings?>(null)
     override val settings: StateFlow<AppSettings?> = state.asStateFlow()
+    private val updating = Mutex()
 
     // Follows every commit, also from other writers (import). update() sets the state itself, so it is never behind.
     private val follow = db.observe<AppSettings?>("settings") { decode(readRows(it)) }.onEach { state.value = it }.launchIn(scope)
 
     /** Reads, changes and writes in one transaction, so two updates at once both count. [change] must be quick and pure. */
-    override suspend fun update(change: (AppSettings) -> AppSettings) {
+    override suspend fun update(change: (AppSettings) -> AppSettings) = updating.withLock {
+        // Under the lock, so a slower update can never put an older value back into [state] after a newer one.
         state.value = db.write("settings") { d ->
             val current = readRows(d)
             val next = encode(change(decode(current)))

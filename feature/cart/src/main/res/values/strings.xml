@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cart_title">Cart</string>
+    <string name="cart_back">Back</string>
+    <string name="cart_orders">Orders</string>
+    <string name="cart_select">Select</string>
+    <plurals name="cart_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="cart_remove">Remove from cart</string>
+    <string name="cart_mark_ordered">Mark ordered</string>
+    <string name="cart_price_na">Price n/a</string>
+    <string name="cart_sold_out">Sold out</string>
+    <string name="cart_estimated">Estimated · %1$d of %2$d priced</string>
+    <string name="cart_mixed">Mixed currencies</string>
+    <string name="cart_total_unavailable">Total unavailable</string>
+    <string name="cart_checkout">Checkout</string>
+    <string name="cart_error">Cart could not be loaded.</string>
+    <string name="cart_empty_title">Your cart is empty.</string>
+    <string name="cart_empty_body">Tap Add to cart on any product. Checked-out items move to Orders.</string>
+    <string name="cart_empty_action">See products</string>
+    <plurals name="cart_checkout_body">
+        <item quantity="one">Move %d item from your cart to Orders? You can undo this from the Orders screen.</item>
+        <item quantity="other">Move %d items from your cart to Orders? You can undo this from the Orders screen.</item>
+    </plurals>
+    <string name="cart_handoff">Buy on the shop\'s own site first, then move the items to Orders.</string>
+    <string name="cart_open_shop">Open %1$s</string>
+    <string name="cart_open_shop_n">Open %1$s (%2$d of %3$d)</string>
+    <string name="cart_move_to_orders">Move to Orders</string>
+    <plurals name="cart_moved">
+        <item quantity="one">Moved %d item to Orders</item>
+        <item quantity="other">Moved %d items to Orders</item>
+    </plurals>
+    <string name="cart_view">View</string>
+    <string name="cart_selected">Selected</string>
+
+    <string name="orders_title">Orders</string>
+    <plurals name="orders_count">
+        <item quantity="one">%d order</item>
+        <item quantity="other">%d orders</item>
+    </plurals>
+    <string name="orders_ordered">Ordered %1$s</string>
+    <string name="orders_more">More actions</string>
+    <string name="orders_open">Open</string>
+    <string name="orders_remove">Remove from orders</string>
+    <string name="orders_removed">Removed from orders</string>
+    <string name="orders_delete">Delete</string>
+    <string name="orders_deleted">Link deleted</string>
+    <string name="orders_delete_title">Delete link?</string>
+    <string name="orders_delete_body">\"%1$s\" will be removed from your library.</string>
+    <string name="orders_error">Orders could not be loaded.</string>
+    <string name="orders_empty_title">No orders yet.</string>
+    <string name="orders_empty_body">Items you check out from your cart, or mark as ordered, appear here.</string>
+    <string name="orders_empty_action">Open cart</string>
+
+    <string name="links_move_title">Move to folder</string>
+    <string name="links_move_confirm">Move</string>
+    <string name="links_tags_title">Add to other folders</string>
+    <string name="links_tags_confirm">Add</string>
+</resources>

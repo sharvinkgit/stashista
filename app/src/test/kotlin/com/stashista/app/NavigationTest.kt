@@ -39,14 +39,14 @@ class NavigationTest {
 
     @Test fun tabsSwitchAndBackGoesHome() {
         rule.setContent { StashistaApp(FakeAppServices(), AppSettings(reduceMotion = true)) }
-        rule.onNodeWithText("Your latest saves will show up here.").assertExists()
+        rule.onNodeWithText("Nothing saved yet.").assertExists()
         rule.onNodeWithText("Products").performClick()
         rule.onNodeWithText("No products yet.").assertExists()
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Settings will show up here.").assertExists()
         back()
         rule.waitForIdle()
-        rule.onNodeWithText("Your latest saves will show up here.").assertExists()
+        rule.onNodeWithText("Nothing saved yet.").assertExists()
     }
 
     @Test fun eachTabKeepsItsState() {
