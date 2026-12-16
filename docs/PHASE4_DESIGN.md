@@ -32,6 +32,16 @@ Each one blocks only the task named after it. Everything else can start.
 7. **Sharing several selected links (P4-06).** The multi-select bar has no Share yet. Proposal: it sends one plain
    message with the title and address of each selected link (at most 50), not a `.stashista` file. OK?
 
+### Answers (user, 16 Dec 2026)
+
+1. Link page address: `https://sharvinkgit.github.io/` (GitHub Pages of the user's account).
+2. Saved profiles and previews load link pictures only after a tap on **Load pictures**.
+3. HEIC photos are accepted on Android 9 and newer.
+4. Adult creator sites: a small hand-made list (about 300 domains plus keywords), shipped in the app.
+5. A flood of links (more than 20 in 10 seconds): the extra links go into the saved waiting queue, never only memory.
+6. Username at first start: **Later** is allowed; sharing asks for it when needed.
+7. Share in multi-select sends one plain message with up to 50 titles and addresses, no file.
+
 ## 1. Order and parallel work
 
 Task branches start from `phase/4` and merge back into it (as this one does). PLAN names area branches; for Phase 4 the
