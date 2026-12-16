@@ -2,7 +2,7 @@
 
 Read this first when resuming. Newest state only; Git history keeps the rest.
 
-**Phase:** 1 done; 2 in progress (P2-01 to P2-13 merged into `develop`). **Branch:** tasks on `task/P2-…`, merged into `develop`.
+**Phase:** 1 done; 2 in progress (P2-01 to P2-16 merged into `develop`; P2-17 wiring next). **Branch:** tasks on `task/P2-…`, merged into `develop`.
 
 ## Done
 - Inputs checked: old source, tools, GitHub sign-in. `GROQ_TEST_KEY` is set as a user environment variable (16 Dec 2026).
@@ -18,7 +18,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 
 ## Next
 - P2-15 browser, history and two-step Fill built against fakes (80 tests: BrowserSettings 8, BrowserIntentRebuild 11, FieldMatcher 13, FillHostilePage 29, HistoryScreen 9, BrowserScreen 8). Not run on a device: the Fill scripts inside real pages, Safe Browsing, file upload, downloads and restore after the app is closed need a phone. No isolated JavaScript world yet (needs `androidx.webkit`).
-- 16 Dec 2026: P2-01 to P2-13 are in `develop`; 874 tests pass (1 skipped by design). Building now: P2-14 Cart, P2-15 Browser and Fill, P2-16 Settings. Then P2-17 wiring, P2-18 speed, P2-19 phase check (needs P2-00 signing key from the user).
+- 16 Dec 2026: P2-01 to P2-16 are in `develop`; 1,038 tests pass (1 skipped by design). Next: P2-17 wiring, P2-18 speed, P2-19 phase check (needs the P2-00 signing key from the user).
 - Model sizes and the free-model router: see the `stashista-master` skill ("Saving Claude usage").
 
 ## For P2-17 (wiring)
@@ -30,6 +30,17 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Startup sweep of empty AUTO folders (v1.2 `StartupUpgrader`).
 - Browser: `browserGraph` with `BrowserRoute(url, showHistory)` for `openBrowser`; `DefaultLinkOpener`'s in-app browser opens that route. Hide the browser from recents with the rest of the app lock work (P5).
 
+- Settings: `nav.openSettings(PERSONAL_DETAILS)` only opens the tab; wire the route argument. Add a test for `FLAG_SECURE` on/off, and make sure a later screen that also sets it is not cleared by this page's `onDispose`.
+
+## Hardening follow-ups (security review of P2-15)
+- Fill preview shows personal values: hide from recents/screenshots (`FLAG_SECURE`) as SECURITY_PLAN asks.
+- `displayHost` shows `xn--` only for mixed-script hosts; decide whether single-script look-alikes must also show punycode.
+- Add `androidx.webkit` and run Fill scripts in an isolated JavaScript world where supported.
+- Websites (and maybe others): a snackbar driven by a one-shot message may be cancelled at once (found in Browser); check on the emulator.
+
+## CI notes
+- CI runs on Linux in UTC. Screens that format dates must be tested with a pinned time zone (cart screenshots failed once).
+- Screens filter on `Dispatchers.Default`: tests must `waitUntil` the result, not read the screen right after an action.
 ## Known limits
 - A folder page closes if an ancestor folder is renamed from another screen (renames from the page itself are followed).
 - `:core:ui` `FolderPage` list keys use `p${id}` / `l${id}`; links with id 0 could collide (only previews today).

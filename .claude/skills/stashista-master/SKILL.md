@@ -95,6 +95,8 @@ Free models (local FreeLLMAPI router, development only; the app never uses it):
   `CEREBRAS_API_KEY`, `OPENROUTER_API_KEY`, `MISTRAL_API_KEY`, `NVIDIA_API_KEY`); restart the router after adding one.
 - Never send keys, keystores, backups or the author's private details. The repo is public, so its code may be sent.
 - If the router is down or rate-limited, do the job with a Claude agent instead of waiting.
+- What worked (16 Dec 2026): `medium` gave a correct two-line Kotlin fix in 2 s; `panel` gave a sound security yes/no in 21 s. What did not: `large` (a reasoning model) rambled and gave no verdict on a whole-file review. Use free models for small exact edits and yes/no checks on one file, with a precise prompt; never for multi-file features or as the only review.
+- Running Claude Code itself on free models (a separate CLI install) was blocked by the permission check; it needs the user's explicit OK.
 
 ## Remembering context: elephant and goldfish
 
