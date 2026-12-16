@@ -56,6 +56,9 @@ import com.stashista.core.model.MainTab
 import com.stashista.core.model.SettingsGroup
 import com.stashista.core.model.ThemeMode
 import com.stashista.core.ui.LocalAppServices
+import com.stashista.feature.cart.CartRoute
+import com.stashista.feature.cart.OrdersRoute
+import com.stashista.feature.cart.cartGraph
 import com.stashista.feature.folders.FoldersRoute
 import com.stashista.feature.folders.foldersGraph
 import com.stashista.feature.home.HomeRoute
@@ -142,6 +145,7 @@ private fun AppScaffold(services: AppServices) {
             websitesGraph(services, navigator)
             foldersGraph(services, navigator)
             settingsGraph(services, navigator)
+            cartGraph(services, navigator)
         }
     }
 }
@@ -157,8 +161,8 @@ internal class ControllerNavigator(private val controller: NavController) : AppN
     override fun openFolders(source: FolderSourceRef, path: String?) = Unit
     override fun openCreators(platform: String) = Unit
     override fun openCreator(creatorId: String) = Unit
-    override fun openCart() = Unit
-    override fun openOrders() = Unit
+    override fun openCart() = controller.navigate(CartRoute) { launchSingleTop = true }
+    override fun openOrders() = controller.navigate(OrdersRoute) { launchSingleTop = true }
     override fun openBrowser(url: String?, showHistory: Boolean) = Unit
     override fun openProfiles(saved: Boolean) = Unit
     override fun editProfile(id: Long?) = Unit
