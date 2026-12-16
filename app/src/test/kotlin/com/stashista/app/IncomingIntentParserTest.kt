@@ -26,6 +26,11 @@ class IncomingIntentParserTest {
         assertEquals(Incoming.SaveUrl("https://example.org/a?x=1", "Nice page", SaveSource.SHARE), r)
     }
 
+    @Test fun aLinkOnlyInTheSubjectIsFound_a04() {
+        val r = IncomingIntentParser.parse(send("no link here", subject = "https://example.org/s"))
+        assertEquals(Incoming.SaveUrl("https://example.org/s", null, SaveSource.SHARE), r)
+    }
+
     @Test fun aSubjectThatIsOnlyTheLinkIsNoTitle() {
         val r = IncomingIntentParser.parse(send("https://example.org/a", subject = "https://example.org/a")) as Incoming.SaveUrl
         assertEquals(null, r.title)
