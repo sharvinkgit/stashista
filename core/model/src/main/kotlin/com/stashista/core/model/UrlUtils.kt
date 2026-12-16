@@ -198,6 +198,16 @@ object UrlUtils {
         return if (lower.startsWith("http://") || lower.startsWith("https://")) trimmed else null
     }
 
+    /**
+     * Only the tracker removal of [normalizeUrl]: no redirect unwrapping, no added scheme. Returns [url] unchanged when
+     * it cannot be parsed or has no trackers.
+     */
+    fun stripTrackers(url: String): String {
+        val parsed = url.toHttpUrlOrNull() ?: return url
+        val stripped = stripTracking(parsed)
+        return if (stripped == parsed) url else stripped.toString()
+    }
+
     private fun stripTracking(url: HttpUrl): HttpUrl {
         var result = url
         val names = url.queryParameterNames
