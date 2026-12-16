@@ -5,9 +5,9 @@ import com.stashista.core.model.AiProvider
 import com.stashista.core.model.AiReply
 import com.stashista.core.model.AiRequest
 import com.stashista.core.model.AiText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -16,16 +16,17 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
-import java.net.SocketTimeoutException
+import java.io.InterruptedIOException
 import java.util.Locale
+import kotlin.coroutines.resume
 
 /**
  * Groq through the OpenAI-compatible API. Every problem comes back as an [AiReply], never as an exception, and the key is
  * only ever put in the Authorization header: it is not stored, logged or part of any reply.
  *
- * [client] must be a guarded one (no private addresses, no redirects, short timeouts); [baseUrl] only changes in tests.
- * A 400 that blames a parameter this class added (JSON mode, reasoning) is repeated once without it, so one
- * [complete] can send two requests.
+ * [client] must be the pinned AI client: https to api.groq.com:443 only, redirects off, no cookies or cache, timeouts
+ * set. [baseUrl] only changes in tests. A 400 that blames a parameter this class sent (JSON mode, reasoning) is repeated
+ * once without it, if `mayRepeat` agrees, so one [complete] can send two requests.
  */
 class GroqProvider(
     private val client: Call.Factory,
@@ -53,32 +54,29 @@ class GroqProvider(
                 .distinct().sorted()
         }.let { if (it is AiReply.Ok && it.value.isEmpty()) AiReply.BadAnswer else it }
 
-    override suspend fun complete(key: String, request: AiRequest): AiReply<AiText> {
+    override suspend fun complete(key: String, request: AiRequest, mayRepeat: suspend () -> Boolean): AiReply<AiText> {
         val first = chat(key, request)
-        if (first !is Rejected) return first.reply
-        val blame = first.blame
-        val dropReasoning = ModelPick.reasoningEffort(request.model) != null && "reasoning" in blame
-        val dropJson = request.json && ("response_format" in blame || "json" in blame)
+        val dropReasoning = first.sentReasoning && "reasoning" in first.blame
+        val dropJson = first.sentJson && JSON_TERMS.any { it in first.blame }
         if (!dropReasoning && !dropJson) return first.reply
+        if (!mayRepeat()) return first.reply
         if (dropReasoning) noReasoning += request.model
         if (dropJson) noJsonMode += request.model
         return chat(key, request).reply
     }
 
-    private sealed interface Step {
-        val reply: AiReply<AiText>
-    }
-    private class Done(override val reply: AiReply<AiText>) : Step
-    private class Rejected(override val reply: AiReply<AiText>, val blame: String) : Step
+    private class Step(val reply: AiReply<AiText>, val blame: String, val sentJson: Boolean, val sentReasoning: Boolean)
 
     private suspend fun chat(key: String, r: AiRequest): Step {
+        val sendJson = r.json && r.model !in noJsonMode
+        val effort = if (r.model in noReasoning) null else ModelPick.reasoningEffort(r.model)
         val body = JSONObject()
             .put("model", r.model)
             .put("messages", JSONArray().put(msg("system", r.system)).put(msg("user", r.user)))
             .put("temperature", r.temperature)
             .put("max_completion_tokens", r.maxTokens)
-        if (r.json && r.model !in noJsonMode) body.put("response_format", JSONObject().put("type", "json_object"))
-        if (r.model !in noReasoning) ModelPick.reasoningEffort(r.model)?.let { body.put("reasoning_effort", it) }
+        if (sendJson) body.put("response_format", JSONObject().put("type", "json_object"))
+        if (effort != null) body.put("reasoning_effort", effort)
         var blame = ""
         val reply = send(
             key,
@@ -89,7 +87,7 @@ class GroqProvider(
             val text = if (message.isNull("content")) "" else message.optString("content")
             if (text.isBlank()) null else AiText(text, root.optJSONObject("usage")?.optInt("total_tokens") ?: 0)
         }
-        return if (blame.isNotEmpty()) Rejected(reply, blame) else Done(reply)
+        return Step(reply, blame, sendJson, effort != null)
     }
 
     /** One request; maps every outcome to a reply. [read] returns null when the answer is not usable. */
@@ -99,24 +97,45 @@ class GroqProvider(
         onBadRequest: (String) -> Unit = {},
         read: (JSONObject, Response) -> T?,
     ): AiReply<T> {
-        val request = builder
-            .header("Authorization", "Bearer ${key.trim()}")
-            .header("Accept", "application/json")
-            .header("User-Agent", "Stashista")
-            .build()
         return try {
-            runInterruptible(Dispatchers.IO) {
-                client.newCall(request).execute().use { response -> map(response, onBadRequest, read) }
-            }
-        } catch (e: SocketTimeoutException) {
-            AiReply.ServerError // slow provider: the caller retries once, then tries another model
+            // A key with a control or non-ASCII character makes OkHttp refuse the header: that is a bad key.
+            val request = builder
+                .header("Authorization", "Bearer ${key.trim()}")
+                .header("Accept", "application/json")
+                .header("User-Agent", "Stashista")
+                .build()
+            call(request) { response -> map(response, onBadRequest, read) }
+        } catch (e: IllegalArgumentException) {
+            AiReply.KeyRejected
         } catch (e: IOException) {
-            AiReply.Offline
+            failed(e)
         }
     }
 
+    private fun failed(e: IOException): AiReply<Nothing> =
+        if (e is InterruptedIOException) AiReply.ServerError else AiReply.Offline // slow provider: retried once, then another model
+
+    /** Like GuardedHttp's await: a cancelled caller cancels the call. */
+    private suspend fun <T> call(request: Request, read: (Response) -> AiReply<T>): AiReply<T> =
+        suspendCancellableCoroutine { cont ->
+            val call = client.newCall(request)
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = cont.resume(failed(e))
+                override fun onResponse(call: Call, response: Response) {
+                    cont.resume(
+                        try {
+                            response.use(read)
+                        } catch (e: IOException) {
+                            failed(e)
+                        },
+                    )
+                }
+            })
+        }
+
     private fun <T> map(response: Response, onBadRequest: (String) -> Unit, read: (JSONObject, Response) -> T?): AiReply<T> {
-        val text = response.peekBody(MAX_BODY).string() // an answer is never read past 1 MiB
+        val text = response.peekBody(MAX_BODY).string() // an answer is never read past 256 KiB (SECURITY_PLAN 9.3)
         val code = response.code
         if (response.isSuccessful) {
             val value = try {
@@ -154,25 +173,26 @@ class GroqProvider(
         ApiError("", "", "")
     }
 
-    private fun limits(r: Response): AiLimits {
-        val requests = r.header("x-ratelimit-remaining-requests")?.toIntOrNull()
-        val tokens = r.header("x-ratelimit-remaining-tokens")?.toIntOrNull()
+    /** The reset of the limit that is used up, else the sooner one. */
+    private fun resetSeconds(r: Response): Double? {
         val resetRequests = seconds(r.header("x-ratelimit-reset-requests"))
         val resetTokens = seconds(r.header("x-ratelimit-reset-tokens"))
-        // The reset that matters is the one of the limit that is used up, else the sooner one.
-        val reset = when {
-            requests == 0 -> resetRequests
-            tokens == 0 -> resetTokens
+        return when {
+            r.header("x-ratelimit-remaining-requests")?.toIntOrNull() == 0 -> resetRequests
+            r.header("x-ratelimit-remaining-tokens")?.toIntOrNull() == 0 -> resetTokens
             else -> listOfNotNull(resetRequests, resetTokens).minOrNull()
         }
-        return AiLimits(requests, tokens, reset?.let { now() + (it * 1000).toLong() })
     }
 
-    /** `retry-after` seconds, else the header reset times, else 60 s; never less than 1 s or more than a day. */
+    private fun limits(r: Response) = AiLimits(
+        r.header("x-ratelimit-remaining-requests")?.toIntOrNull(),
+        r.header("x-ratelimit-remaining-tokens")?.toIntOrNull(),
+        resetSeconds(r)?.let { now() + (it * 1000).toLong() },
+    )
+
+    /** `retry-after` seconds, else the limit's reset time, else 60 s; never less than 1 s or more than a day. */
     private fun retryAt(r: Response): Long {
-        val s = r.header("retry-after")?.trim()?.toDoubleOrNull()
-            ?: listOfNotNull(seconds(r.header("x-ratelimit-reset-requests")), seconds(r.header("x-ratelimit-reset-tokens"))).maxOrNull()
-            ?: 60.0
+        val s = r.header("retry-after")?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: resetSeconds(r) ?: 60.0
         return now() + (s.coerceIn(1.0, 86_400.0) * 1000).toLong()
     }
 
@@ -196,8 +216,9 @@ class GroqProvider(
 
     companion object {
         const val BASE_URL = "https://api.groq.com/openai/v1"
-        private const val MAX_BODY = 1L shl 20
+        private const val MAX_BODY = 256L * 1024
         private val JSON = "application/json; charset=utf-8".toMediaType()
+        private val JSON_TERMS = listOf("response_format", "json output", "json mode", "json_object")
         private val DURATION = Regex("""(\d+(?:\.\d+)?)(ms|h|m|s)""")
     }
 }

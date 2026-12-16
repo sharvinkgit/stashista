@@ -12,7 +12,6 @@ object ModelPick {
     const val ALLAM = "allam-2-7b" // 4k context: only for tiny jobs, always tried last
 
     const val MAX_MODELS_PER_CALL = 3
-    const val MAX_MODELS_SMALL_JOB = 2
     const val MAX_MODELS_KEY_TEST = 4
 
     const val LIST_MAX_AGE_MS = 24L * 60 * 60 * 1000
@@ -33,12 +32,8 @@ object ModelPick {
         AiJob.PRICE -> listOf(Family.OSS_20B, Family.QWEN3, Family.OSS_120B)
     }
 
-    /** Models tried for one call: 2 for small jobs, 4 for the key test, else 3. */
-    fun maxModels(job: AiJob, small: Boolean = false): Int = when {
-        job == AiJob.TEST -> MAX_MODELS_KEY_TEST
-        small -> MAX_MODELS_SMALL_JOB
-        else -> MAX_MODELS_PER_CALL
-    }
+    /** Models tried for one call: 4 for the key test, else 3. */
+    fun maxModels(job: AiJob): Int = if (job == AiJob.TEST) MAX_MODELS_KEY_TEST else MAX_MODELS_PER_CALL
 
     fun isChatModel(id: String): Boolean {
         val lower = id.trim().lowercase(Locale.ROOT)
@@ -65,13 +60,15 @@ object ModelPick {
         return ordered.toList()
     }
 
-    fun maxTokens(job: AiJob, model: String): Int {
+    /** Per link, times [items], never above the v1.2 batch ceiling (2500, or 4000 for gpt-oss which also thinks). */
+    fun maxTokens(job: AiJob, model: String, items: Int = 1): Int {
         val reasoning = "gpt-oss" in model.lowercase(Locale.ROOT)
-        return when (job) {
+        val each = when (job) {
             AiJob.SORT -> if (reasoning) 900 else 300
             AiJob.PRICE -> if (reasoning) 800 else 160
-            AiJob.TEST -> if (reasoning) 200 else 20
+            AiJob.TEST -> return if (reasoning) 200 else 20
         }
+        return (each * items.coerceAtLeast(1)).coerceAtMost(if (reasoning) 4000 else 2500)
     }
 
     fun temperature(job: AiJob): Double = if (job == AiJob.PRICE) 0.0 else 0.2

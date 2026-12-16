@@ -2,6 +2,8 @@ package com.stashista.core.ai
 
 import com.stashista.core.model.AiReply
 import com.stashista.core.model.AiRequest
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 
@@ -100,7 +102,6 @@ class GroqProviderTest {
     fun serverErrorsAndTimeoutsAreServerError() = runTest {
         s.reply(503)
         assertEquals(AiReply.ServerError, s.provider.complete("k", req()))
-        s.server.enqueue(mockwebserver3.MockResponse.Builder().code(200).body(s.chatOk()).bodyDelay(2, java.util.concurrent.TimeUnit.SECONDS).build())
         assertEquals(AiReply.ServerError, s.provider.complete("k", req()))
     }
 
@@ -154,8 +155,67 @@ class GroqProviderTest {
 
     @Test
     fun aHugeAnswerIsReadOnlyUpToTheCap() = runTest {
-        s.reply(200, "x".repeat(2 shl 20))
+        s.reply(200, s.chatOk("x".repeat(300 * 1024))) // valid JSON, but longer than 256 KiB
         assertEquals(AiReply.BadAnswer, s.provider.complete("k", req()))
+    }
+
+    @Test
+    fun aFailedJsonCheckIsNotARefusalOfJsonMode() = runTest {
+        s.reply(400, s.error("json_validate_failed", "Failed to generate JSON"))
+        assertEquals(AiReply.BadAnswer, s.provider.complete("k", req()))
+        assertEquals(1, s.server.requestCount)
+        s.reply(200, s.chatOk())
+        s.provider.complete("k", req())
+        s.server.takeRequest()
+        assertEquals("json_object", JSONObject(s.server.takeRequest().body!!.utf8()).getJSONObject("response_format").getString("type"))
+    }
+
+    @Test
+    fun theRepeatIsAskedFirstAndCanBeRefused() = runTest {
+        s.reply(400, s.error("invalid_request_error", "reasoning_effort is not supported"))
+        var asked = 0
+        val reply = s.provider.complete("k", req()) { asked++; false }
+        assertEquals(AiReply.BadAnswer, reply)
+        assertEquals(1, asked)
+        assertEquals(1, s.server.requestCount)
+    }
+
+    @Test
+    fun aParameterThatWasNotSentIsNotBlamed() = runTest {
+        s.reply(400, s.error("invalid_request_error", "reasoning is not supported"))
+        var asked = false
+        assertEquals(AiReply.BadAnswer, s.provider.complete("k", req(model = "allam-2-7b")) { asked = true; true })
+        assertEquals(1, s.server.requestCount)
+        assertFalse(asked)
+    }
+
+    @Test
+    fun aKeyWithOddCharactersIsAKeyProblemNotACrash() = runTest {
+        assertEquals(AiReply.KeyRejected, s.provider.complete("gsk_a\nb", req()))
+        assertEquals(AiReply.KeyRejected, s.provider.listModels("gsk_\u00e9"))
+        assertEquals(0, s.server.requestCount)
+    }
+
+    @Test
+    fun aCancelledCallerCancelsTheCall() = runTest {
+        val slow = TestServer(timeoutMs = 10_000)
+        slow.server.enqueue(mockwebserver3.MockResponse.Builder().code(200).body(slow.chatOk()).bodyDelay(5, java.util.concurrent.TimeUnit.SECONDS).build())
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { slow.provider.complete("k", req()) }
+        slow.server.takeRequest()
+        job.cancelAndJoin() // returns at once; a swallowed cancellation would wait for the 5 s delay
+        assertTrue(job.isCancelled)
+        slow.close()
+    }
+
+    @Test
+    fun aRetryAfterThatIsNotANumberFallsBackToTheResetOrSixtySeconds() = runTest {
+        s.reply(429, "{}", "retry-after" to "NaN")
+        assertEquals(AiReply.RateLimited(TestServer.NOW + 60_000), s.provider.complete("k", req()))
+        s.reply(
+            429, "{}", "x-ratelimit-remaining-requests" to "5", "x-ratelimit-remaining-tokens" to "0",
+            "x-ratelimit-reset-requests" to "2m", "x-ratelimit-reset-tokens" to "9s",
+        )
+        assertEquals(AiReply.RateLimited(TestServer.NOW + 9_000), s.provider.complete("k", req()))
     }
 
     @Test

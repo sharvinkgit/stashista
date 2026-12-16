@@ -5,7 +5,7 @@ plugins {
 dependencies {
     implementation(project(":core:model"))
     implementation(libs.coroutines.core)
-    implementation(libs.okhttp) // Call.Factory comes from :app (a GuardedHttp client); this module never builds its own
+    implementation(libs.okhttp) // Call.Factory comes from :app (the pinned AI client); this module never builds its own
 
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)

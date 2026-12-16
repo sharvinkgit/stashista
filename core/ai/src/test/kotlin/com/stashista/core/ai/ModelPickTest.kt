@@ -37,7 +37,6 @@ class ModelPickTest {
     @Test
     fun howManyModelsAreTried() {
         assertEquals(3, ModelPick.maxModels(AiJob.SORT))
-        assertEquals(2, ModelPick.maxModels(AiJob.SORT, small = true))
         assertEquals(4, ModelPick.maxModels(AiJob.TEST))
     }
 
@@ -49,6 +48,9 @@ class ModelPickTest {
         assertEquals(300, ModelPick.maxTokens(AiJob.SORT, q))
         assertEquals(900, ModelPick.maxTokens(AiJob.SORT, s20))
         assertEquals(20, ModelPick.maxTokens(AiJob.TEST, q))
+        assertEquals(1500, ModelPick.maxTokens(AiJob.SORT, q, items = 5))
+        assertEquals(2500, ModelPick.maxTokens(AiJob.SORT, q, items = 20)) // v1.2 batch ceiling
+        assertEquals(4000, ModelPick.maxTokens(AiJob.SORT, s20, items = 20))
         assertEquals(0.0, ModelPick.temperature(AiJob.PRICE))
         assertEquals(0.2, ModelPick.temperature(AiJob.SORT))
         assertEquals(false, ModelPick.jsonMode(AiJob.TEST))
