@@ -17,7 +17,10 @@ import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.Load
 import com.stashista.core.model.SelectionState
 import com.stashista.core.model.SourceAbility
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.TimeZone
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -31,6 +34,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h720dp-mdpi")
 class CartScreenshotTest {
+    // Order dates are printed in the default time zone; pin it so the PC and CI (UTC) draw the same picture.
+    private val zone = TimeZone.getDefault()
+    @Before fun pinZone() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    @After fun restoreZone() = TimeZone.setDefault(zone)
+
     private val cart = cartState(sampleCart)
     private val orders = Load.Ready(sampleOrders)
 
