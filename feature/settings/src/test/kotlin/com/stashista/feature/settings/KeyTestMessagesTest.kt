@@ -49,6 +49,7 @@ class KeyTestMessagesTest {
     }
 
     @Test fun theModelCountIsAddedWhenKnown() {
+        assertEquals("Connected. Model m replied: OK \u00b7 Model x is not available to your key, using m", keyTestMessage(r, KeyTest.Works("m", "OK", "x"), { "" }))
         assertEquals("Connected. Model m replied: OK \u00b7 3 models available", keyTestMessage(r, KeyTest.Works("m", "OK"), { "" }, 3))
         assertEquals("Connected. Model m replied: OK \u00b7 1 model available", keyTestMessage(r, KeyTest.Works("m", "OK"), { "" }, 1))
     }

@@ -520,7 +520,7 @@ Only HTML, XML, JSON and images are read. No SVG from the web. Regular expressio
   folder rules, limits, no URLs, prices only if they are in the page text.
 - In a batch, accept only IDs that were sent, and check each one alone. One bad page can still push a *wrong folder* onto
   others in its batch. Harm is low: sorting only adds folders.
-- Tell users: "AI sends the page title and a short part of its text to Groq."
+- Tell users: "AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to Groq."
 
 ### 9.5 Adult sites (creator websites only; never applied to links the user saves)
 - Bundled list with exact and sub-domain match, plus whole-word checks on host, path and title.

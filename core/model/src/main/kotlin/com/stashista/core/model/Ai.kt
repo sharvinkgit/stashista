@@ -100,7 +100,8 @@ interface AiJobs {
 }
 
 sealed interface KeyTest {
-    data class Works(val model: String, val reply: String) : KeyTest
+    /** [unavailable] = the first model that was refused before [model] answered (v1.2 note "Model X not available - using Y"). */
+    data class Works(val model: String, val reply: String, val unavailable: String? = null) : KeyTest
     data class Failed(val stop: AiStop?) : KeyTest // null = the key was rejected
 }
 

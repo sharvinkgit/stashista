@@ -183,6 +183,7 @@
     <string name="ai_test_rejected">The key was not accepted. Check that the whole gsk_ key was pasted.</string>
     <string name="ai_test_no_key">Enter or save an API key first.</string>
     <string name="ai_test_failed">The test could not run. Try again.</string>
+    <string name="ai_test_unavailable">Model %1$s is not available to your key, using %2$s</string>
     <string name="ai_test_works_reply">Connected. Model %1$s replied: %2$s</string>
     <string name="ai_test_daily_limit">The daily limit is reached. Try again tomorrow.</string>
     <string name="ai_test_resting">The provider asked to wait. Try again after %1$s.</string>

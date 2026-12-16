@@ -374,9 +374,9 @@ data class AiLimits(val requestsLeft: Int? = null, val tokensLeft: Int? = null, 
 sealed interface AiReply<out T> {
     data class Ok<out T>(val value: T, val limits: AiLimits) : AiReply<T>
     data class RateLimited(val until: Long) : AiReply<Nothing>              // 429: header time, else 60 s
-    data object KeyRejected : AiReply<Nothing>                             // 401, and 403 that is not about the model
+    data object KeyRejected : AiReply<Nothing>                             // 401, and 403 with code invalid_api_key
     data object ModelUnavailable : AiReply<Nothing>                        // 404, or 403/400 with a model error code
-    data object ServerError : AiReply<Nothing>                             // 5xx
+    data object ServerError : AiReply<Nothing>                             // 5xx, timeouts, other 403
     data object Offline : AiReply<Nothing>
     data object BadAnswer : AiReply<Nothing>
 }
@@ -925,7 +925,7 @@ Files are in `reference/LinkVault/app/src/main/java/com/linkvault/app/`. Securit
 | FIX-04 | AI runs although AI is off: reels, prices, reprocess only check for a key | LinkProcessor.kt:283, 335-349, 523-539; PriceRefresher.kt:141 | One gate in `AiJobs` |
 | FIX-05 | AI runs at startup and when Websites opens | LinkVaultApp.kt:56-58, WebsitesScreen.kt:173-178 → SitePriceService.kt:462 | Background refresh has no AI |
 | FIX-06 | Up to 5 AI questions for one link, each tried with up to 3 models; a folder is sent one link at a time | LinkProcessor.kt:285-296, 340; FolderTagger.kt:87-106; FolderDetailScreen.kt:533-566 | One batched answer holds folders, price, shop range and creator; cache |
-| FIX-07 | 403 counts as "model unavailable"; 429 ignores the reset time | AiClient.kt:680, 793 | Section 4.5 |
+| FIX-07 | 403 counts as "model unavailable"; 429 ignores the reset time | AiClient.kt:680, 793 | Section 4.5: only 401, or 403 with code `invalid_api_key`, is a bad key; a 403 about the model is "model unavailable"; any other 403 is a provider problem and never marks the key |
 | FIX-08 | Any read error deletes the stored key; a write error replaces the Keystore key | SecureKeyStore.kt:38-41, 61-65 | `SecretRead.TryAgain` / `Lost`, never delete |
 | FIX-09 | Personal details are stored as plain text | VaultDatabase.kt:111-121 | Encrypted rows |
 | FIX-10 | Every change reloads the full library for each open screen and for the duplicate check; all links are scanned twice at each start; the queue is read again per link | SqliteLinkRepository.kt:62; DuplicateGuard.kt:274, 297; LinkVaultApp.kt:28-45; LinkProcessor.kt:183, 189 | One shared list; key → ID map; no scans at start; `next()` |

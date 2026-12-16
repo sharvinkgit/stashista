@@ -153,7 +153,8 @@ class GroqProvider(
             code == 429 -> AiReply.RateLimited(retryAt(response))
             code == 401 -> AiReply.KeyRejected
             code == 404 || ((code == 403 || code == 400) && modelProblem) -> AiReply.ModelUnavailable
-            code == 403 -> AiReply.KeyRejected
+            code == 403 && "invalid_api_key" in error.code -> AiReply.KeyRejected
+            code == 403 -> AiReply.ServerError // forbidden for another reason (region, account, proxy): not the key's fault
             code in 500..599 -> AiReply.ServerError
             code == 400 -> {
                 onBadRequest((error.param + " " + error.message).lowercase(Locale.ROOT))
