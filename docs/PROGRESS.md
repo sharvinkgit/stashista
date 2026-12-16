@@ -17,6 +17,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
+- P2-15 browser, history and two-step Fill built against fakes (79 tests: BrowserSettings 8, BrowserIntentRebuild 11, FieldMatcher 13, FillHostilePage 29, HistoryScreen 9, BrowserScreen 7). Not run on a device: the Fill scripts inside real pages, Safe Browsing, file upload, downloads and restore after the app is closed need a phone. No isolated JavaScript world yet (needs `androidx.webkit`). Wiring in P2-17.
 - P2-07 slider done (12 tests). P2-06 folder source done (FolderStatsTest, FolderSourceContractTest). UI must hide Users/Channels nodes with creatorCount 0 (D19). P2-08 menus and dialogs done (dialogs only screenshotted as panels; picker tree always expanded). P2-01 web client done (30 tests; UA is reduced Chrome-on-Android; images may fall back to http; 50-megapixel limit still to do in image loading). P2-02 page reader done (77 domain tests; YouTube/TikTok oEmbed not tried against real sites). P2-10 Home done and merged into tab/home (not run on a device; Open folder and Browser do nothing until P2-17 wiring). P2-09 and P2-03 in progress.
 - Phase 2, starting with P2-01 (`GuardedHttp`), P2-06 and P2-07. P2-00 (signing key) needs the user before P2-19.
 
