@@ -40,7 +40,7 @@ Phase 2 app: Android only updates an app signed with the same key, so a late cha
 :core:data          → model      SQLite, repositories, settings, folder sources
 :core:domain        → model      GuardedHttp, scraper, save pipeline, prices, creators, LinkOpener
 :core:ai            → model      Groq, key pool, cache use, prompts
-:core:share         → model      LinkPayloadCodec, StashistaFileReader/Writer, LinkPrivacyScanner
+:core:share         → model      LinkPayloadCodec, StashistaFileReader/Writer (LinkPrivacyScanner moved to :core:model, P4-02a)
 :core:designsystem  → model      theme, palettes, icons, motion
 :core:ui            → model, designsystem      shared composables, folder browser, sliders
 :feature:*          → model, designsystem, ui  one per area
@@ -125,6 +125,7 @@ computer with SQLite 3.49, not yet on Android 8.
 enum class Failure {
     EMPTY_NAME, NAME_TOO_LONG, INVALID_NAME, INVALID_PARENT, TOO_DEEP, ALREADY_EXISTS, NOT_FOUND, INSIDE_ITSELF,
     PROFILE_LIMIT, INVALID_LINK, OFFLINE, TIMEOUT, SITE_BLOCKED, SECRET_BUSY, SECRET_LOST, STORAGE_FULL, STORAGE,
+    TOO_LARGE, UNSUPPORTED,                                     // photo too big / not JPEG, PNG or WebP (P4-00)
 }
 sealed interface Outcome<out T> {
     data class Ok<out T>(val value: T) : Outcome<T>
@@ -263,6 +264,9 @@ interface SavePipeline {
     suspend fun reprocess(id: Long): Outcome<Unit>
     /** Copies rows that already have their details (saved profile, import preview). Duplicate check, no page reads, no AI. */
     suspend fun copyIntoLibrary(source: FolderSource, linkIds: Set<Long>, folderPath: String?): CopyResult
+    /** Undo of a save started at [since]: removes the waiting row for [url] (normalised the same way as submit), or deletes
+     *  the link with that key if it was created at or after [since]. An older link is never deleted. True = something removed. */
+    suspend fun cancel(url: String, since: Long): Boolean                           // P4-00; built by P4-11a
 }
 data class CopyResult(val added: Int, val alreadySaved: Int, val linkIds: List<Long>)   // library IDs of both kinds, for "add to a profile"
 
@@ -332,6 +336,9 @@ interface SitePriceRepository {
     suspend fun put(range: SitePriceRange)
     suspend fun isDue(domain: String, now: Long): Boolean
     suspend fun recordFailure(domain: String, now: Long)        // wait 1, 2, 4, then 7 days
+    /** One transaction: true and records [now] as site_checks.ai_checked_at when [domain] was not AI-checked in the last
+     *  30 days and fewer than [dailyLimit] domains have ai_checked_at >= [dayStart]. Counted before sending, like tryUseRequest. */
+    suspend fun tryReserveAiCheck(domain: String, now: Long, dayStart: Long, dailyLimit: Int = 10): Boolean   // P4-00; built by P4-13a
 }
 data class RefreshState(val running: Boolean = false, val done: Int = 0, val total: Int = 0, val updated: Int = 0)
 interface PriceService {
@@ -501,8 +508,11 @@ interface FolderSource {
 }
 interface FolderSources { fun open(ref: FolderSourceRef): FolderSource }
 
-data class MyProfile(val id: Long, val name: String, val about: String, val photoFile: String?, val linkCount: Int)
-data class SavedProfile(val id: Long, val title: String, val ownerName: String, val sharedOn: String, val photoFile: String?, val linkCount: Int)
+data class MyProfile(val id: Long, val name: String, val about: String, val photoFile: String?, val linkCount: Int,
+                     val shareId: String = "")                  // 32 lower-case hex, from my_profiles.share_id
+data class SavedProfile(val id: Long, val title: String, val ownerName: String, val sharedOn: String, val photoFile: String?,
+                        val linkCount: Int, val shareId: String = "", val library: Boolean = false,
+                        val name: String? = null, val about: String? = null)
 interface ProfileRepository {
     fun observeMine(): Flow<List<MyProfile>>
     suspend fun create(name: String, about: String, photoFile: String?): Outcome<Long>         // 4th = PROFILE_LIMIT
@@ -511,9 +521,17 @@ interface ProfileRepository {
     suspend fun addLinks(id: Long, linkIds: Collection<Long>)
     suspend fun removeLinks(id: Long, linkIds: Collection<Long>)
     fun observeSaved(): Flow<List<SavedProfile>>
-    suspend fun saveSnapshot(staged: StagedImport): Outcome<SavedProfile>       // one transaction; same title = date added, then "(2)", "(3)"
+    /** One transaction. Title: "<owner> <name>" for a profile, "<owner> library" for a library; if taken
+     *  "<base> <date>", then "<base> <date> (2)", "(3)" … */
+    suspend fun saveSnapshot(staged: StagedImport): Outcome<SavedProfile>
     suspend fun deleteSaved(id: Long)
+    suspend fun mine(id: Long): MyProfile?
+    suspend fun saved(id: Long): SavedProfile?
+    suspend fun linkIds(id: Long): List<Long>                   // library links in profile [id], newest first
+    suspend fun setSavedPhoto(id: Long, photoFile: String?)     // after the photo was cleaned
 }
+/** Navigation keys: "lib", "my:<id>", "saved:<id>", "preview:<token>"; decode returns null on anything else. */
+object FolderSourceRefs { fun encode(ref: FolderSourceRef): String; fun decode(key: String): FolderSourceRef? }
 ```
 
 - **My profile** stores link IDs only. Its folders are the folders those links have in the library. Links that are deleted leave it.
@@ -569,6 +587,31 @@ interface SharePlanner {                    // what would be sent, before anythi
     suspend fun createFile(plan: SharePlan, folders: Set<String>, includeLinks: Set<Long>, withPhoto: Boolean): Outcome<String>   // content:// address
 }
 data class SharePlan(val ref: FolderSourceRef, val tree: FolderTree, val warnings: Map<Long, PrivacyWarning>)   // warned links start unticked
+
+// Added by P4-00 / P4-02a (PHASE4_DESIGN 2 and 3). LinkPrivacyScanner and SharedLinks live in :core:model, not :core:share:
+// both are pure and :core:ui needs them for one link as well.
+/** The user's GitHub Pages site. Changing it breaks every link already sent. */
+object ShareConfig {
+    const val SITE_HOST = "sharvinkgit.github.io"
+    const val LINK_PREFIX = "https://$SITE_HOST/l#"
+    const val APP_SCHEME = "stashista"                          // stashista://l/<payload>
+    const val MAX_SELECTION_SHARE = 50
+    fun isOwnLink(url: String): Boolean                         // https, exact host, port 443, path "/l", no query, fragment
+    fun payloadOf(url: String): String?
+}
+enum class ShareTarget { WHATSAPP, ANY_APP }
+/** Implemented in :app. Starts the system share; never takes an Intent from outside. */
+interface ShareSender {
+    val hasWhatsApp: Boolean                                    // com.whatsapp or com.whatsapp.w4b installed (<queries>)
+    fun sendText(text: String, subject: String?, target: ShareTarget): Outcome<Unit>      // NOT_FOUND = no app
+    fun sendFile(contentUri: String, target: ShareTarget): Outcome<Unit>  // a SharePlanner.createFile address; read-only grant
+}
+object LinkPrivacyScanner {
+    fun scan(url: String): PrivacyWarning?                      // pure; never fetches
+    fun cleanForSharing(url: String): String                    // UrlUtils.stripTrackers: trackers only, no redirect unwrapping
+}
+object SharedLinks { fun from(link: LinkItem): SharedLink }     // the allow-list for one link (SECURITY_PLAN 3.4)
+object Usernames { fun isValid(name: String): Boolean; fun clean(raw: String): String }   // ^[A-Za-z0-9._]{3,20}$
 
 // :core:security
 enum class SecretPurpose { API_KEYS, PERSONAL_DETAILS }         // one Keystore key each, so Shred can destroy one
@@ -687,6 +730,7 @@ interface AppServices {
     val backup: BackupService
     val shred: ShredService
     val photos: PhotoSanitizer
+    val sender: ShareSender                                     // P4-00
 }
 ```
 

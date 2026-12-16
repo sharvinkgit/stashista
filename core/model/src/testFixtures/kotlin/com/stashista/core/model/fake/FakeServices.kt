@@ -59,6 +59,20 @@ class FakeSavePipeline(
             rows.map { it.copy(id = 0, folderPath = folderPath ?: it.folderPath, createdAt = time, updatedAt = time) },
         )
     }
+
+    val cancelled = mutableListOf<Pair<String, Long>>()
+
+    /** Matches [url] exactly (no normalising): the waiting row first, else a library link created at or after [since]. */
+    override suspend fun cancel(url: String, since: Long): Boolean {
+        cancelled += url to since
+        pending.observeAll().first().find { it.url == url }?.let {
+            pending.remove(it.id)
+            return true
+        }
+        val link = links.findByUrl(url)?.takeIf { it.createdAt >= since } ?: return false
+        links.delete(listOf(link.id))
+        return true
+    }
 }
 
 class FakeLinkOrganizer : LinkOrganizer {

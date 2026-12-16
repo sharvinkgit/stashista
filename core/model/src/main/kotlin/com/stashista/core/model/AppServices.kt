@@ -47,4 +47,5 @@ interface AppServices {
     val backup: BackupService
     val shred: ShredService
     val photos: PhotoSanitizer
+    val sender: ShareSender
 }

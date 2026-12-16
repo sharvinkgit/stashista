@@ -24,4 +24,6 @@ fun failureText(failure: Failure): String = when (failure) {
     Failure.SECRET_LOST -> "A saved key could not be read. Add it again; your links are safe."
     Failure.STORAGE_FULL -> "The phone is out of space. Free some up, then try again. Your links are safe."
     Failure.STORAGE -> "Something went wrong reading your phone's storage. Your links are still there."
+    Failure.TOO_LARGE -> "That photo is too big. Pick a smaller one."
+    Failure.UNSUPPORTED -> "That photo type cannot be used. Pick a JPEG, PNG or WebP photo."
 }

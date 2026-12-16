@@ -19,6 +19,8 @@ import com.stashista.core.model.SecretRead
 import com.stashista.core.model.SecretStore
 import com.stashista.core.model.SharePlan
 import com.stashista.core.model.SharePlanner
+import com.stashista.core.model.ShareSender
+import com.stashista.core.model.ShareTarget
 import com.stashista.core.model.SharedLink
 import com.stashista.core.model.SharedProfile
 import com.stashista.core.model.ShredPart
@@ -90,6 +92,23 @@ class FakeSharePlanner(private val sources: FolderSources = FakeFolderSources())
         includeLinks: Set<Long>,
         withPhoto: Boolean,
     ) = result
+}
+
+/** Records what was sent. [result] answers every call; NOT_FOUND = no app to send with. */
+class FakeShareSender(override var hasWhatsApp: Boolean = true) : ShareSender {
+    val texts = mutableListOf<Triple<String, String?, ShareTarget>>()
+    val files = mutableListOf<Pair<String, ShareTarget>>()
+    var result: Outcome<Unit> = Outcome.Ok(Unit)
+
+    override fun sendText(text: String, subject: String?, target: ShareTarget): Outcome<Unit> {
+        texts += Triple(text, subject, target)
+        return result
+    }
+
+    override fun sendFile(contentUri: String, target: ShareTarget): Outcome<Unit> {
+        files += contentUri to target
+        return result
+    }
 }
 
 /** Every step succeeds with [counts], unless [error] is set. */

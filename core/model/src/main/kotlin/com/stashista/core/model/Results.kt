@@ -3,6 +3,7 @@ package com.stashista.core.model
 enum class Failure {
     EMPTY_NAME, NAME_TOO_LONG, INVALID_NAME, INVALID_PARENT, TOO_DEEP, ALREADY_EXISTS, NOT_FOUND, INSIDE_ITSELF,
     PROFILE_LIMIT, INVALID_LINK, OFFLINE, TIMEOUT, SITE_BLOCKED, SECRET_BUSY, SECRET_LOST, STORAGE_FULL, STORAGE,
+    TOO_LARGE, UNSUPPORTED, // photo too big / not JPEG, PNG or WebP
 }
 
 sealed interface Outcome<out T> {

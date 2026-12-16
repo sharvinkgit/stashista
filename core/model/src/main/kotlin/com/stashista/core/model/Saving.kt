@@ -44,6 +44,11 @@ interface SavePipeline {
      * Duplicate check, no page reads, no AI.
      */
     suspend fun copyIntoLibrary(source: FolderSource, linkIds: Set<Long>, folderPath: String?): CopyResult
+    /**
+     * Undo of a save started at [since]: removes the waiting row for [url] (normalised the same way as submit), or deletes
+     * the link with that key if it was created at or after [since]. An older link is never deleted. True = something removed.
+     */
+    suspend fun cancel(url: String, since: Long): Boolean
 }
 
 data class CopyResult(

@@ -66,6 +66,9 @@ class SqliteSitePriceRepository(private val db: StashistaDatabase) : SitePriceRe
         }
     }
 
+    // shortcut: not built yet, so AI is never asked for a shop range; P4-13a implements it before P4-13b uses it.
+    override suspend fun tryReserveAiCheck(domain: String, now: Long, dayStart: Long, dailyLimit: Int): Boolean = false
+
     override suspend fun recordFailure(domain: String, now: Long) {
         val key = keyOf(domain)
         if (key.isEmpty()) return

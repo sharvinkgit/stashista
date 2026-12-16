@@ -22,14 +22,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.util.UUID
 
 /**
  * Profiles in memory. My profiles count only links that still exist in [links].
  * A saved snapshot keeps its numbers only; give its links to [FakeFolderSources.sources] in a test.
- * Snapshot title: profile name, else owner name (the real rule is decided in P4).
+ * Snapshot title as the contract says: "<owner> <name>" or "<owner> library", then the date, then "(2)", "(3)" ….
  */
 class FakeProfileRepository(private val links: LinkRepository = FakeLinkRepository()) : ProfileRepository {
     private class Mine(val profile: MyProfile, val linkIds: Set<Long>)
@@ -50,7 +52,8 @@ class FakeProfileRepository(private val links: LinkRepository = FakeLinkReposito
             mine.value.size >= 3 -> Outcome.Failed(Failure.PROFILE_LIMIT)
             else -> {
                 val id = ++lastId
-                mine.update { it + Mine(MyProfile(id, name.trim(), about, photoFile, 0), emptySet()) }
+                val shareId = UUID.randomUUID().toString().replace("-", "") // 32 lower-case hex
+                mine.update { it + Mine(MyProfile(id, name.trim(), about, photoFile, 0, shareId), emptySet()) }
                 Outcome.Ok(id)
             }
         }
@@ -76,16 +79,30 @@ class FakeProfileRepository(private val links: LinkRepository = FakeLinkReposito
 
     override suspend fun saveSnapshot(staged: StagedImport): Outcome<SavedProfile> = synchronized(lock) {
         val p = staged.profile
-        val base = p.name ?: p.owner
+        val base = if (p.library) "${p.owner} library" else "${p.owner} ${p.name.orEmpty()}".trim()
         val taken = saved.value.mapTo(HashSet()) { it.title }
         val numbered = generateSequence(2) { it + 1 }.map { "$base ${p.date} ($it)" }
         val title = (sequenceOf(base, "$base ${p.date}") + numbered).first { it !in taken }
-        val row = SavedProfile(++lastId, title, p.owner, p.date, photoFile = null, linkCount = staged.linkCount)
+        val row = SavedProfile(
+            ++lastId, title, p.owner, p.date, photoFile = null, linkCount = staged.linkCount,
+            shareId = p.id, library = p.library, name = p.name, about = p.about,
+        )
         saved.update { it + row }
         Outcome.Ok(row)
     }
 
     override suspend fun deleteSaved(id: Long) = saved.update { list -> list.filterNot { it.id == id } }
+
+    override suspend fun mine(id: Long): MyProfile? = observeMine().first().find { it.id == id }
+    override suspend fun saved(id: Long): SavedProfile? = saved.value.find { it.id == id }
+
+    override suspend fun linkIds(id: Long): List<Long> {
+        val ids = mine.value.find { it.profile.id == id }?.linkIds ?: return emptyList()
+        return links.observeAll().first().map { it.id }.filter { it in ids } // the library list is newest first
+    }
+
+    override suspend fun setSavedPhoto(id: Long, photoFile: String?) =
+        saved.update { list -> list.map { if (it.id == id) it.copy(photoFile = photoFile) else it } }
 }
 
 /** A folder source from flows. The tree is built from the folder rows plus every folder a link uses. */

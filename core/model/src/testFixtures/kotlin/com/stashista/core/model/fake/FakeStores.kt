@@ -48,8 +48,24 @@ class FakeSitePriceRepository : SitePriceRepository {
         failures[key(domain)] = (failures[key(domain)]?.first ?: 0) + 1 to now
     }
 
+    private val aiChecks = mutableMapOf<String, Long>()
+
+    override suspend fun tryReserveAiCheck(domain: String, now: Long, dayStart: Long, dailyLimit: Int): Boolean =
+        synchronized(aiChecks) {
+            val last = aiChecks[key(domain)]
+            when {
+                last != null && now - last < AI_DAYS * DAY -> false
+                aiChecks.values.count { it >= dayStart } >= dailyLimit -> false
+                else -> {
+                    aiChecks[key(domain)] = now
+                    true
+                }
+            }
+        }
+
     private companion object {
         val WAIT_DAYS = listOf(1L, 2L, 4L, 7L)
+        const val AI_DAYS = 30L
         const val DAY = 24 * 60 * 60 * 1000L
     }
 }
