@@ -112,6 +112,10 @@ class SqliteAiStore(
         }
     }
 
+    override suspend fun wake(job: AiJob, now: Long) {
+        db.write("ai_queue") { d -> d.execSQL("UPDATE ai_queue SET not_before = ? WHERE job = ? AND not_before > ?", arrayOf<Any?>(now, job.name, now)) }
+    }
+
     override suspend fun nextDue(): Long? = db.read { d ->
         d.rawQuery("SELECT MIN(not_before) FROM ai_queue", null).use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
     }

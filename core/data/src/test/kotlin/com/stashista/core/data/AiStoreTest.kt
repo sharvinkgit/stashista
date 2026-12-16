@@ -113,4 +113,20 @@ class AiStoreTest {
         assertNull(e.aiStore.cached("k1", AiJob.SORT, 1, listOf("m")))
         assertEquals("a", e.aiStore.cached("new", AiJob.SORT, 1, listOf("m")))
     }
+
+    @Test
+    fun wakeMakesWaitingRowsDueNowAndKeepsAttemptsAndTheUserTitleFlag() = envTest { e ->
+        val a = e.queued("https://a.example/1").copy(userTitle = true)
+        val b = e.queued("https://b.example/1")
+        e.aiStore.enqueue(a, AiJob.SORT); e.aiStore.enqueue(b, AiJob.SORT)
+        e.aiStore.retryAfter(listOf(a.linkId), AiJob.SORT, 10_000, countsAsAttempt = true)
+        e.aiStore.retryAfter(listOf(b.linkId), AiJob.SORT, 50, countsAsAttempt = false)
+        e.aiStore.wake(AiJob.SORT, 1_000)
+        val due = e.aiStore.nextBatch(AiJob.SORT, 10, 1_000)
+        assertEquals(2, due.size)
+        assertEquals(1, due.single { it.item.linkId == a.linkId }.attempts)
+        assertTrue(due.single { it.item.linkId == a.linkId }.item.userTitle)
+        assertFalse(due.single { it.item.linkId == b.linkId }.item.userTitle)
+        assertEquals(50L, e.aiStore.nextDue()) // a row already due keeps its earlier time
+    }
 }

@@ -52,6 +52,7 @@ data class AiItem(
     val isReel: Boolean = false,
     val wantsShopRange: Boolean = false,
     val wantsCreator: Boolean = false,
+    val userTitle: Boolean = false, // the title came from the user's share, so the AI title never replaces it (v1.2 LinkProcessor.kt:350)
 )
 
 data class AiAnswer(

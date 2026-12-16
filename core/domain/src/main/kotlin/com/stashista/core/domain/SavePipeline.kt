@@ -203,7 +203,7 @@ class DefaultSavePipeline(
             // Deleted while we read the page: the user queued it, so it is saved again (PARITY A22).
         }
         val link = LinkDetails.fresh(url, page, LinkDetails.cleanUserTitle(item.title), item.folderPath, now())
-        val saved = links.save(link, finishedPendingId = item.id, forAi = aiItemFor(link, page))
+        val saved = links.save(link, finishedPendingId = item.id, forAi = aiItemFor(link, page, userTitle = LinkDetails.cleanUserTitle(item.title) != null))
         guard.remember(link.canonicalKey, saved.id)
         try {
             afterSave(saved.id, page)
@@ -215,7 +215,7 @@ class DefaultSavePipeline(
         return Step.Saved
     }
 
-    private suspend fun aiItemFor(link: LinkItem, page: ScrapeResult?): AiItem? {
+    private suspend fun aiItemFor(link: LinkItem, page: ScrapeResult?, userTitle: Boolean): AiItem? {
         if (link.userSorted || link.isImage) return null // the user chose the folder; pictures are never sorted by AI
         val s = settings.settings.value ?: return null
         val isReel = UrlUtils.isInstagramReel(link.url)
@@ -232,6 +232,7 @@ class DefaultSavePipeline(
             isReel = isReel,
             wantsShopRange = link.category == LinkCategory.PRODUCT,
             wantsCreator = link.category == LinkCategory.SOCIAL,
+            userTitle = userTitle,
         )
     }
 

@@ -218,4 +218,21 @@ class AiQueueTest {
             e.close()
         }
     }
+
+    @Test
+    fun theQueuedItemRemembersWhetherTheTitleCameFromTheUser() = runTest {
+        val e = SaveEnv(settings = AppSettings(aiOn = true), ai = true)
+        try {
+            for ((path, title) in listOf("/mine" to "My own title", "/none" to null)) {
+                e.sites.http.enqueue(com.stashista.core.domain.net.page("<html><title>Page</title></html>"))
+                e.pipeline.submit(com.stashista.core.model.SaveRequest(e.sites.httpUrl(path), com.stashista.core.model.SaveSource.SHARE, title))
+            }
+            e.pipeline.runQueue()
+            val items = e.aiStore.nextBatch(AiJob.SORT, 10, Long.MAX_VALUE).map { it.item }.associateBy { it.url.substringAfterLast('/') }
+            assertTrue(items.getValue("mine").userTitle)
+            assertTrue(!items.getValue("none").userTitle)
+        } finally {
+            e.close()
+        }
+    }
 }

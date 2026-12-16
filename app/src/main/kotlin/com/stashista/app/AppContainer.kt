@@ -32,6 +32,7 @@ import com.stashista.core.domain.Reclassifier
 import com.stashista.core.domain.SitePrices
 import com.stashista.core.domain.Scraper
 import com.stashista.core.domain.net.GuardedHttp
+import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.FolderSource
 import com.stashista.core.model.FolderSourceRef
@@ -125,7 +126,8 @@ class AppContainer(context: Context) {
 
     init {
         // AI switched on or a key added: rows that wait for it start now, not after their 6 h wait (PROGRESS P3-04).
-        scope.launch { aiJobs.ready.collect { if (it) scheduler.startWorker() } }
+        scope.launch { aiJobs.ready.collect { if (it) { aiStore.wake(AiJob.SORT, System.currentTimeMillis()); scheduler.startWorker() } } }
+        scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
         StartupWork(
             scope,
             seedFolders = folders::seedDefaults,

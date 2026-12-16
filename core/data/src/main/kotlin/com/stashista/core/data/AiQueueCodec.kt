@@ -19,6 +19,7 @@ internal object AiQueueCodec {
         .put("isReel", item.isReel)
         .put("wantsShopRange", item.wantsShopRange)
         .put("wantsCreator", item.wantsCreator)
+        .put("userTitle", item.userTitle)
         .toString()
 
     fun decode(json: String): AiItem {
@@ -36,6 +37,7 @@ internal object AiQueueCodec {
             isReel = o.optBoolean("isReel"),
             wantsShopRange = o.optBoolean("wantsShopRange"),
             wantsCreator = o.optBoolean("wantsCreator"),
+            userTitle = o.optBoolean("userTitle"),
         )
     }
 }

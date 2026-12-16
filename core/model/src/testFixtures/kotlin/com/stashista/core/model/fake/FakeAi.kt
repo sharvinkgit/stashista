@@ -133,6 +133,10 @@ class FakeAiStore(private val now: () -> Long = System::currentTimeMillis) : AiS
             }
         }
 
+    override suspend fun wake(job: AiJob, now: Long) = synchronized(lock) {
+        queue.replaceAll { _, r -> if (r.job == job && r.notBefore > now) Row(r.item, r.job, r.attempts, now, r.addedAt) else r }
+    }
+
     override suspend fun nextDue(): Long? = synchronized(lock) { queue.values.minOfOrNull { it.notBefore } }
 }
 
