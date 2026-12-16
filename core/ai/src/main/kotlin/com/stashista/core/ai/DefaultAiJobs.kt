@@ -18,6 +18,7 @@ import com.stashista.core.model.KeyTest
 import com.stashista.core.model.ModelList
 import com.stashista.core.model.Outcome
 import com.stashista.core.model.SettingsRepository
+import com.stashista.core.model.aiDay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -27,7 +28,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONException
 import org.json.JSONObject
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 
 /**
  * The only caller of an [AiProvider]. It alone checks the switch, the keys, the daily limit and the cache (PLAN 4.5).
@@ -39,7 +41,8 @@ class DefaultAiJobs(
     private val store: AiStore,
     private val settings: SettingsRepository,
     private val now: () -> Long = System::currentTimeMillis,
-    private val today: () -> String = { LocalDate.now().toString() },
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val today: () -> String = { aiDay(Instant.ofEpochMilli(now()), zone) },
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) : AiJobs {
 
@@ -191,11 +194,20 @@ class DefaultAiJobs(
 
     override suspend fun testKey(keyId: Long): KeyTest {
         val secret = (keys.secret(keyId) as? Outcome.Ok)?.value ?: return KeyTest.Failed(null)
+        return test(secret, keyId)
+    }
+
+    /** A typed key that is not saved: nothing is stored, cached or marked; the AI switch does not matter. */
+    override suspend fun testSecret(secret: String): KeyTest = test(secret, null)
+
+    /** Refreshes the list, then one tiny request per model until one answers. [keyId] null = a typed key: never marked or rested. */
+    private suspend fun test(secret: String, keyId: Long?): KeyTest {
         val s = settings.settings.value ?: AppSettings()
         if (loadModels(secret) == AiReply.KeyRejected) { // the list call is free, and a bad key fails it first
-            keys.markNotWorking(keyId)
+            keyId?.let { keys.markNotWorking(it) }
             return KeyTest.Failed(null)
         }
+        var skipped: String? = null
         for (model in modelsFor(AiJob.TEST, s, refresh = false).take(ModelPick.maxModels(AiJob.TEST))) {
             if (!count(s)) return KeyTest.Failed(AiStop.DailyLimit)
             val request = AiRequest(
@@ -205,37 +217,41 @@ class DefaultAiJobs(
             when (val r = provider.complete(secret, request) { count(s) }) {
                 is AiReply.Ok -> {
                     store.addTokens(today(), provider.id, r.value.tokens)
-                    return KeyTest.Works(model, AiPrompts.clean(r.value.text).take(40))
+                    return KeyTest.Works(model, AiPrompts.clean(r.value.text).take(40), skipped)
                 }
                 is AiReply.RateLimited -> {
-                    keys.rest(keyId, model, r.until)
+                    keyId?.let { keys.rest(it, model, r.until) }
                     return KeyTest.Failed(AiStop.Resting(r.until))
                 }
                 AiReply.KeyRejected -> {
-                    keys.markNotWorking(keyId)
+                    keyId?.let { keys.markNotWorking(it) }
                     return KeyTest.Failed(null)
                 }
                 AiReply.Offline -> return KeyTest.Failed(AiStop.Offline)
                 AiReply.ServerError -> return KeyTest.Failed(AiStop.ProviderProblem)
-                AiReply.ModelUnavailable, AiReply.BadAnswer -> Unit // try the next model
+                AiReply.ModelUnavailable -> if (skipped == null) skipped = model
+                AiReply.BadAnswer -> Unit // try the next model
             }
         }
         return KeyTest.Failed(AiStop.ProviderProblem)
     }
 
-    override suspend fun refreshModels(): Outcome<List<String>> {
-        val id = keys.observeAll().first().firstOrNull { it.provider == provider.id && it.enabled && it.state == KeyState.OK }?.id
-            ?: return Outcome.Failed(Failure.NOT_FOUND)
-        val secret = (keys.secret(id) as? Outcome.Ok)?.value ?: return Outcome.Failed(Failure.SECRET_LOST)
-        return when (val r = loadModels(secret)) {
-            is AiReply.Ok -> Outcome.Ok(r.value)
-            AiReply.Offline -> Outcome.Failed(Failure.OFFLINE)
-            AiReply.KeyRejected -> {
-                keys.markNotWorking(id)
-                Outcome.Failed(Failure.NOT_FOUND)
+    override suspend fun refreshModels(secret: String?): Outcome<List<String>> {
+        val saved = keys.observeAll().first().filter { it.provider == provider.id && it.enabled && it.state == KeyState.OK }
+        // The typed key goes first; saved keys follow. A rejected saved key is marked, a typed one never is.
+        val candidates = listOfNotNull(secret?.let { null to it }) +
+            saved.mapNotNull { k -> (keys.secret(k.id) as? Outcome.Ok)?.value?.let { k.id to it } }
+        if (candidates.isEmpty()) return Outcome.Failed(if (saved.isEmpty()) Failure.NOT_FOUND else Failure.SECRET_LOST)
+        var failure = Failure.NOT_FOUND
+        for ((id, key) in candidates) {
+            when (val r = loadModels(key)) {
+                is AiReply.Ok -> return Outcome.Ok(r.value)
+                AiReply.Offline -> return Outcome.Failed(Failure.OFFLINE)
+                AiReply.KeyRejected -> id?.let { keys.markNotWorking(it) }
+                else -> failure = Failure.TIMEOUT
             }
-            else -> Outcome.Failed(Failure.TIMEOUT)
         }
+        return Outcome.Failed(failure)
     }
 
     /** Asks the provider for its models and keeps the list. Free of the daily count: it is not a chat request. */

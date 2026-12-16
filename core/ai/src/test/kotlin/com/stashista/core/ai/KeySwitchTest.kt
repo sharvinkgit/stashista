@@ -154,7 +154,7 @@ class KeySwitchTest {
     fun theKeyTestSaysWhichModelAnsweredOrWhyNot() = runTest {
         val rig = Rig(secrets = listOf("gsk_one")) { _, _, req -> if (req.model == Q) AiReply.ModelUnavailable else ok("OK\n") }
         val id = rig.keys.observeAll().first().first().id
-        assertEquals(KeyTest.Works(S20, "OK"), rig.jobs.testKey(id))
+        assertEquals(KeyTest.Works(S20, "OK", Q), rig.jobs.testKey(id))
         rig.provider.script = { _, _, _ -> AiReply.KeyRejected }
         assertEquals(KeyTest.Failed(null), rig.jobs.testKey(id))
         assertEquals(KeyState.NOT_WORKING, rig.keys.observeAll().first().first().state)
@@ -239,5 +239,50 @@ class KeySwitchTest {
         rig.run(listOf(item(1)))
         assertEquals(1, rig.provider.listCalls) // nothing to ask: no list call, no chat call
         assertEquals(1, rig.provider.calls.size)
+    }
+
+    @Test
+    fun aTypedKeyIsTestedWithoutBeingSavedMarkedOrRestedAndTheNoteNamesTheRefusedModel() = runTest {
+        val rig = Rig(AppSettings(aiOn = false), secrets = listOf("gsk_saved")) { _, key, req ->
+            if (key == "gsk_typed" && req.model == Q) AiReply.ModelUnavailable else if (key == "gsk_typed") ok("OK") else AiReply.KeyRejected
+        }
+        assertEquals(KeyTest.Works(S20, "OK", Q), rig.jobs.testSecret("gsk_typed"))
+        assertEquals(listOf("gsk_typed", "gsk_typed"), rig.provider.calls.map { it.key })
+        assertEquals(1, rig.provider.listCalls) // the list is refreshed first and saved
+        assertEquals(listOf(Q, S20, S120), rig.store.models("groq")?.models)
+        assertEquals(1, rig.keys.observeAll().first().size) // nothing stored
+        rig.provider.script = { _, _, _ -> AiReply.KeyRejected }
+        assertEquals(KeyTest.Failed(null), rig.jobs.testSecret("gsk_typed"))
+        assertEquals(KeyState.OK, rig.keys.observeAll().first().single().state) // the saved key is untouched
+        rig.provider.script = { _, _, _ -> AiReply.RateLimited(NOW + 1_000) }
+        rig.jobs.testSecret("gsk_typed")
+        assertEquals(null, rig.keys.observeAll().first().single().restingUntil)
+    }
+
+    @Test
+    fun refreshingWithATypedKeyTriesItFirstAndSavesTheList() = runTest {
+        val tried = mutableListOf<String>()
+        val rig = Rig(secrets = listOf("gsk_saved"), withModelList = false)
+        val spy = object : com.stashista.core.model.AiProvider by rig.provider {
+            override suspend fun listModels(key: String): AiReply<List<String>> {
+                tried += key
+                return if (key == "gsk_typed") AiReply.KeyRejected else rig.provider.listModels(key)
+            }
+        }
+        val jobs = DefaultAiJobs(spy, rig.keys, rig.store, rig.settingsRepo, now = { NOW }, pause = {})
+        assertEquals(com.stashista.core.model.Outcome.Ok(listOf(Q, S20, S120)), jobs.refreshModels("gsk_typed"))
+        assertEquals(listOf("gsk_typed", "gsk_saved"), tried)
+        assertEquals(KeyState.OK, rig.keys.observeAll().first().single().state)
+        assertEquals(listOf(Q, S20, S120), rig.store.models("groq")?.models)
+    }
+
+    @Test
+    fun theDayKeyIsThePhonesLocalDate() = runTest {
+        val rig = Rig(secrets = listOf("gsk_one"))
+        val late = DefaultAiJobs(rig.provider, rig.keys, rig.store, rig.settingsRepo, now = { 1_700_000_000_000L }, zone = java.time.ZoneId.of("Pacific/Kiritimati"), pause = {})
+        late.run(AiJob.SORT, listOf(item(1)), emptyList(), false)
+        // 2023-11-14 22:13 UTC is already the 15th at UTC+14
+        assertEquals(1, rig.store.observeRequests("2023-11-15").first())
+        assertEquals(0, rig.store.observeRequests("2023-11-14").first())
     }
 }

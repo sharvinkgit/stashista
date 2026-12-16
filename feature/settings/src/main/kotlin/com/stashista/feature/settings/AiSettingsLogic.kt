@@ -62,7 +62,8 @@ internal fun keyTestMessage(r: Resources, result: KeyTest, time: (Long) -> Strin
     is KeyTest.Works -> {
         val reply = cleanReply(result.reply)
         val head = if (reply.isEmpty()) r.getString(R.string.ai_test_works, result.model) else r.getString(R.string.ai_test_works_reply, result.model, reply)
-        if (models != null && models > 0) head + " \u00b7 " + r.getQuantityString(R.plurals.ai_notice_models, models, models) else head
+        val note = result.unavailable?.let { head + " \u00b7 " + r.getString(R.string.ai_test_unavailable, cleanReply(it), result.model) } ?: head
+        if (models != null && models > 0) note + " \u00b7 " + r.getQuantityString(R.plurals.ai_notice_models, models, models) else note
     }
     is KeyTest.Failed -> when (val stop = result.stop) {
         null -> r.getString(R.string.ai_test_rejected)
