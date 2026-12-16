@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /** The key may sit only in the Authorization header: not in a reply, a string of any reply, the provider or an exception. */
 class AiKeyNeverInErrorTest {
-    private val key = "gsk_SECRETSECRETSECRET1234"
+    private val key = "gsk_TEST-SECRET-SECRET-1234"
     private val s = TestServer(timeoutMs = 300)
     private val request = AiRequest("qwen/qwen3.8-27b", "s", "u", 100, json = true, temperature = 0.2)
 
