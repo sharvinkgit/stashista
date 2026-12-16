@@ -31,6 +31,7 @@ internal data class SettingsState(
     val refresh: RefreshState = RefreshState(),
     val processing: ProcessingState = ProcessingState(),
     val rechecking: Boolean = false,
+    val aiOn: Boolean = false,
 )
 
 /** One short message after a tool was tapped. The screen turns it into words. */
@@ -76,7 +77,7 @@ internal class SettingsViewModel(private val services: AppServices) : ViewModel(
     val state: StateFlow<SettingsState> = combine(
         stats, services.settings.settings, services.prices.state, services.pipeline.state, rechecking,
     ) { stats, settings, refresh, processing, busy ->
-        SettingsState(settings?.themeMode ?: ThemeMode.SYSTEM, stats, refresh, processing, busy)
+        SettingsState(settings?.themeMode ?: ThemeMode.SYSTEM, stats, refresh, processing, busy, settings?.aiOn ?: false)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     override fun setThemeMode(mode: ThemeMode) {

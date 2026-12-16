@@ -85,8 +85,18 @@ interface AiJobs {
     val ready: Flow<Boolean> // switched on and at least one usable key
     /** At most 20 items = at most one answered request. [fresh] skips the cache: Reprocess and "Send to AI" only. */
     suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean = false): AiBatch
+    /** Tests a saved key. Ignores the AI on/off switch. */
     suspend fun testKey(keyId: Long): KeyTest
-    suspend fun refreshModels(): Outcome<List<String>>
+
+    /**
+     * Tests a key the user has typed but not saved (v1.2 "Test" on the key field, PARITY J15). Refreshes the model list and saves
+     * it first, then sends one tiny request. Never stores the key, never caches, never marks a saved key not working, never logs
+     * it, and ignores the AI on/off switch. [secret] is already trimmed and has no spaces.
+     */
+    suspend fun testSecret(secret: String): KeyTest
+
+    /** Refreshes and saves the model list. [secret] (typed, unsaved) is tried first; null uses the saved keys. Same rules as [testSecret]. */
+    suspend fun refreshModels(secret: String? = null): Outcome<List<String>>
 }
 
 sealed interface KeyTest {
@@ -108,3 +118,6 @@ interface LinkOrganizer { // implemented in :core:domain; rules when AI is not r
     fun organizeNew(folderPath: String? = null): Boolean // never-sorted links only; false = already running
     fun sendToAi(linkIds: Collection<Long>): Boolean // also sorted links; batches of 20
 }
+
+/** The day the daily request counter uses (`AiStore.tryUseRequest`, `observeRequests`): ISO `yyyy-MM-dd` in the phone's zone. Use this everywhere. */
+fun aiDay(now: java.time.Instant, zone: java.time.ZoneId): String = java.time.LocalDate.ofInstant(now, zone).toString()

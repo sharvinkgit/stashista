@@ -142,6 +142,12 @@ class FakeAiJobs : AiJobs {
         return AiBatch(items.mapNotNull { item -> answers[item.linkId]?.let { item.linkId to it } }.toMap(), stop)
     }
 
+    /** Secrets that were tested or used to refresh models, to check what the screen sent. */
+    val testedSecrets = mutableListOf<String>()
+    val refreshSecrets = mutableListOf<String?>()
+    var secretTest: KeyTest? = null // null = same as [keyTest]
+
     override suspend fun testKey(keyId: Long) = keyTest
-    override suspend fun refreshModels() = models
+    override suspend fun testSecret(secret: String): KeyTest { testedSecrets += secret; return secretTest ?: keyTest }
+    override suspend fun refreshModels(secret: String?): Outcome<List<String>> { refreshSecrets += secret; return models }
 }
