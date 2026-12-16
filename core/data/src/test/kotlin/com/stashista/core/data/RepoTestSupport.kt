@@ -21,6 +21,8 @@ class Env(private val scope: kotlinx.coroutines.CoroutineScope) {
     val history = SqliteHistoryRepository(db, now)
     val secrets = FakeSecretStore()
     val personal = SqlitePersonalDetailsRepository(db, secrets)
+    val aiKeys = SqliteAiKeyRepository(db, secrets, now)
+    val aiStore = SqliteAiStore(db, now)
     val settings by lazy { SqliteSettingsRepository(db, scope) } // reads at once, so only tests that need it start it
 
     suspend fun count(table: String): Long = db.read { it.count(table) }
