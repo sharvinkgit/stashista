@@ -384,7 +384,7 @@ interface AiProvider {
     val id: String                          // "groq"
     val keyPageUrl: String
     suspend fun listModels(key: String): AiReply<List<String>>
-    suspend fun complete(key: String, request: AiRequest): AiReply<AiText>
+    suspend fun complete(key: String, request: AiRequest, mayRepeat: suspend () -> Boolean = { true }): AiReply<AiText>
 }
 
 // --- Jobs: what the rest of the app uses. ---
@@ -466,7 +466,7 @@ interface AiStore {
 resting → next model. Nothing left → `stop`, links stay queued with `retryAfter`, and delayed
 work is planned for `nextDue()`. A missing or unusable answer counts as an attempt; a resting key, daily limit or no internet does not.
 After 3 attempts the link leaves the queue and keeps its rule-based folders.
-A repeat with a rejected parameter removed (v1.2) counts as a request too.
+A repeat with a rejected parameter removed (v1.2) counts as a request too: `AiJobs` passes `mayRepeat = { store.tryUseRequest(day, provider, limit) }` to `complete`, which asks it right before the second request.
 
 **Batch size.** At most 20 links **and** 12,000 characters of page text per request, so 600 to 1,500 characters per link. Twenty
 links therefore need one request, two if the model cuts its answer short. Free Groq plans also limit tokens per minute: measure
