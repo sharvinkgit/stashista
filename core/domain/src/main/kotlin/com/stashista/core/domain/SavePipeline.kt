@@ -53,6 +53,8 @@ class DefaultSavePipeline(
     private val scheduler: SaveScheduler,
     private val guard: DuplicateGuard = DuplicateGuard(links, pending),
     private val aiReady: suspend () -> Boolean = { false },
+    /** Runs after a new link is stored (the app passes `CreatorResolver.resolveForLink`, as v1.2 did). A failure never undoes the save. */
+    private val afterSave: suspend (linkId: Long, page: ScrapeResult?) -> Unit = { _, _ -> },
     private val now: () -> Long = System::currentTimeMillis,
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : SavePipeline {
@@ -203,6 +205,13 @@ class DefaultSavePipeline(
         val link = LinkDetails.fresh(url, page, LinkDetails.cleanUserTitle(item.title), item.folderPath, now())
         val saved = links.save(link, finishedPendingId = item.id, forAi = aiItemFor(link, page))
         guard.remember(link.canonicalKey, saved.id)
+        try {
+            afterSave(saved.id, page)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SafeLog.w("save", "after-save step failed")
+        }
         return Step.Saved
     }
 
