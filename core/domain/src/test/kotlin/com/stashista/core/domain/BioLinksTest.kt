@@ -44,6 +44,14 @@ class BioLinksTest {
     }
 
     @Test
+    fun localAddressesAreSkippedAndGoogleRedirectsAreUnwrapped() {
+        val html = "<div class=\"bio\"><a href=\"http://localhost/a\">1</a><a href=\"http://192.168.1.5/\">2</a>" +
+            "<a href=\"http://[::1]/\">3</a><a href=\"https://www.google.com/url?q=https%3A%2F%2Fana.example%2Fx&sa=D\">4</a>" +
+            "<a href=\"https://ok.example/\">5</a></div>"
+        assertEquals(listOf("https://ana.example/x", "https://ok.example/"), BioLinks.from("Instagram", html, "https://www.instagram.com/ana/"))
+    }
+
+    @Test
     fun linkInBioHostsAreRecognised() {
         assertTrue(BioLinks.isLinkInBio("https://linktr.ee/ana"))
         assertTrue(BioLinks.isLinkInBio("https://ana.beacons.ai/"))

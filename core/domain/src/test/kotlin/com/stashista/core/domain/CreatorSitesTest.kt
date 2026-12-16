@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 
 /** PHASE4_DESIGN 8: which web links of a creator's bio become the creator's sites. */
 class CreatorSitesTest {
-    private val local = LocalSites(listOf("blog.example", "adult.example", "ana.example"))
+    private val local = LocalSites(listOf("blog.example", "adult.example", "ana.example", "lewd.popular.example"))
     private val filter = AdultSiteFilter(setOf("adult.example"), setOf("porn"))
     private val classifier = CreatorSites(local.client(), HostThrottle(0), filter, popular = setOf("popular.example"))
     private val shopPage = "<html><title>Shop</title><script src=\"https://cdn.shopify.com/s/x.js\"></script></html>"
@@ -57,6 +57,23 @@ class CreatorSitesTest {
         assertEquals(SiteKind.POPULAR, site.kind)
         assertEquals("popular.example", site.domain)
         assertEquals(0, local.http.requestCount)
+    }
+
+    @Test
+    fun aSubDomainOfAPopularSiteIsReadNotTrusted() = runTest {
+        local.http.enqueue(page("<html><title>blog</title></html>"))
+        assertTrue(classify("http://lewd.popular.example:${local.http.port}/").isEmpty())
+        assertEquals(1, local.http.requestCount)
+        assertEquals(1, classify("https://popular.example/", "https://www.popular.example/").size)
+    }
+
+    @Test
+    fun theSharedBudgetStopsFurtherReads() = runTest {
+        local.http.enqueue(page(shopPage))
+        local.http.enqueue(page(shopPage))
+        val found = classifier.classify("instagram:ana", listOf(local.httpUrl("/", "shop.example"), local.httpUrl("/", "ana.example")), ReadBudget(1))
+        assertEquals(1, found.size)
+        assertEquals(1, local.http.requestCount)
     }
 
     @Test

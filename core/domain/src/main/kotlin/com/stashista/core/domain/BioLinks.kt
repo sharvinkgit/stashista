@@ -1,5 +1,6 @@
 package com.stashista.core.domain
 
+import com.stashista.core.domain.net.AddressPolicy
 import com.stashista.core.model.UrlSafety
 import com.stashista.core.model.UrlUtils
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -52,12 +53,18 @@ object BioLinks {
         for (candidate in raw) {
             val unwrapped = unwrapRedirect(candidate.trim())
             val safe = UrlSafety.parse(unwrapped)?.url ?: continue
+            if (isLocalOrLiteral(safe)) continue
             if (safe.toHttpUrlOrNull() == null) continue
             if (safe.equals(pageUrl, ignoreCase = true)) continue
             out.putIfAbsent(UrlUtils.normalizeUrl(safe) ?: safe, safe)
             if (out.size >= MAX) break
         }
         return out.values.toList()
+    }
+
+    private fun isLocalOrLiteral(url: String): Boolean {
+        val host = UrlUtils.hostOf(url)?.trimEnd('.') ?: return true
+        return AddressPolicy.isLocalName(host) || AddressPolicy.literal(host) != AddressPolicy.Literal.NotLiteral
     }
 
     /** YouTube and Instagram send outgoing links through their own redirect pages; the real address is a parameter. */
@@ -67,6 +74,8 @@ object BioLinks {
         val param = when {
             UrlUtils.hostMatches(host, "youtube.com") && http.encodedPath == "/redirect" -> "q"
             host == "l.instagram.com" || host == "l.threads.net" -> "u"
+            UrlUtils.hostMatches(host, "google.com") && http.encodedPath == "/url" ->
+                return http.queryParameter("q") ?: http.queryParameter("url") ?: url
             else -> return url
         }
         return http.queryParameter(param) ?: url

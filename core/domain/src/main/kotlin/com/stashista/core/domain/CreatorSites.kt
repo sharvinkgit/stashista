@@ -9,6 +9,11 @@ import com.stashista.core.model.UrlUtils
 import org.jsoup.Jsoup
 import java.io.ByteArrayInputStream
 
+/** How many more pages may be read in this pass; shared by the link-in-bio reads and the site reads. */
+class ReadBudget(private var left: Int) {
+    @Synchronized fun take(): Boolean = if (left > 0) { left--; true } else false
+}
+
 /**
  * Turns the web links of a creator's bio into the creator's sites (PHASE4_DESIGN 8, SECURITY_PLAN 9.5). Every link that is
  * not a social profile or a link-in-bio page is read once through [GuardedHttp] and the shared [HostThrottle]. A site is
@@ -23,7 +28,7 @@ class CreatorSites(
     private val popular: Set<String> = POPULAR_SITES,
 ) {
     /** The automatic sites of [creatorId], ids 0 (the store gives the real ones). At most one per domain. */
-    suspend fun classify(creatorId: String, bioLinks: List<String>): List<CreatorSite> {
+    suspend fun classify(creatorId: String, bioLinks: List<String>, budget: ReadBudget = ReadBudget(MAX_READS)): List<CreatorSite> {
         val out = LinkedHashMap<String, CreatorSite>()
         var reads = 0
         for (link in bioLinks) {
@@ -34,22 +39,15 @@ class CreatorSites(
                 UrlUtils.domainOf(link).takeIf { it.isNotEmpty() }?.let { out.putIfAbsent(it, CreatorSite(0, creatorId, link, it, SiteKind.POPULAR, false)) }
                 continue
             }
-            if (reads++ >= MAX_READS) break
+            if (reads++ >= MAX_READS || !budget.take()) break
             val site = readShop(creatorId, link, host) ?: continue
             out.putIfAbsent(site.domain, site)
         }
         return out.values.toList()
     }
 
-    private fun isPopular(host: String): Boolean {
-        var h = host
-        while (true) {
-            if (h in popular) return true
-            val dot = h.indexOf('.')
-            if (dot < 0) return false
-            h = h.substring(dot + 1)
-        }
-    }
+    /** Exactly a listed domain or "www." plus one. Any other sub-domain (x.tumblr.com) is somebody's own page: it is read. */
+    private fun isPopular(host: String): Boolean = host.removePrefix("www.") in popular
 
     private suspend fun readShop(creatorId: String, link: String, host: String): CreatorSite? {
         val result = throttle.run(host) { http.fetch(link, FetchKind.PAGE) } ?: return null
