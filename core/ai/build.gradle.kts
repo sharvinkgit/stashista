@@ -7,6 +7,7 @@ dependencies {
     implementation(libs.coroutines.core)
     implementation(libs.okhttp) // Call.Factory comes from :app (the pinned AI client); this module never builds its own
 
+    testImplementation(testFixtures(project(":core:model"))) // fake stores
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(kotlin("test"))

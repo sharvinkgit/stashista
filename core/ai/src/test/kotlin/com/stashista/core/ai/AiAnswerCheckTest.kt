@@ -1,0 +1,149 @@
+package com.stashista.core.ai
+
+import com.stashista.core.model.AiJob
+import com.stashista.core.model.LinkCategory
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AiAnswerCheckTest {
+    private fun sort(content: String, vararg items: com.stashista.core.model.AiItem, known: List<String> = emptyList()) =
+        AiAnswerCheck.check(AiJob.SORT, content, items.toList(), known)
+
+    @Test
+    fun jsonIsFoundInsideFencesThinkingAndExtraText() {
+        val body = """{"results":[{"n":1,"title":"Fine"}]}"""
+        listOf(body, "```json\n$body\n```", "<think>hmm {x}</think>$body", "Sure! Here you go: $body Hope it helps").forEach {
+            assertEquals("Fine", sort(it, item(1))[1]?.answer?.title, it)
+        }
+    }
+
+    @Test
+    fun anythingThatIsNotTheAskedShapeGivesNoAnswer() {
+        listOf("", "not json", "[1,2]", """{"results":"x"}""", """{"items":[{"n":1,"title":"A"}]}""", """{"results":[1,"a",null]}""")
+            .forEach { assertTrue(sort(it, item(1)).isEmpty(), it) }
+    }
+
+    @Test
+    fun onlyNumbersThatWereSentAreAcceptedAndTheFirstOfARepeatWins() {
+        val out = sort(
+            results("""{"n":1,"title":"One"}""", """{"n":1,"title":"Again"}""", """{"n":7,"title":"Unknown"}""", """{"n":"2","title":"Text number"}""", """{"n":0,"title":"Zero"}"""),
+            item(1), item(2),
+        )
+        assertEquals(setOf(1), out.keys)
+        assertEquals("One", out[1]?.answer?.title)
+    }
+
+    @Test
+    fun extraAndWrongTypedFieldsAreIgnoredOnlyTheGoodOnesStay() {
+        val out = sort(
+            results("""{"n":1,"title":"Good","description":42,"folders":"Websites/Tech","isProduct":"yes","evil":{"a":1},"url":"https://x.test"}"""),
+            item(1),
+        )
+        val a = out[1]!!.answer
+        assertEquals("Good", a.title)
+        assertNull(a.description)
+        assertTrue(a.folders.isEmpty())
+        assertNull(a.isProduct)
+    }
+
+    @Test
+    fun titlesAndDescriptionsAreCutAndNeverHoldLinks() {
+        val long = (1..30).joinToString(" ") { "word$it" }
+        val a = sort(results("""{"n":1,"title":"$long","description":"$long"}"""), item(1))[1]!!.answer
+        assertEquals(8, a.title!!.split(' ').size)
+        assertEquals(15, a.description!!.split(' ').size)
+        val bad = sort(results("""{"n":1,"title":"Visit https://evil.test now","description":"see www.evil.test","folders":["Websites/Tech"]}"""), item(1))[1]!!.answer
+        assertNull(bad.title)
+        assertNull(bad.description)
+        assertEquals(listOf("Websites/Tech"), bad.folders)
+    }
+
+    @Test
+    fun foldersMustFitTheLinkAndAreCutToTwo() {
+        val web = item(1)
+        val out = sort(results("""{"n":1,"folders":["Social/Evil","Websites/Tech/AI","Shopping/Products/Toys","Websites/Recipes","Websites/Travel"]}"""), web)
+        assertEquals(listOf("Websites/Tech/AI", "Websites/Recipes"), out[1]!!.answer.folders)
+    }
+
+    @Test
+    fun socialLinksStayUnderTheirOwnAppAndReelsUnderReels() {
+        val yt = item(1, url = "https://www.youtube.com/watch?v=abc", category = LinkCategory.SOCIAL)
+        val reel = item(2, url = "https://www.instagram.com/reel/abc/", category = LinkCategory.SOCIAL, isReel = true)
+        val out = sort(
+            results(
+                """{"n":1,"folders":["Social/Instagram/Music","Social/YouTube/Music","Websites/Music"],"isProduct":true,"price":"$5"}""",
+                """{"n":2,"folders":["Social/Instagram/Music","Social/Instagram/Reels/Recipes"]}""",
+            ),
+            yt, reel,
+        )
+        assertEquals(listOf("Social/YouTube/Music"), out[1]!!.answer.folders)
+        assertEquals(false, out[1]!!.answer.isProduct)
+        assertNull(out[1]!!.answer.price)
+        assertEquals(listOf("Social/Instagram/Reels/Recipes"), out[2]!!.answer.folders)
+    }
+
+    @Test
+    fun anExistingFolderKeepsItsSpellingAndAFolderTheLinkIsInIsNotRepeated() {
+        val out = sort(
+            results("""{"n":1,"folders":["websites/tech/ai","Websites/Mine"]}"""),
+            item(1, folders = listOf("Websites/Mine")),
+            known = listOf("Websites/Tech/AI", "Websites/Mine"),
+        )
+        assertEquals(listOf("Websites/Tech/AI"), out[1]!!.answer.folders)
+    }
+
+    @Test
+    fun foldersAreNormalisedSoDepthAndLengthLimitsHold() {
+        val deep = "Websites/a/b/c/d/e/f/g"
+        val a = sort(results("""{"n":1,"folders":["$deep"]}"""), item(1))[1]!!.answer
+        assertTrue(a.folders.single().split('/').size <= 5)
+        assertTrue(sort(results("""{"n":1,"folders":["Websites/${"x".repeat(200)}"]}"""), item(1))[1]!!.answer.folders.single().split('/').all { it.length <= 40 })
+    }
+
+    @Test
+    fun aPriceMustParseAndBeWrittenInThePageText() {
+        val page = item(1, category = LinkCategory.PRODUCT, text = "Blue kettle now ₹1,299 only. MRP ₹1,999.")
+        val a = sort(results("""{"n":1,"price":"₹1,299","isProduct":true}"""), page)[1]!!.answer
+        assertEquals("₹1,299", a.price)
+        assertEquals(true, a.isProduct)
+        assertNull(sort(results("""{"n":1,"price":"₹777","title":"Kettle"}"""), page)[1]!!.answer.price) // invented
+        assertNull(sort(results("""{"n":1,"price":"cheap","title":"Kettle"}"""), page)[1]!!.answer.price)
+    }
+
+    @Test
+    fun thePriceJobReadsPriceOriginalAndSoldOutOnly() {
+        val page = item(1, category = LinkCategory.PRODUCT, text = "Sale ₹1,299, was ₹1,999. Sold out")
+        val all = AiJob.PRICE.let { AiAnswerCheck.check(it, results("""{"n":1,"price":"₹1,299","originalPrice":"₹1,999","soldOut":true,"title":"ignored"}"""), listOf(page), emptyList()) }[1]!!.answer
+        assertEquals("₹1,299", all.price)
+        assertEquals("₹1,999", all.originalPrice)
+        assertEquals(true, all.soldOut)
+        assertNull(all.title)
+        val lower = AiAnswerCheck.check(AiJob.PRICE, results("""{"n":1,"price":"₹1,999","originalPrice":"₹1,299"}"""), listOf(page), emptyList())[1]!!.answer
+        assertNull(lower.originalPrice) // an original price must be higher
+    }
+
+    @Test
+    fun shopRangeAndCreatorOnlyWhenAskedAndOnlyWhenTheyHoldUp() {
+        val text = "Chef Ana (@chef.ana) shop: items from 499 to 2999 INR"
+        val wanted = item(1, text = text, shop = true, creator = true)
+        val a = sort(results("""{"n":1,"shop":{"min":2999,"max":499,"currency":"inr"},"creator":{"handle":"@chef.ana","name":"@chef.ana"}}"""), wanted)[1]!!.answer
+        assertEquals(499.0, a.shopMin)
+        assertEquals(2999.0, a.shopMax)
+        assertEquals("INR", a.shopCurrency)
+        assertEquals("chef.ana", a.creatorHandle)
+        assertNull(a.creatorName) // the handle is not a display name
+        val notWanted = item(2, text = text)
+        assertNull(sort(results("""{"n":1,"shop":{"min":1,"max":2},"creator":{"handle":"chef.ana"},"title":"T"}"""), notWanted)[1]!!.answer.shopMin)
+        val invented = sort(results("""{"n":1,"shop":{"min":-5,"max":"x","currency":"rupees"},"creator":{"handle":"someone.else"},"title":"T"}"""), wanted)[1]!!.answer
+        assertNull(invented.shopMin)
+        assertNull(invented.shopCurrency)
+        assertNull(invented.creatorHandle)
+    }
+
+    @Test
+    fun anAnswerWithNothingUsableIsNoAnswer() {
+        assertTrue(sort(results("""{"n":1,"folders":["Social/Evil"],"title":"https://x.test"}"""), item(1)).isEmpty())
+    }
+}
