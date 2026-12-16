@@ -1067,6 +1067,7 @@ Together: P3-01, P3-02, P3-05.
 | P4-09 | feature:folders | Three-dot menu entries; "Same creator?", joined people, creator websites | P4-01, P4-05 | `FoldersMenuTest`, `CreatorPageTest` | FB | tab/folders |
 | P4-10 | web (user's site repo) | `l.html`, `l.js`, `assetlinks.json` with the release fingerprint | P2-00, P4-02, website | `LinkPayloadGoldenTest` in the browser, `WebPageSafetyTest` | SE | in that repo |
 | P4-11 | app | Intents for links and files, FileProvider, flood limit, wiring | P4-03, P4-08 | `IncomingIntentParserTest`; send and open a file between two emulators | SE | core/foundation |
+| P4-13 | core:domain, core:ai, feature:folders | AI answer also gives creator and shop range (J19, I02, G15 `~` mark; `wantsShopRange` / `wantsCreator` on, max 10 shops a day, once per 30 days, only while saving a shop page or Reprocess); the Organize question dialog (J08) | P3-07, P4-05 | `NoAiOnOpenTest`, `AiCallCountTest` (still at most 2 calls for 20 links), `AiQueueApplyTest` (creator and range applied, never over user edits), `FoldersScreenTest` (question dialog) | FB | core/foundation |
 | P4-12 | all | Phase check, APK, report | all | as P1-12 | GK | |
 
 Together: P4-01, P4-02, P4-04, P4-05, P4-06. Then P4-07, P4-08, P4-09.

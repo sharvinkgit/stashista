@@ -122,6 +122,7 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
         ) {
             AiSection(R.string.ai_sorting) {
                 SwitchRow(R.string.ai_on, R.string.ai_on_hint, settings.aiOn, true, actions::setAiOn)
+                Text(stringResource(R.string.ai_disclosure), Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), style = MaterialTheme.typography.bodySmall, color = colors.text2)
                 SwitchRow(R.string.ai_auto_sort, R.string.ai_auto_sort_hint, settings.aiAutoSort, settings.aiOn, actions::setAutoSort)
                 SwitchRow(R.string.ai_reels, R.string.ai_reels_hint, settings.aiSortReels, settings.aiOn, actions::setSortReels)
                 Text(
