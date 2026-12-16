@@ -3,12 +3,14 @@ package com.stashista.core.data
 import com.stashista.core.model.FolderSource
 import com.stashista.core.model.SourceAbility
 import com.stashista.core.model.TagSource
+import app.cash.turbine.test
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,10 +18,16 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * What every [FolderSource] promises. Subclass and implement [source] over a source holding: a link in "Social/Instagram"
- * tagged "Shopping/Products". P4 reuses this for profile sources.
+ * tagged "Shopping/Products". The profile sources run the same contract (ProfileFolderSourceContractTest).
  */
 abstract class FolderSourceContract {
     abstract suspend fun source(): FolderSource
+
+    /** Announces a commit that changes nothing in the source's data, so a flow must not emit again. */
+    open fun noise() {}
+
+    /** Deletes what the source shows; false when the source cannot go away (the library). */
+    open suspend fun removeSource(): Boolean = false
 
     @Test
     fun treeCountsDistinctLinksAndTotalsNeverBelowDirect() = runTest {
@@ -40,10 +48,36 @@ abstract class FolderSourceContract {
     }
 
     @Test
+    fun firstValueComesAtOnceAndLaterOnesOnlyOnChange() = runTest {
+        val s = source()
+        s.observeTree().test {
+            awaitItem()
+            noise()
+            Thread.sleep(150)
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+        s.observeLinks(null).test {
+            awaitItem()
+            noise()
+            Thread.sleep(150)
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun infoIsNullAfterTheSourceIsDeleted() = runTest {
+        val s = source()
+        if (!removeSource()) return@runTest
+        assertNull(s.observeInfo().first())
+    }
+
+    @Test
     fun infoAndAbilitiesAreSet() = runTest {
         val s = source()
         assertNotNull(s.observeInfo().first())
-        assertTrue(s.abilities.isNotEmpty() && SourceAbility.COPY_OUT in s.abilities)
+        assertTrue(s.abilities.isNotEmpty())
     }
 }
 

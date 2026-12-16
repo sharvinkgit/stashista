@@ -80,11 +80,3 @@ class LibraryFolderSource(private val db: StashistaDatabase, private val links: 
         }
     }
 }
-
-/** Opens the library now; profile sources arrive in P4. */
-class DataFolderSources(private val library: LibraryFolderSource) : FolderSources {
-    override fun open(ref: FolderSourceRef): FolderSource = when (ref) {
-        FolderSourceRef.Library -> library
-        else -> throw UnsupportedOperationException("This folder source is not available yet: $ref")
-    }
-}

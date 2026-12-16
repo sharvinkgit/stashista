@@ -4,8 +4,8 @@ import com.stashista.core.model.TagSource
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -84,9 +84,12 @@ class FolderStatsTest {
     }
 
     @Test
-    fun otherSourcesAreNotAvailableYet() = envTest { e ->
-        val sources = DataFolderSources(LibraryFolderSource(e.db, e.links))
+    fun openGivesEachKindOfSource() = envTest { e ->
+        val preview = LibraryFolderSource(e.db, e.links)
+        val sources = DataFolderSources(LibraryFolderSource(e.db, e.links), e.db, e.links) { preview }
         assertEquals(FolderSourceRef.Library, sources.open(FolderSourceRef.Library).ref)
-        try { sources.open(FolderSourceRef.MyProfile(1)); fail() } catch (ex: UnsupportedOperationException) { assertTrue(ex.message!!.contains("not available yet")) }
+        assertEquals(FolderSourceRef.MyProfile(1), sources.open(FolderSourceRef.MyProfile(1)).ref)
+        assertEquals(FolderSourceRef.SavedProfile(2), sources.open(FolderSourceRef.SavedProfile(2)).ref)
+        assertSame(preview, sources.open(FolderSourceRef.ImportPreview("t")))
     }
 }
