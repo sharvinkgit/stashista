@@ -225,7 +225,7 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
 | J01 | Optional, off by default; rules always work without a key. **[change FIX-04]** off means off: v1.2 still used AI for reels, prices and reprocessing | SettingsStore.kt:207, LinkProcessor.kt:281-283, 335-349, 523-539, PriceRefresher.kt:141 | domain | AiOffTest | todo |
-| J02 | "Auto-sort Instagram Reels" switch, default on, only active with AI on | SettingsStore.kt:208, SettingsScreen.kt:255-261 | f:settings, domain | AiSettingsTest | todo |
+| J02 | "Auto-sort Instagram Reels" switch, default on, only active with AI on | SettingsStore.kt:208, SettingsScreen.kt:255-261 | f:settings, domain | AiSettingsTest | settings switch done (P3-05); the pipeline reads it; live AI run in P3-06 |
 | J03 | Additive: at most 2 new tag folders per link; never moves a link the user placed, removes a folder or changes an edited title | FolderTagger.kt:55-142, LinkProcessor.kt:461-472 | domain | AdditiveSortingTest | done |
 | J04 | Similar folders are reused: word groups, singular/plural, word overlap of 0.6 or more, one-letter differences | FolderSimilarity.kt:18-216 | domain | FolderSimilarityTest | done |
 | J05 | **[change FIX-06]** For unsure matches v1.2 asked AI up to 3 more times. Now the model sees the folder list and picks in the same answer; if still unsure, the existing folder is used | FolderTagger.kt:87-106, AiClient.kt:575-598 | domain | FolderSimilarityTest, AiCallCountTest | domain done; AiCallCountTest with the AI module |
@@ -238,10 +238,10 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 | J12 | JSON mode, output limit per job, temperature 0 or 0.2, low or no reasoning; a rejected parameter is dropped and the call repeated once | AiClient.kt:194, 226-247, 694-766 | ai | GroqProviderTest | todo |
 | J13 | Prompt sizes: text 1,500 characters (reels 600, price 2,500, shop 1,500, creator 500), 60 folders (organize 120). **[change]** price also max 1,500 | AiClient.kt:141-151, 249-314, 830-950 | ai | PromptTest | todo |
 | J14 | Answers are checked: JSON found inside extra text, only IDs that were sent, price must parse, texts cut to size | AiClient.kt:953-1157 | ai | AiAnswerCheckTest, AiInjectionTest | todo |
-| J15 | Test key: "Connected – model … replied" or a clear reason; "Enter or save an API key first" | AiClient.kt:421-452, 800-824, SettingsScreen.kt:660-681, 837-875 | ai, f:settings | KeyTestMessagesTest | todo |
-| J16 | Key field: "Paste your API key first", "An API key can't contain spaces", show/hide, no autocorrect, link to console.groq.com/keys. **[change]** shows the last 4 characters only | SettingsScreen.kt:642-811, SettingsStore.kt:119-131 | f:settings | AiSettingsTest | todo |
-| J17 | Model list, time of the last check, model per job. **[change]** inside a collapsed section; the 7 old jobs become 2 (sorting, prices), because one answer now holds folders, shop range and creator | SettingsScreen.kt:878-968 | f:settings | AiSettingsTest | todo |
-| J18 | Removing a key asks first | SettingsScreen.kt:813-834 | f:settings | AiSettingsTest | todo |
+| J15 | Test key: "Connected – model … replied" or a clear reason; "Enter or save an API key first" | AiClient.kt:421-452, 800-824, SettingsScreen.kt:660-681, 837-875 | ai, f:settings | KeyTestMessagesTest | done (P3-05); **[change]** tests a saved key by its ID, so "Enter or save an API key first" is the NoKey message and a typed key must be saved first |
+| J16 | Key field: "Paste your API key first", "An API key can't contain spaces", show/hide, no autocorrect, link to console.groq.com/keys. **[change]** shows the last 4 characters only | SettingsScreen.kt:642-811, SettingsStore.kt:119-131 | f:settings | AiSettingsTest | done (P3-05) |
+| J17 | Model list, time of the last check, model per job. **[change]** inside a collapsed section; the 7 old jobs become 2 (sorting, prices), because one answer now holds folders, shop range and creator | SettingsScreen.kt:878-968 | f:settings | AiSettingsTest | done (P3-05) |
+| J18 | Removing a key asks first | SettingsScreen.kt:813-834 | f:settings | AiSettingsTest | done (P3-05) |
 | J19 | Shop range by AI: max 10 shops a day, once per 30 days. **[change FIX-05]** only as part of saving a shop's page, or Reprocess | SitePriceService.kt:78-84, 511-529, SettingsStore.kt:157-178 | domain, ai | NoAiOnOpenTest, AiCallCountTest | todo |
 
 ## K. In-app browser, Fill and history

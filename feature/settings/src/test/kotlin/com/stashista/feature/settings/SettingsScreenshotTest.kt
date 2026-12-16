@@ -18,7 +18,17 @@ import com.stashista.core.model.Load
 import com.stashista.core.model.PersonalDetails
 import com.stashista.core.model.PersonalField
 import com.stashista.core.model.ThemeMode
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
+import java.util.TimeZone
+import com.stashista.core.model.AiJob
+import com.stashista.core.model.AiKeyInfo
+import com.stashista.core.model.AiSettingsState
+import com.stashista.core.model.AppSettings
+import com.stashista.core.model.KeyState
+import com.stashista.core.model.KeyTest
+import com.stashista.core.model.ModelList
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -47,13 +57,45 @@ class SettingsScreenshotTest {
     @Test fun personal_light_2x() = shot("personal", false, 2f) { Personal() }
     @Test fun personal_dark_2x() = shot("personal", true, 2f) { Personal() }
 
+    @Test fun ai_light_1x() = shot("ai", false, 1f) { Ai(keys) }
+    @Test fun ai_dark_1x() = shot("ai", true, 1f) { Ai(keys) }
+    @Test fun ai_light_2x() = shot("ai", false, 2f) { Ai(keys) }
+    @Test fun ai_dark_2x() = shot("ai", true, 2f) { Ai(keys) }
+    @Config(qualifiers = "w360dp-h1500dp-mdpi")
+    @Test fun aimodels_light_1x() = shot("aimodels", false, 1f, 1500) { Ai(emptyList(), open = true) }
+    @Config(qualifiers = "w360dp-h1500dp-mdpi")
+    @Test fun aimodels_dark_1x() = shot("aimodels", true, 1f, 1500) { Ai(emptyList(), open = true) }
+
+    @Before fun pinTimeAndLanguage() {
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC")) // the "resting until" time is drawn in the phone's zone
+        Locale.setDefault(Locale.US)
+    }
+
+    private val keys = listOf(
+        AiKeyInfo(1, "groq", "Main", "6789", true, KeyState.OK, null),
+        AiKeyInfo(2, "groq", "Spare", "1111", true, KeyState.OK, 1_800_000_000_000L),
+        AiKeyInfo(3, "groq", "Old", "2222", true, KeyState.NOT_WORKING, null),
+        AiKeyInfo(4, "groq", "Lost", "3333", false, KeyState.UNREADABLE, null),
+    )
+
+    @Composable
+    private fun Ai(list: List<AiKeyInfo>, open: Boolean = false) {
+        val state = AiSettingsState(
+            settings = AppSettings(aiOn = true, aiModels = mapOf(AiJob.SORT to "llama-3.1-8b-instant")),
+            keys = list, usedToday = 12,
+            models = ModelList(listOf("llama-3.1-8b-instant", "llama-3.3-70b-versatile"), 1_790_000_000_000L),
+            modelsOpen = open, testResult = KeyTest.Works("llama-3.1-8b-instant", "OK"),
+        )
+        AiSettingsContent(AiSettingsUi(state, testedKey = 1), now = 1_790_000_000_000L, notice = null, actions = SilentAi, onBack = {})
+    }
+
     @Composable
     private fun Settings() = SettingsContent(state, null, SilentSettings, {}, {}, {}, {}, {}, {})
 
     @Composable
     private fun Personal() = PersonalDetailsPage(Load.Ready(PersonalDetails(sampleFields, 1)), null, SilentPersonal, {})
 
-    private fun shot(name: String, dark: Boolean, scale: Float, content: @Composable () -> Unit) = captureRoboImage(
+    private fun shot(name: String, dark: Boolean, scale: Float, height: Int = 720, content: @Composable () -> Unit) = captureRoboImage(
         filePath = "src/test/screenshots/${name}_${if (dark) "dark" else "light"}_${scale.toInt()}x.png",
         roborazziOptions = RoborazziOptions(
             compareOptions = RoborazziOptions.CompareOptions(
@@ -64,7 +106,7 @@ class SettingsScreenshotTest {
     ) {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = scale)) {
             StashistaTheme(darkTheme = dark) {
-                Box(Modifier.width(360.dp).height(720.dp).background(StashistaTheme.colors.background)) { content() }
+                Box(Modifier.width(360.dp).height(height.dp).background(StashistaTheme.colors.background)) { content() }
             }
         }
     }
@@ -75,6 +117,22 @@ class SettingsScreenshotTest {
         override fun refreshPrices() = Unit
         override fun recheck() = Unit
         override fun processPending() = Unit
+        override fun noticeShown() = Unit
+    }
+
+    private object SilentAi : AiSettingsActions {
+        override fun setAiOn(on: Boolean) = Unit
+        override fun setAutoSort(on: Boolean) = Unit
+        override fun setSortReels(on: Boolean) = Unit
+        override fun addKey(nickname: String, secret: String, onAdded: () -> Unit) = Unit
+        override fun setKeyEnabled(id: Long, enabled: Boolean) = Unit
+        override fun move(id: Long, up: Boolean) = Unit
+        override fun askDelete(id: Long?) = Unit
+        override fun delete(id: Long) = Unit
+        override fun testKey(id: Long) = Unit
+        override fun toggleModels() = Unit
+        override fun refreshModels() = Unit
+        override fun setModel(job: AiJob, model: String?) = Unit
         override fun noticeShown() = Unit
     }
 

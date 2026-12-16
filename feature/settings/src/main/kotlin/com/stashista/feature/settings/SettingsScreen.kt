@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -71,7 +72,13 @@ fun SettingsScreen(services: AppServices, nav: AppNavigator, startOnPersonal: Bo
     val problem by personalVm.problem.collectAsStateWithLifecycle()
     // Only "which page" is kept across a restart, never a draft of a personal detail.
     var personal by rememberSaveable { mutableStateOf(startOnPersonal) }
-    if (personal) {
+    var ai by rememberSaveable { mutableStateOf(false) }
+    if (ai) {
+        val aiVm: AiSettingsViewModel = viewModel(factory = viewModelFactory { initializer { AiSettingsViewModel(services, createSavedStateHandle()) } })
+        val ui by aiVm.ui.collectAsStateWithLifecycle()
+        val aiNotice by aiVm.notice.collectAsStateWithLifecycle()
+        AiSettingsPage(ui, aiNotice, aiVm, onBack = { ai = false })
+    } else if (personal) {
         PersonalDetailsPage(details, problem, personalVm, onBack = { personal = false })
     } else {
         SettingsContent(
@@ -82,6 +89,7 @@ fun SettingsScreen(services: AppServices, nav: AppNavigator, startOnPersonal: Bo
             onPersonal = { personal = true },
             onHistory = { nav.openBrowser(null, showHistory = true) },
             onBrowser = { nav.openBrowser(null) },
+            onAi = { ai = true },
         )
     }
 }
@@ -98,6 +106,7 @@ internal fun SettingsContent(
     onPersonal: () -> Unit,
     onHistory: () -> Unit,
     onBrowser: () -> Unit,
+    onAi: () -> Unit = {},
 ) {
     val colors = StashistaTheme.colors
     val resources = LocalContext.current.resources
@@ -147,6 +156,13 @@ internal fun SettingsContent(
                     ThemeRow(ThemeMode.LIGHT, R.string.settings_theme_light, state.themeMode, actions)
                     ThemeRow(ThemeMode.DARK, R.string.settings_theme_dark, state.themeMode, actions)
                 }
+            }
+
+            Section(R.string.settings_ai) {
+                SettingRow(
+                    R.string.settings_ai_title, StashistaIcons.Tidy, onAi,
+                    stringResource(if (state.aiOn) R.string.settings_ai_on else R.string.settings_ai_off),
+                )
             }
 
             Section(R.string.settings_duplicates) {
