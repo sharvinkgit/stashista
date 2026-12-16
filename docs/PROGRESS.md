@@ -93,5 +93,5 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 
 ## Known problems
 - Services not built yet are in-memory fakes inside the app (marked `shortcut:` in `AppContainer`). P2-17 must replace them.
-- Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured in P2-18: about 1.05-1.3 s on the speed-test build (see "P2-18 speed").
+- Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured in P2-18: about 1.05-1.3 s on the speed-test build on the emulator (see "P2-18 speed").
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.

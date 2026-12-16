@@ -59,7 +59,7 @@ androidComponents {
     onVariants { variant ->
         // The seeding code (P2-18) exists in the two speed-test builds only; debug and release never compile it.
         if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
-            variant.sources.manifests?.addStaticManifestFile("src/${variant.name}/AndroidManifest.xml")
+            variant.sources.manifests?.addStaticManifestFile("src/benchmarkSeed/AndroidManifest.xml")
             variant.sources.kotlin?.addStaticSourceDirectory("src/benchmarkSeed/kotlin")
         }
     }

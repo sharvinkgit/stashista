@@ -6,6 +6,7 @@ import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 
@@ -19,10 +20,10 @@ class ScrollBenchmark {
     @Test fun scrollProducts() = scroll(tab = "Products")
 
     /** The folder tree, all folders open. */
-    @Test fun scrollFolders() = scroll(tab = "Folders") { device.findObject(By.text("Expand all")).click(); device.waitForIdle() }
+    @Test fun scrollFolders() = scroll(tab = "Folders") { device.wait(Until.hasObject(By.text("Expand all")), 15_000); device.findObject(By.text("Expand all")).click(); device.waitForIdle() }
 
     /** The page of one folder: 2,000 links in a grid. */
-    @Test fun scrollFolderPage() = scroll(tab = "Folders") { device.findObject(By.text("Shopping")).click(); device.waitForIdle() }
+    @Test fun scrollFolderPage() = scroll(tab = "Folders") { device.wait(Until.hasObject(By.text("Shopping")), 15_000); device.findObject(By.text("Shopping")).click(); device.waitForIdle() }
 
     private fun scroll(tab: String?, prepare: MacrobenchmarkScope.() -> Unit = {}) = rule.measureRepeated(
         packageName = APP_ID,
