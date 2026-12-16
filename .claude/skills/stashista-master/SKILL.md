@@ -1,9 +1,13 @@
 ---
-name: stashista-master
+name: stashista-master-v2
 description: "Master playbook for building and updating the Stashista Android app. Routes each job (planning, design, Compose UI, data, sharing, security, testing, GitHub, review) to the right installed skill and subagent. Use at the start of any Stashista task and whenever switching to a new kind of work."
 ---
 
-# Stashista master skill
+# Stashista master skill (v2)
+
+This is the updated copy of `stashista-master`. The original file is unchanged. Changes in v2: the three
+skills installed on the author's computer on 2026-12-16 are listed as installed, with their risks, and
+they have routing rows. The rules about scanning and asking the user still apply.
 
 The requirements are in `docs/MASTER_PROMPT.md`. This skill says **how** to work: which skill to load,
 which agent to use, and how to check the result. Load only the skills a task needs; loading all of them
@@ -25,6 +29,7 @@ wastes tokens.
 | Compare documents with the code | `egm-drift-report` |
 | Open question for the user | `grill-me` (only when the user asks for it) |
 | Look, palettes, layout, copy | `impeccable`, then the principles in `unslop` (see note) |
+| Look of a web page (only if the task includes a website) | `design-taste-frontend` (see note) |
 | Motion | `compose-animations`; `remove-animations` if it feels busy |
 | Reusable composables | `compose-component-design` |
 | Screen state and side effects | `compose-state-and-effects` |
@@ -40,23 +45,36 @@ wastes tokens.
 | Review a change | `ponytail-review`, plus `code-review` for risky changes |
 | Security review of a branch | `security-review` |
 | Whole-project check before release | `ponytail-audit`, `ponytail-debt` |
+| Map a codebase: how parts connect, what depends on what | `graphify` (see note) |
+| Read a public web source: GitHub repo or issue, YouTube subtitles, V2EX | `agent-reach` (see note) |
 
 Notes:
 - `unslop` is written for web pages. Use its audit and principles; ignore its HTML, CSS and browser steps.
+- `design-taste-frontend` is for web pages only. Do not use it for Compose screens.
 - If a skill is missing, say so and continue with the rules in the master prompt. Do not install a
   replacement without scanning it and asking the user.
 
-## Tools that were reviewed and not installed
+## Installed tools and their risks
 
-| Tool | Reason |
-|---|---|
-| graphify | The scanner rated it "do not install"; it also downloads a package when it runs |
-| taste-skill | The scanner rated it "do not install"; it is for web pages |
-| agent-reach | Can copy browser logins |
-| context-mode | The scanner rated it "do not install"; it runs a large bundled program on every tool call and needs Node.js. The user declined it on 15 Dec 2026 |
+These were installed on the author's computer on 2026-12-16, at the author's request. They were **not**
+scanned with skillspector first, which this file normally requires. Treat them as provisional until a scan
+is recorded in `docs/` (see "Scan any new skill first" below).
+
+| Tool | Status | Risk to know about |
+|---|---|---|
+| graphify (`/graphify`) | Installed (pip package graphifyy 0.9.130). The scanner rated it "do not install" | It downloads a package when it runs. Its one-line command starts a graph of the whole project folder, so run it only on the folder you mean. |
+| design-taste-frontend (taste-skill) | Installed. The scanner rated it "do not install" | It is for web pages only. Its Stop hook runs a local `gate.mjs` after every reply, and some of its scripts open a headless browser on localhost and download icon packages from a CDN. |
+| agent-reach | Installed. Default channels only | It can copy browser logins. Do not add a login channel (Xiaohongshu, Reddit, X and others) without the user's OK, and never let it read a password. |
+| freellmapi | Built on the author's computer for testing. Not installed as a skill | A separate server that holds provider API keys. It fetches a model catalog from the internet every 12 hours. Not part of the Stashista app. |
+| context-mode | Not installed. The user declined it on 15 Dec 2026 | Runs a large bundled program on every tool call and needs Node.js. |
+| mobile-app-ui-design | Installed on 2026-12-16 | One SKILL.md of mobile UI/UX design guidance, no scripts. |
+| egm (elephant-goldfish-model plugin) | Installed as a Claude Code plugin on 2026-12-16 | Design drafting and review with fresh subagents, which costs extra usage. |
 
 Scan any new skill first:
 `%USERPROFILE%\tools\skillspector\Scripts\skillspector.exe scan <folder> --no-llm -f json`
+
+Scan the three installed skills with that command, and record the results in `docs/` before using them on
+real work. If a scan says "do not install", stop using that skill and tell the user.
 
 ## Which agent
 
@@ -121,3 +139,5 @@ Free models (local FreeLLMAPI router, development only; the app never uses it):
 - Making something public, publishing a release, deleting a branch
 - Dropping or changing a feature, or weakening a safety rule
 - Passwords and sign-ins: the user always does these themselves
+- Adding an agent-reach login channel, or letting any tool copy browser logins
+- Installing any new skill or tool, or running a skill that a scan rated "do not install"
