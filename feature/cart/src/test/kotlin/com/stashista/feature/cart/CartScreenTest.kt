@@ -43,6 +43,8 @@ class CartScreenTest {
         runBlocking { repo.update { links } }
         rule.setContent { StashistaTheme { CompositionLocalProvider(LocalAppServices provides services) { CartScreen(services, nav) } } }
         rule.waitForIdle()
+        // The cart list is built on Dispatchers.Default: wait until it is on screen, not just until Compose is idle.
+        links.firstOrNull { it.inCart }?.let { first -> waitFor { !gone(first.title) } }
     }
 
     private fun waitFor(what: () -> Boolean) = rule.waitUntil(3_000, what)
