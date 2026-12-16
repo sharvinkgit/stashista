@@ -168,7 +168,7 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 | F20 | **[change]** Page change was a 693 ms fade. Now 150–350 ms, none with reduced motion | AppNavigation.kt:87 | design, app | Manual | todo. Owner: P5-05 (motion times and reduced motion) |
 | F21 | Back from an inner page with nothing behind it goes to Home | AppNavigation.kt:345-354 | app | NavigationTest | partly: back from a tab goes Home (tested); back from an inner page is not tested |
 
-Note: multi-share in selection mode (Products and the other lists) is deferred to P4-06 and P4-08; the Products bulk bar leaves Share out until then.
+Note: multi-share in selection mode sends one plain message of up to 50 titles and links (P4-06, P4-06b; user answer 7 of 16 Dec 2026).
 
 ## G. Reading pages and prices
 

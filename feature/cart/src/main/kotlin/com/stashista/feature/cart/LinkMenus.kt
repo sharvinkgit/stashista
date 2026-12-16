@@ -105,7 +105,7 @@ internal fun SelectionBar(
     ops: LinkOps,
     onPick: (Pair<Picker, Set<Long>>) -> Unit,
 ) {
-    val actions = first + selectionActionsFor(abilities).filter { it != LinkAction.SHARE } // multi-share opens with profile sharing (P4)
+    val actions = first + selectionActionsFor(abilities)
     SelectionTopBar(
         selection, links.size,
         if (selection.selectedIds.isEmpty()) emptyList() else actions,

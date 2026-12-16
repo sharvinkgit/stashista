@@ -136,7 +136,7 @@ internal fun CreatorPageContent(
         if (problemText != null) { snackbar.showSnackbar(problemText); onProblemShown() }
     }
     BackHandler(enabled = selection != null) { onStopSelecting() }
-    val bulk = selectionActionsFor(abilities).filter { it != LinkAction.SHARE }
+    val bulk = selectionActionsFor(abilities)
     val creatorLoad = page.creator
 
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {

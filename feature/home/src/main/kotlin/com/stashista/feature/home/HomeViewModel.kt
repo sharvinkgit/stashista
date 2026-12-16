@@ -146,7 +146,6 @@ internal class HomeViewModel(
         when (action) {
             LinkAction.OPEN -> open(ids, OpenWith.AUTO)
             LinkAction.OPEN_EXTERNAL -> open(ids, OpenWith.EXTERNAL_BROWSER)
-            LinkAction.SHARE -> ids.firstOrNull()?.let { links.get(it) }?.let { check(services.opener.sharePlain(it.url, it.title)) }
             LinkAction.SEND_TO_AI -> services.organizer.sendToAi(ids)
             LinkAction.MOVE_TO_PRODUCTS -> links.setCategory(ids, LinkCategory.PRODUCT)
             LinkAction.MOVE_TO_WEBSITES -> links.setCategory(ids, LinkCategory.WEBSITE)

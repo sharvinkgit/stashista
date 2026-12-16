@@ -146,7 +146,7 @@ internal fun ProductsContent(
     val price = state.price
     val rangeState = rememberStepRangeState(price?.scale?.stops ?: NoStops) { actions.setRange(it) }
     val products = (state.products as? Load.Ready)?.value
-    val bulk = selectionActionsFor(abilities).filter { it != LinkAction.SHARE } // multi-share opens with profile sharing (P4)
+    val bulk = selectionActionsFor(abilities)
     val addedText = stringResource(R.string.products_added_cart)
     val viewCart = stringResource(R.string.products_view_cart)
     var more by remember { mutableStateOf(false) }
