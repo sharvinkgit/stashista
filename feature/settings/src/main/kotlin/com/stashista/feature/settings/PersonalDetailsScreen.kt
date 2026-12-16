@@ -1,9 +1,5 @@
 package com.stashista.feature.settings
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +29,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +56,7 @@ import com.stashista.core.model.FieldType
 import com.stashista.core.model.Load
 import com.stashista.core.model.PersonalDetails
 import com.stashista.core.model.PersonalField
+import com.stashista.core.ui.SecureWindow
 import com.stashista.core.ui.EmptyState
 import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.failureText
@@ -309,20 +304,4 @@ private fun fieldIcon(type: FieldType): ImageVector = when (type) {
     FieldType.ADDRESS, FieldType.CITY, FieldType.STATE, FieldType.ZIP, FieldType.COUNTRY -> StashistaIcons.Place
     FieldType.COMPANY -> StashistaIcons.Company
     FieldType.TEXT -> StashistaIcons.Notes
-}
-
-/** Blocks screenshots and the recents preview while personal details are on screen (SECURITY_PLAN section on FLAG_SECURE). */
-@Composable
-private fun SecureWindow() {
-    val window = LocalContext.current.findActivity()?.window
-    DisposableEffect(window) {
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

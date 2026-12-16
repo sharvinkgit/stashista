@@ -21,16 +21,14 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - 16 Dec 2026: P2-01 to P2-16 are in `develop`; 1,038 tests pass (1 skipped by design). Next: P2-17 wiring, P2-18 speed, P2-19 phase check (needs the P2-00 signing key from the user).
 - Model sizes and the free-model router: see the `stashista-master` skill ("Saving Claude usage").
 
-## For P2-17 (wiring)
-- Replace the `FakeAppServices` shortcuts in `AppContainer`. Home "Open folder" and "Browser" are `= Unit` in `StashistaApp.kt`.
-- App manifest needs `<queries>` for https VIEW, or `LinkOpener` may hand a link back to Stashista (P2-04 review).
-- `SavePipeline` must call `CreatorResolver.resolveForLink` on save (v1.2 did). `CreatorService.addSite` and `fetchProfilePhoto` are not built (PARITY I02, I09).
-- Routes: `openFolders(Library, path)` to `FolderPageRoute`, `openFolders(Library, null)` to `FoldersRoute`, `openCreators` to `CreatorsRoute`, `openCreator` to `CreatorRoute`.
-- Check on the emulator: Move / Add-to-folders dialogs (a text field inside a dialog never goes idle in Robolectric, so they are untested on the PC).
-- Startup sweep of empty AUTO folders (v1.2 `StartupUpgrader`).
-- Browser: `browserGraph` with `BrowserRoute(url, showHistory)` for `openBrowser`; `DefaultLinkOpener`'s in-app browser opens that route. Hide the browser from recents with the rest of the app lock work (P5).
-
-- Settings: `nav.openSettings(PERSONAL_DETAILS)` only opens the tab; wire the route argument. Add a test for `FLAG_SECURE` on/off, and make sure a later screen that also sets it is not cleared by this page's `onDispose`.
+## P2-17 wiring (done 16 Dec 2026)
+- `AppContainer` builds the real database, repositories, `GuardedHttp`/`HostThrottle`, `Scraper`, `DefaultSavePipeline` + `PendingWorker` (WorkManager `save-queue` and `save-retry`), organizer, `Reclassifier`, `DefaultPriceService`, `CreatorResolver`, `DefaultCreatorService`, `DefaultLinkOpener`/`AndroidLinkLauncher`, `SecretStore`, library folder source. Coil loads pictures through `GuardedHttp`.
+- Still fakes (their own tasks): profiles, saved-profile and import folder sources, AI keys/store/jobs, link codec, sharing, imports, backup, shred, photo sanitizer.
+- `IncomingIntentParser` (SEND text/plain, VIEW http/https) in `onCreate` and `onNewIntent`; `StartupWork` (seed, empty-AUTO sweep, resume queue, creators at 8 s, shop ranges at 20 s). Manifest has `<queries>` for https VIEW.
+- Routes wired: folders, folder page, creators, creator, browser (`browserOpener` for the in-app browser), personal details (`SettingsRoute(personal)`). `SecureFlag` in `:core:ui` counts holders per window.
+- Emulator (Android 16, x86_64): shared `https://example.org` into the debug app; WorkManager saved it as "Example Domain" on Home. No crash, no StrictMode death.
+- Not done: flood limit (20 links in 10 s asks once), Undo message for Open with, Stashista own-link and file filters (sharing module), Move / Add-to-folders dialogs on the emulator, saved-profile folder pages (`openFolders` with a profile ref does nothing), screens for `addSite` / `fetchProfilePhoto`.
+- `GuardedHttp` now builds its OkHttp client on first use (TLS setup on the main thread killed the debug start-up).
 
 ## Hardening follow-ups (security review of P2-15)
 - Fill preview shows personal values: hide from recents/screenshots (`FLAG_SECURE`) as SECURITY_PLAN asks.

@@ -44,6 +44,9 @@ class SqliteFolderRepository(
     /** Creates the default tree where it is missing (PARITY D01). The app calls this once at start. */
     suspend fun seedDefaults() = db.write("folders") { FolderSql.seedDefaults(it, now()) }
 
+    /** Start-up sweep (v1.2 StartupUpgrader): removes AUTO folders that hold nothing. Returns how many went. */
+    suspend fun cleanupEmptyAutoFolders(): Int = db.write("folders") { FolderSql.deleteEmptyAuto(it) }
+
     override suspend fun ensure(rawPath: String, origin: FolderOrigin): String {
         val path = FolderNormalizer.normalizePath(rawPath).ifEmpty { FolderNormalizer.ROOT_WEBSITES }
         return db.write("folders") { FolderSql.ensureTree(it, path, now(), origin) }

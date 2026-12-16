@@ -61,7 +61,7 @@ import com.stashista.core.ui.ErrorState
 import com.stashista.core.ui.failureText
 
 @Composable
-fun SettingsScreen(services: AppServices, nav: AppNavigator) {
+fun SettingsScreen(services: AppServices, nav: AppNavigator, startOnPersonal: Boolean = false) {
     val vm: SettingsViewModel = viewModel(factory = viewModelFactory { initializer { SettingsViewModel(services) } })
     val personalVm: PersonalDetailsViewModel =
         viewModel(factory = viewModelFactory { initializer { PersonalDetailsViewModel(services) } })
@@ -70,7 +70,7 @@ fun SettingsScreen(services: AppServices, nav: AppNavigator) {
     val details by personalVm.details.collectAsStateWithLifecycle()
     val problem by personalVm.problem.collectAsStateWithLifecycle()
     // Only "which page" is kept across a restart, never a draft of a personal detail.
-    var personal by rememberSaveable { mutableStateOf(false) }
+    var personal by rememberSaveable { mutableStateOf(startOnPersonal) }
     if (personal) {
         PersonalDetailsPage(details, problem, personalVm, onBack = { personal = false })
     } else {

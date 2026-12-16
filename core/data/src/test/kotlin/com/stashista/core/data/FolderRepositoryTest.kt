@@ -203,6 +203,22 @@ class FolderRepositoryTest {
     }
 
     @Test
+    fun theStartupSweepRemovesEmptyAutoFoldersOnly_d09() = envTest { e ->
+        e.folders.seedDefaults()
+        e.folders.create(null, "Mine")
+        val used = e.save("https://a.example/1", "Used/Here") // every link change already cleans up, so the strays come after it
+        e.folders.ensure("Stray/Empty", FolderOrigin.AUTO)
+
+        assertEquals(2, e.folders.cleanupEmptyAutoFolders())
+
+        val left = e.folderPaths()
+        assertTrue(left.none { it.startsWith("Stray") })
+        assertTrue("Mine" in left && "Used/Here" in left)
+        assertEquals(0, e.folders.cleanupEmptyAutoFolders())
+        assertTrue(used > 0)
+    }
+
+    @Test
     fun aFolderStaysWhileAnyLinkOrTagIsInsideIt_d09() = envTest { e ->
         val a = e.save("https://a.example/1", "Auto/X")
         val b = e.save("https://a.example/2", "Elsewhere")
