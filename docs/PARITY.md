@@ -195,12 +195,12 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| H01 | Cart list with price, sold-out mark, remove, mark as ordered, long-press menu, empty text | CartScreen.kt:79-296 | f:cart | CartScreenTest | todo |
-| H02 | Total only when all prices share one currency; "Mixed currencies", "Total unavailable", "Estimated · n of m priced" | CartScreen.kt:298-372 | f:cart | CartSummaryTest | todo |
-| H03 | Checkout asks, then moves everything to Orders; "Moved n items to Orders" with View | CartScreen.kt:93-102, 178-204 | f:cart | CartScreenTest | todo |
-| H04 | **New.** Hand-off to the shop. The prompt lists it, but v1.2 only opened a product when tapped. Checkout gets an "Open <shop>" button per shop, before items move to Orders | none | f:cart | CartScreenTest | todo |
-| H05 | Orders: newest first, "Ordered <date>", count, Open, Remove from orders, Delete with question | OrdersScreen.kt:76-283 | f:cart | OrdersScreenTest | todo |
-| H06 | Ordering clears the cart mark and stores the time; undo puts the link back in Products | SqliteLinkRepository.kt:385-411 | data | LinkRepositoryTest | todo |
+| H01 | Cart list with price, sold-out mark, remove, mark as ordered, long-press menu, empty text | CartScreen.kt:79-296 | f:cart | CartScreenTest | done: CartScreenTest.listsTheCartWithPriceAndSoldOutMark_h01, removeTakesTheItemOutOfTheCart_h01, tapOpensTheProductAndLongPressOpensTheMenu_h01, emptyCartPointsToProducts_h01 |
+| H02 | Total only when all prices share one currency; "Mixed currencies", "Total unavailable", "Estimated · n of m priced" | CartScreen.kt:298-372 | f:cart | CartSummaryTest | done: CartSummaryTest (all), CartScreenTest.showsTheTotalAndHowManyItemsHaveAPrice_h02, mixedCurrenciesShowNoTotal_h02 |
+| H03 | Checkout asks, then moves everything to Orders; "Moved n items to Orders" with View | CartScreen.kt:93-102, 178-204 | f:cart | CartScreenTest | done: CartScreenTest.checkoutAsksFirstAndCancelChangesNothing_h03, checkoutMovesEverythingToOrders_h03 |
+| H04 | **New.** Hand-off to the shop. The prompt lists it, but v1.2 only opened a product when tapped. Checkout gets an "Open <shop>" button per shop, before items move to Orders | none | f:cart | CartScreenTest | done: CartScreenTest.checkoutOffersOneButtonPerShopThatOpensTheShopPage_h04, anUnsafeShopAddressIsRefusedAndTheReasonShown_h04; CartViewModelTest |
+| H05 | Orders: newest first, "Ordered <date>", count, Open, Remove from orders, Delete with question | OrdersScreen.kt:76-283 | f:cart | OrdersScreenTest | done: OrdersScreenTest (all); selection and folder move at ViewModel level (CartViewModelTest) |
+| H06 | Ordering clears the cart mark and stores the time; undo puts the link back in Products | SqliteLinkRepository.kt:385-411 | data | LinkRepositoryTest | partly: screen and ViewModel side done (CartViewModelTest.markOrderedClearsTheCartMarkAndStoresTheTime_h06, undoingAnOrderMakesItAProductAgain_h06); data side is P2-17 |
 
 ## I. Creators
 
@@ -246,20 +246,20 @@ Note: multi-share in selection mode (Products and the other lists) is deferred t
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| K01 | Back, forward, reload/stop, home (close), save, history; menu: Save, Fill form, external browser, Share, Copy link, History, Clear history | BrowserScreen.kt:647-765 | f:browser | BrowserScreenTest | todo |
-| K02 | Address bar: URLs and bare domains open; other text searches DuckDuckGo | BrowserWebView.kt:230-245 | f:browser | AddressInputTest | todo |
-| K03 | Title, domain, lock icon or "Not secure", progress line | BrowserScreen.kt:306-313, 400-492 | f:browser | BrowserScreenTest | todo |
-| K04 | Start page: intro, address field, 12 recent pages, "See all" | BrowserScreen.kt:536-602 | f:browser | BrowserScreenTest | todo |
-| K05 | Back order: close history, stop editing, page back, close browser | BrowserScreen.kt:251-261 | f:browser | BrowserScreenTest | todo |
-| K06 | The last page is restored after the system closes the app; the page pauses with the app | BrowserScreen.kt:116-171, 239-249 | f:browser | Manual | todo |
-| K07 | JavaScript and DOM storage on; file and content access off; no pop-up windows; video needs a tap. **[change FIX-18]** other settings as in SECURITY_PLAN section 8 | BrowserWebView.kt:63-81 | f:browser | BrowserSettingsTest | todo |
-| K08 | `intent:`, `tel:`, `mailto:`, `market:` open other apps, with web fallback, then Play Store; "No app found to open this link". **[change FIX-18]** only after a tap and a question | BrowserWebView.kt:88-98, 175-224 | f:browser | BrowserIntentRebuildTest | todo |
-| K09 | File upload fields work ("No app available to pick files"). Downloads go to another app ("No app can download this file", "This download can't be opened") | BrowserScreen.kt:140-171, BrowserWebView.kt:139-158 | f:browser | Manual | todo |
-| K10 | Save uses the normal pipeline; "Open a web page first" | BrowserScreen.kt:195-202 | f:browser | BrowserScreenTest | todo |
-| K11 | Fill: fields are scored by autocomplete, type, name and label, minimum score 40; skips password, card, one-time code, hidden and filled fields; first and last name derived. "Filled n fields", "No matching fields found", "Add personal data in Settings first", "Open a page with a form first" | FormFiller.kt:19-405, BrowserScreen.kt:204-236 | f:browser | FieldMatcherTest | todo |
-| K12 | **[change FIX-18]** Fill becomes two steps with a confirmation, https only, matching in Kotlin, no frames | BrowserScreen.kt:204-236 | f:browser | FillHostilePageTest | todo |
+| K01 | Back, forward, reload/stop, home (close), save, history; menu: Save, Fill form, external browser, Share, Copy link, History, Clear history | BrowserScreen.kt:647-765 | f:browser | BrowserScreenTest.theMenuHasEveryV12Action_k01, closeLeavesTheBrowser_k01, withoutAnAddressTheStartPageShows_andPageActionsWait_k04 | done |
+| K02 | Address bar: URLs and bare domains open; other text searches DuckDuckGo. **[change]** typed text must pass `UrlSafety` to load (SECURITY_PLAN 8), so `javascript:` or `file:` text becomes a search | BrowserWebView.kt:230-245 | f:browser | BrowserSettingsTest.typedTextNeverLoadsAScriptOrFile_k02 | done |
+| K03 | Title, domain, lock icon or "Not secure", progress line. The domain is the real host (`xn--` for look-alikes) and titles are cleaned | BrowserScreen.kt:306-313, 400-492 | f:browser | BrowserScreenTest.aSafeAddressOpensWithItsHostAndLock_k03, BrowserSettingsTest.pageTitlesAreCleaned; progress line: Manual | done |
+| K04 | Start page: intro, address field, 12 recent pages, "See all" | BrowserScreen.kt:536-602 | f:browser | BrowserScreenTest.withoutAnAddressTheStartPageShows_andPageActionsWait_k04, recentPagesAndSeeAllOpenHistory_k04 | done |
+| K05 | Back order: close history, stop editing, page back, close browser | BrowserScreen.kt:251-261 | f:browser | Manual (ported as is; system back is not driven in the PC tests) | doing |
+| K06 | The last page is restored after the system closes the app; the page pauses with the app | BrowserScreen.kt:116-171, 239-249 | f:browser | Manual (last page kept in `SavedStateHandle`) | doing |
+| K07 | JavaScript and DOM storage on; file and content access off; no pop-up windows; video needs a tap. **[change FIX-18]** other settings as in SECURITY_PLAN section 8 | BrowserWebView.kt:63-81 | f:browser | BrowserSettingsTest.settingsMatchTheSecurityPlan_k07, onlyWebPagesLoad_andLocalOrScriptAddressesAreBlocked, certificateErrorsAreNeverOverridden, pagesGetNoCameraMicrophoneLocationOrPopUps_andDoNotWriteToTheLog; Safe Browsing flag: Manual (Robolectric does not keep it) | done |
+| K08 | `intent:`, `tel:`, `mailto:`, `market:` open other apps, with web fallback, then Play Store; "No app found to open this link". **[change FIX-18]** only after a tap and a question; a new ACTION_VIEW with address and app name only | BrowserWebView.kt:88-98, 175-224 | f:browser | BrowserIntentRebuildTest (11 tests) | done |
+| K09 | File upload fields work ("No app available to pick files"). Downloads go to another app ("No app can download this file", "This download can't be opened"). Downloads now leave through `LinkOpener` | BrowserScreen.kt:140-171, BrowserWebView.kt:139-158 | f:browser | Manual | doing |
+| K10 | Save uses the normal pipeline; "Open a web page first" | BrowserScreen.kt:195-202 | f:browser | BrowserScreenTest.saveUsesTheNormalPipeline_k10 | done |
+| K11 | Fill: fields are scored by autocomplete, type, name and label, minimum score 40; skips password, card, one-time code, hidden and filled fields; first and last name derived. "Filled n fields", "No matching fields found", "Add personal data in Settings first", "Open a page with a form first" | FormFiller.kt:19-405, BrowserScreen.kt:204-236 | f:browser | FieldMatcherTest (13 tests) | done |
+| K12 | **[change FIX-18]** Fill becomes two steps with a confirmation, https only, matching in Kotlin, no frames. Skips transparent, off-screen and under-8 px fields; the second script carries only ticked values and checks origin, address and each field again. Not done: an isolated JavaScript world (needs `androidx.webkit`, not in the build) | BrowserScreen.kt:204-236 | f:browser | FillHostilePageTest (29 tests); scripts inside a real page: Manual | done |
 | K13 | History: newest 500 shown, 1,000 kept; the same page twice in a row is one entry; only web pages | SqliteHistoryRepository.kt:9-78 | data | HistoryRepositoryTest.newestFirst_andTheSamePageTwiceInARowIsOneEntryWithANewTime_k13, onlyWebPagesAreRecorded_k13, thousandAreKept_andFiveHundredAreShown_k13, aPageVisitedAgainLaterIsAnotherEntry_k13 | done |
-| K14 | History page by day (Today, Yesterday, date): open, copy, delete one, clear all with question | HistoryScreen.kt:65-277 | f:browser | HistoryScreenTest | todo |
+| K14 | History page by day (Today, Yesterday, date): open, copy, delete one, clear all with question. **[change, SECURITY_PLAN 12]** Clear history also clears cookies, site storage, cache and saved logins, and the question says it signs you out | HistoryScreen.kt:65-277 | f:browser | HistoryScreenTest (9 tests); WebView data removal: Manual | done |
 
 ## L. Settings, backup, look
 
