@@ -30,6 +30,38 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Not done: flood limit (20 links in 10 s asks once), Undo message for Open with, Stashista own-link and file filters (sharing module), Move / Add-to-folders dialogs on the emulator, saved-profile folder pages (`openFolders` with a profile ref does nothing), screens for `addSite` / `fetchProfilePhoto`.
 - `GuardedHttp` now builds its OkHttp client on first use (TLS setup on the main thread killed the debug start-up).
 
+
+## P2-18 speed (done 16 Dec 2026)
+**These are Android 16 emulator numbers (x86_64, host GPU, 4 cores, 2 GB), not a phone. Use them to compare builds, not as proof of the 1.5 s target; P6-03 repeats this on a real phone.**
+
+- **Build:** `:benchmark` (Macrobenchmark + baseline-profile generator, versions in the catalog). `:app` has two extra build types made by the plugin, `benchmarkRelease` (minified like release) and `nonMinifiedRelease` (for the profile). Only those two compile `app/src/benchmarkSeed` and its manifest, which hold `BenchmarkSeedReceiver`: an exported receiver that fills the library with 5,000 made-up links (40% products, 30% websites, 30% social; 54 folders; 60 creators; prices in rupees and dollars; no pictures). Start it with `adb shell am broadcast -n com.stashista.app/.BenchmarkSeedReceiver`. `debug` and `release` never have it (checked on the `assembleRelease` APK: no receiver in the manifest, no class in the code; a string search of every file in the APK finds "BenchmarkSeed" in `benchmarkRelease` and nowhere in `release` or `debug`).
+- **Run:** `./gradlew :app:generateBaselineProfile` (writes `app/src/release/generated/baselineProfiles/baseline-prof.txt`), then `./gradlew :benchmark:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`. CI runs no emulator and `./gradlew test` never reaches these.
+- `checkModuleRules`: one rule added, `:benchmark` may use `:app` (a test module always points at its app). Table in `PLAN.md` section 2 and `ModuleRulesTest` updated.
+
+**Cold start** (`timeToInitialDisplayMs`, 15 runs each; first picture, not "list drawn"). "Library profiles only" = before our profile; "Our profile" = after.
+
+| Compilation | Before our profile: median / P90 | With our profile: median / P90 |
+|---|---|---|
+| None (JIT only) | 1243 / 1361 ms (1304 / 1476 in the second session) | not applicable |
+| Library profiles (Compose etc.) | 1075 / 1090 ms | 1054 / 1106 ms |
+
+The profile gives no gain we can measure here: 2% is inside the spread between runs. The library profiles already carry most of the benefit, and the first frame waits only for settings.
+
+**Scrolling 5,000 links** (`FrameTimingMetric`, 8 runs of 2 fling-downs and 2 fling-ups). CPU frame time P50 / P90 / P99 in ms; the budget is 16.7 ms. "Before" and "after" are two sessions of the same build family; P90 moves a lot between sessions, so read differences under about 10 ms as noise.
+
+| Screen | Before our profile | With our profile |
+|---|---|---|
+| Home grid | 8.1 / 24.0 / 35.4 | 7.9 / 23.0 / 25.1 |
+| Products grid | 7.4 / 22.7 / 25.6 | 7.6 / 11.0 / 24.8 |
+| Folders tree (all open) | 6.6 / 20.5 / 22.8 | 6.9 / 15.8 / 23.9 |
+| One folder page (2,000 links) | 7.8 / 12.1 / 25.7 | 11.0 / 28.8 / 44.4 |
+
+Frame overrun (ms over budget) P50 / P90 / P99 with the profile: Home -5.5 / 8.5 / 10.3; Products -5.9 / -1.3 / 10.0; Folders -5.9 / 2.5 / 9.2; Folder page -2.6 / 14.6 / 35.7. Frames are fine at the median; Home and the folder page miss the budget in the slow tail.
+One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median on every screen; that came from the emulator's GPU, so the runs above use the host GPU (`-gpu host`). A third session was also slow (30 ms median), cause not found (the emulator or a busy PC); it was discarded and rerun after restarting the emulator.
+
+**Not fixed, for P6-03 on a real phone:** Home and the folder page have the worst slow tail (P90 over the budget). The grid itself is correct (stable keys, filtering off the main thread). Cheap candidates, none proved: `LinkTile` and `LinkImage` each call `SiteNames.nameOf` per tile, and `LinkImage` builds a new `ImageRequest` on every recomposition. The seed has no pictures, so Coil's real cost is not in these numbers. Needs a Perfetto trace on a phone first.
+**Not measured:** time until the list is on screen (the app does not call `reportFullyDrawn`), warm start, memory, a real phone, pictures.
+
 ## Hardening follow-ups (security review of P2-15)
 - Fill preview shows personal values: hide from recents/screenshots (`FLAG_SECURE`) as SECURITY_PLAN asks.
 - `displayHost` shows `xn--` only for mixed-script hosts; decide whether single-script look-alikes must also show punycode.
@@ -61,5 +93,5 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 
 ## Known problems
 - Services not built yet are in-memory fakes inside the app (marked `shortcut:` in `AppContainer`). P2-17 must replace them.
-- Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured properly in P2-18.
+- Cold start on the emulator (debug, no baseline profile) is 3.5-7.7 s. Measured in P2-18: about 1.05-1.3 s on the speed-test build on the emulator (see "P2-18 speed").
 - Pull requests are merged with a local merge commit, not GitHub's button, so commits keep the no-reply address.

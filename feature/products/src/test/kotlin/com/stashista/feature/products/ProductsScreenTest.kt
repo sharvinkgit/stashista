@@ -10,6 +10,7 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -51,6 +52,8 @@ class ProductsScreenTest {
             StashistaTheme { androidx.compose.runtime.CompositionLocalProvider(LocalAppServices provides services) { ProductsScreen(services, nav) } }
         }
         rule.waitForIdle()
+        // The view is built on Dispatchers.Default and starts empty, so wait for the first product to show.
+        links.firstOrNull { !it.isOrder }?.let { first -> rule.waitUntil(5_000) { !gone(first.title) } }
     }
 
     private fun card(title: String) = hasContentDescription(title, substring = true)
@@ -98,6 +101,7 @@ class ProductsScreenTest {
     @Test fun currencySwitchShowsTheOtherCurrencyAndResets_f12() {
         show()
         rule.onNodeWithText("Price").performClick()
+        rule.waitUntil(3_000) { rule.onAllNodesWithContentDescription("Currency, ₹. Tap to switch").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Currency, ₹. Tap to switch").performClick()
         // Filtering runs on Dispatchers.Default, so wait for the switched range instead of reading it at once.
         rule.waitUntil(3_000) { rule.onAllNodesWithText("All, $0 – $20").fetchSemanticsNodes().isNotEmpty() }
@@ -117,6 +121,7 @@ class ProductsScreenTest {
 
     @Test fun cartButtonShowsTheCount_f10() {
         show()
+        rule.waitUntil(3_000) { rule.onAllNodesWithContentDescription("Cart, 1 items").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Cart, 1 items").performClick()
         assertTrue("openCart" in nav.calls)
     }

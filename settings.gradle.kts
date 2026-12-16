@@ -19,6 +19,7 @@ rootProject.name = "stashista"
 
 include(
     ":app",
+    ":benchmark",
     ":core:model",
     ":core:data",
     ":core:domain",

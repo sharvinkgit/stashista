@@ -25,6 +25,7 @@ object ModuleRules {
     fun isAllowed(from: String, to: String): Boolean = when {
         from == to -> true // Tests use their own module.
         from == ":app" -> true
+        from == ":benchmark" -> to == ":app" // speed tests drive the installed app and share no code with it
         from.startsWith(":feature:") -> to in feature
         else -> to in core[from].orEmpty() // A module missing from the table may use nothing.
     }

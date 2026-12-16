@@ -24,6 +24,12 @@ class ModuleRulesTest {
     }
 
     @Test
+    fun `benchmark module may use only the app`() {
+        assertTrue(ModuleRules.isAllowed(":benchmark", ":app"))
+        assertFalse(ModuleRules.isAllowed(":benchmark", ":core:data"))
+    }
+
+    @Test
     fun `ui may also use the design system`() {
         assertTrue(ModuleRules.isAllowed(":core:ui", ":core:model"))
         assertTrue(ModuleRules.isAllowed(":core:ui", ":core:designsystem"))

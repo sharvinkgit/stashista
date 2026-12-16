@@ -23,6 +23,9 @@ androidxTestRunner = "1.7.0"
 robolectric = "4.18.1"
 roborazzi = "1.82.0"
 turbine = "1.2.1"
+benchmark = "1.5.0"
+profileinstaller = "1.4.1"
+uiautomator = "2.4.1"
 
 [libraries]
 orgjson = { module = "org.json:json", version = "20250107" } # plain JVM tests only
@@ -91,9 +94,16 @@ compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 # Runs tests on an emulator or phone (Keystore, P1-08).
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+# Speed tests and the baseline profile (P2-18); used by :benchmark only, apart from profileinstaller.
+benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark" }
+uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
+# Reads the baseline profile when the app is installed, so the first start is already compiled.
+profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
 [plugins]
 # Turns typed navigation routes into code (P1-11).
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 # Records and compares screenshots (P1-09).
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
+# Builds the baseline profile from the :benchmark module (P2-18).
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
