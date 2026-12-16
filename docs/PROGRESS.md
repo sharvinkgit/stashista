@@ -17,6 +17,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Plan approved. Look B Shelf, palette Harbour, logo C1 Magpie. Q1 to Q4 in `PLAN.md` section 12: proposals accepted.
 
 ## Next
+- P2-15 browser, history and two-step Fill built against fakes (80 tests: BrowserSettings 8, BrowserIntentRebuild 11, FieldMatcher 13, FillHostilePage 29, HistoryScreen 9, BrowserScreen 8). Not run on a device: the Fill scripts inside real pages, Safe Browsing, file upload, downloads and restore after the app is closed need a phone. No isolated JavaScript world yet (needs `androidx.webkit`).
 - 16 Dec 2026: P2-01 to P2-13 are in `develop`; 874 tests pass (1 skipped by design). Building now: P2-14 Cart, P2-15 Browser and Fill, P2-16 Settings. Then P2-17 wiring, P2-18 speed, P2-19 phase check (needs P2-00 signing key from the user).
 - Model sizes and the free-model router: see the `stashista-master` skill ("Saving Claude usage").
 
@@ -27,6 +28,7 @@ Read this first when resuming. Newest state only; Git history keeps the rest.
 - Routes: `openFolders(Library, path)` to `FolderPageRoute`, `openFolders(Library, null)` to `FoldersRoute`, `openCreators` to `CreatorsRoute`, `openCreator` to `CreatorRoute`.
 - Check on the emulator: Move / Add-to-folders dialogs (a text field inside a dialog never goes idle in Robolectric, so they are untested on the PC).
 - Startup sweep of empty AUTO folders (v1.2 `StartupUpgrader`).
+- Browser: `browserGraph` with `BrowserRoute(url, showHistory)` for `openBrowser`; `DefaultLinkOpener`'s in-app browser opens that route. Hide the browser from recents with the rest of the app lock work (P5).
 
 ## Known limits
 - A folder page closes if an ancestor folder is renamed from another screen (renames from the page itself are followed).
