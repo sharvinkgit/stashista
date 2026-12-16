@@ -43,7 +43,15 @@ class MyProfileFolderSourceContractTest : FolderSourceContract() {
         return MyProfileFolderSource(env.db, env.links, profileId)
     }
 
+    override val expectedAbilities = setOf(
+        SourceAbility.EDIT_LINKS, SourceAbility.SHARE, SourceAbility.REMOVE_FROM_PROFILE, SourceAbility.PICTURES_AT_ONCE,
+    )
+
     override fun noise() = env.db.notifyChanged("my_profile_links", "folders", "my_profiles")
+    override suspend fun change() {
+        val id = env.links.save(link("https://a.test/${System.nanoTime()}", folder = "Other")).id
+        env.profiles.addLinks(profileId, listOf(id))
+    }
     override suspend fun removeSource(): Boolean { env.profiles.delete(profileId); return true }
 
     @Test
@@ -73,7 +81,17 @@ class SavedProfileFolderSourceContractTest : FolderSourceContract() {
         return SavedProfileFolderSource(env.db, savedId, picturesAtOnce = false)
     }
 
+    override val expectedAbilities = setOf(SourceAbility.COPY_OUT, SourceAbility.SHARE)
+
     override fun noise() = env.db.notifyChanged("saved_links", "saved_folders", "saved_profiles")
+    override suspend fun change() {
+        env.db.write("saved_links") { d ->
+            d.execSQL(
+                "INSERT INTO saved_links(profile_id, url, title, category, folders) VALUES(?, ?, 't', 'WEBSITE', '[\"Other\"]')",
+                arrayOf<Any>(savedId, "https://a.test/${System.nanoTime()}"),
+            )
+        }
+    }
     override suspend fun removeSource(): Boolean { env.profiles.deleteSaved(savedId); return true }
 
     @Test

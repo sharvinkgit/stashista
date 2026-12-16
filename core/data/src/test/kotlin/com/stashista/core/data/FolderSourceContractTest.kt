@@ -26,6 +26,11 @@ abstract class FolderSourceContract {
     /** Announces a commit that changes nothing in the source's data, so a flow must not emit again. */
     open fun noise() {}
 
+    /** Adds one link to what the source shows. */
+    abstract suspend fun change()
+
+    abstract val expectedAbilities: Set<SourceAbility>
+
     /** Deletes what the source shows; false when the source cannot go away (the library). */
     open suspend fun removeSource(): Boolean = false
 
@@ -51,17 +56,17 @@ abstract class FolderSourceContract {
     fun firstValueComesAtOnceAndLaterOnesOnlyOnChange() = runTest {
         val s = source()
         s.observeTree().test {
-            awaitItem()
-            noise()
-            Thread.sleep(150)
-            expectNoEvents()
+            val first = awaitItem()
+            noise() // no data change: no emission, so the next item is the one after change()
+            change()
+            assertEquals(first.linkCount + 1, awaitItem().linkCount)
             cancelAndIgnoreRemainingEvents()
         }
         s.observeLinks(null).test {
-            awaitItem()
+            val first = awaitItem()
             noise()
-            Thread.sleep(150)
-            expectNoEvents()
+            change()
+            assertEquals(first.size + 1, awaitItem().size)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -77,16 +82,25 @@ abstract class FolderSourceContract {
     fun infoAndAbilitiesAreSet() = runTest {
         val s = source()
         assertNotNull(s.observeInfo().first())
-        assertTrue(s.abilities.isNotEmpty())
+        assertEquals(expectedAbilities, s.abilities)
     }
 }
 
 @RunWith(RobolectricTestRunner::class)
 class LibraryFolderSourceContractTest : FolderSourceContract() {
+    private lateinit var env: Env
+    override val expectedAbilities = setOf(
+        SourceAbility.EDIT_FOLDERS, SourceAbility.EDIT_LINKS, SourceAbility.ORGANIZE,
+        SourceAbility.COPY_OUT, SourceAbility.SHARE, SourceAbility.PICTURES_AT_ONCE,
+    )
+
     override suspend fun source(): FolderSource {
-        val env = Env(CoroutineScope(Dispatchers.Unconfined))
+        env = Env(CoroutineScope(Dispatchers.Unconfined))
         val id = env.links.save(link("https://a.test/1", folder = "Social/Instagram")).id
         env.links.addTag(listOf(id), "Shopping/Products", TagSource.USER)
         return LibraryFolderSource(env.db, env.links)
     }
+
+    override fun noise() = env.db.notifyChanged("links", "folders")
+    override suspend fun change() { env.links.save(link("https://a.test/${System.nanoTime()}", folder = "Other")) }
 }

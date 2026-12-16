@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
+import java.io.IOException
 import java.io.File
 import java.security.SecureRandom
 
@@ -249,6 +251,10 @@ class SqliteProfileRepository(
     } catch (e: SQLiteFullException) {
         Outcome.Failed(Failure.STORAGE_FULL)
     } catch (e: SQLiteException) {
+        Outcome.Failed(Failure.STORAGE)
+    } catch (e: IOException) { // the staging file could not be read
+        Outcome.Failed(Failure.STORAGE)
+    } catch (e: JSONException) {
         Outcome.Failed(Failure.STORAGE)
     }
 

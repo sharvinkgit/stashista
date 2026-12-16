@@ -142,6 +142,18 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun aStagingFileThatCannotBeReadFailsAndLeavesNothing() = envTest { e ->
+        val broken = object : com.stashista.core.model.StagedImport by FakeStagedImport(sharedProfile()) {
+            override fun links() = kotlinx.coroutines.flow.flow<com.stashista.core.model.SharedLink> {
+                emit(sharedLink("https://a.test/1", "A"))
+                throw java.io.IOException("staging file gone")
+            }
+        }
+        assertEquals(Outcome.Failed(Failure.STORAGE), e.profiles.saveSnapshot(broken))
+        assertEquals(0L, e.count("saved_profiles") + e.count("saved_links") + e.count("saved_folders"))
+    }
+
+    @Test
     fun photoFilesAreDeletedOnlyInsideThePhotoFolder() = envTest { e ->
         val inside = e.photosDir.resolve("a.jpg").apply { writeText("x") }
         val outsideDir = java.nio.file.Files.createTempDirectory("outside").toFile()
