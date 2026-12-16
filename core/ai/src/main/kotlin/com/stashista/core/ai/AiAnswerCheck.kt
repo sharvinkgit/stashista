@@ -43,14 +43,14 @@ internal object AiAnswerCheck {
             val raw = o.opt("n")
             val n = (if (raw is Int || raw is Long) (raw as Number).toLong() else null)?.takeIf { it in 1..items.size }?.toInt() ?: continue
             if (n in out) continue // an unknown, odd or repeated number is ignored
-            checkOne(job, o, items[n - 1], knownFolders)?.let { out[n] = Checked(it, o.toString()) }
+            checkOne(job, o, items[n - 1], knownFolders, items.size)?.let { out[n] = Checked(it, o.toString()) }
         }
         return out
     }
 
     /** One item, alone: nothing another item says can change the result. Null = nothing usable. */
-    fun checkOne(job: AiJob, o: JSONObject, item: AiItem, knownFolders: List<String>): AiAnswer? = try {
-        val text = sentText(item) // only what was sent counts as "written in the page"
+    fun checkOne(job: AiJob, o: JSONObject, item: AiItem, knownFolders: List<String>, batchSize: Int = 1): AiAnswer? = try {
+        val text = sentText(job, item, batchSize) // only what was sent counts as "written in the page"
         val amounts = writtenAmounts(text)
         val priceOk = item.category != LinkCategory.SOCIAL
         val hint = PriceText.dominantCurrency(text)
@@ -116,11 +116,11 @@ internal object AiAnswerCheck {
         LinkCategory.WEBSITE -> FolderNormalizer.isSameOrDescendant(path, FolderNormalizer.ROOT_WEBSITES)
     }
 
-    /** What the provider was shown: title, description and text, cut as in the request. */
-    private fun sentText(item: AiItem): String =
+    /** What the provider was shown: title, description and text, cut exactly as in the request. */
+    private fun sentText(job: AiJob, item: AiItem, batchSize: Int): String =
         listOf(
-            AiPrompts.clean(item.title).take(200), AiPrompts.clean(item.description).take(400),
-            AiPrompts.compact(item.text, if (item.isReel) 600 else 1_500),
+            AiPrompts.clean(item.title).take(AiPrompts.MAX_TITLE), AiPrompts.clean(item.description).take(AiPrompts.MAX_DESCRIPTION),
+            AiPrompts.compact(item.text, AiPrompts.textBudget(job, item, batchSize)),
         ).joinToString("\n")
 
     private val NUMBER = Regex("""\d[\d.,\s]*\d|\d""")

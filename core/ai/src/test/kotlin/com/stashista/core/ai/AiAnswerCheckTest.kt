@@ -206,4 +206,20 @@ class AiAnswerCheckTest {
         assertEquals(80, title.codePointCount(0, title.length))
         assertTrue(sort(results("""{"n":4294967297,"title":"A"}""", """{"n":1.0,"title":"B"}"""), item(1)).isEmpty())
     }
+
+    @Test
+    fun onlyTextThatWasActuallySentCountsAsWritten() {
+        val filler = (1..400).joinToString("\n") { "filler line $it" }
+        val late = item(1, category = LinkCategory.PRODUCT, title = "K", text = "$filler\nPrice ₹777")
+        val answer = results("""{"n":1,"price":"₹777","title":"K"}""")
+        // alone the text is cut at 1,500 characters, so a price after the cut was never shown
+        assertNull(sort(answer, late)[1]!!.answer.price)
+        val early = item(1, category = LinkCategory.PRODUCT, title = "K", text = "Price ₹777\n$filler")
+        assertEquals("₹777", sort(answer, early)[1]!!.answer.price)
+        // in a batch of 20 each link gets 600 characters: a price at character 900 was not sent
+        val mid = item(1, category = LinkCategory.PRODUCT, title = "K", text = "x".repeat(40).let { l -> (1..30).joinToString("\n") { l } } + "\nPrice ₹777")
+        val batch = (listOf(mid) + (2L..20L).map { item(it) })
+        assertNull(AiAnswerCheck.check(AiJob.SORT, answer, batch, emptyList())[1]?.answer?.price)
+        assertEquals("₹777", AiAnswerCheck.check(AiJob.SORT, answer, listOf(mid), emptyList())[1]!!.answer.price)
+    }
 }

@@ -101,6 +101,7 @@ class DefaultAiJobs(
         var rejected = false
         var secretLost = false
         var unavailable = false
+        var answered = false // the provider replied with a chat answer, even an unusable one
         var sent = 0
         models@ for (model in models.take(ModelPick.maxModels(job))) {
             val request = AiRequest(
@@ -120,6 +121,7 @@ class DefaultAiJobs(
                     when (val r = provider.complete(secret, request) { count(s) }) {
                         is AiReply.Ok -> {
                             store.addTokens(today(), provider.id, r.value.tokens)
+                            answered = true
                             val checked = AiAnswerCheck.check(job, r.value.text, items, folders)
                             if (checked.isNotEmpty()) return Asked(checked, model, null)
                             break@keyLoop // an unusable answer: another model may do better
@@ -145,7 +147,10 @@ class DefaultAiJobs(
                             break@keyLoop
                         }
                         AiReply.Offline -> return Asked(emptyMap(), null, AiStop.Offline)
-                        AiReply.BadAnswer -> break@keyLoop
+                        AiReply.BadAnswer -> {
+                            answered = true
+                            break@keyLoop
+                        }
                     }
                 }
             }
@@ -155,7 +160,7 @@ class DefaultAiJobs(
             serverProblem -> AiStop.ProviderProblem
             rejected -> AiStop.NoKey
             sent == 0 -> noRequestStop(secretLost) // nothing was asked: the link must not lose an attempt
-            unavailable -> {
+            unavailable && !answered -> {
                 markListStale() // no model of the list answered: read the list again next time
                 AiStop.ProviderProblem
             }

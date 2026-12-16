@@ -109,4 +109,3 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 
 ## P3-03 follow-ups (16 Dec 2026)
 - `:core:model` `FolderNormalizer.cleanSegment` should strip `\p{Cf}` (zero-width, bidi) and C1 control characters for every folder source (typed, imported, AI). `AiAnswerCheck` refuses such AI paths itself, but other sources still accept them. (P6-01)
-- `DefaultAiJobs` day key uses `LocalDate.now()` until P3-05 adds `aiDay`. (P3-03 after P3-05 merge)

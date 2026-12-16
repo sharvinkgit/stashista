@@ -285,4 +285,25 @@ class KeySwitchTest {
         assertEquals(1, rig.store.observeRequests("2023-11-15").first())
         assertEquals(0, rig.store.observeRequests("2023-11-14").first())
     }
+
+    @Test
+    fun aRefusedModelDoesNotHideThatTheOthersAnsweredWithJunk() = runTest {
+        val rig = Rig(AppSettings(aiOn = true, aiModels = mapOf(AiJob.SORT to S120)), secrets = listOf("gsk_one")) { _, _, req ->
+            if (req.model == S120) AiReply.ModelUnavailable else ok("sorry, no")
+        }
+        val batch = rig.run(listOf(item(1)))
+        assertEquals(null, batch.stop) // the caller counts an attempt, so the link cannot retry forever
+        assertEquals(3, rig.provider.calls.size)
+    }
+
+    @Test
+    fun aSavedKeyThatTheModelListRefusesIsMarkedNotWorking() = runTest {
+        val rig = Rig(secrets = listOf("gsk_saved"), withModelList = false)
+        val refusing = object : com.stashista.core.model.AiProvider by rig.provider {
+            override suspend fun listModels(key: String): AiReply<List<String>> = AiReply.KeyRejected
+        }
+        val jobs = DefaultAiJobs(refusing, rig.keys, rig.store, rig.settingsRepo, now = { NOW }, pause = {})
+        assertIs<com.stashista.core.model.Outcome.Failed>(jobs.refreshModels(null))
+        assertEquals(KeyState.NOT_WORKING, rig.keys.observeAll().first().single().state)
+    }
 }

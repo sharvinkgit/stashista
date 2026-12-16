@@ -21,8 +21,8 @@ internal object AiPrompts {
     private const val MAX_TEXT = 1_500
     private const val MIN_TEXT = 600
     private const val REEL_TEXT = 600
-    private const val MAX_TITLE = 200
-    private const val MAX_DESCRIPTION = 400
+    const val MAX_TITLE = 200
+    const val MAX_DESCRIPTION = 400
     private const val MAX_FOLDERS = 60
     private const val MAX_FOLDERS_BATCH = 120
 
