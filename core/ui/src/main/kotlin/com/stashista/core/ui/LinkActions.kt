@@ -40,12 +40,15 @@ import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.SourceAbility
+import com.stashista.core.ui.share.AddToProfileSheet
+import com.stashista.core.ui.share.ShareLinkSheet
 
 /** Everything the long-press menu and the multi-select bar can ask for. The screen decides what each one does. */
 enum class LinkAction(@StringRes val label: Int) {
     OPEN(R.string.action_open),
     OPEN_EXTERNAL(R.string.action_open_external),
     SHARE(R.string.action_share),
+    ADD_TO_PROFILE(R.string.action_add_to_profile),
     SEND_TO_AI(R.string.action_send_to_ai),
     MOVE(R.string.action_move),
     ADD_TO_FOLDERS(R.string.action_add_to_folders),
@@ -71,9 +74,10 @@ enum class LinkAction(@StringRes val label: Int) {
 fun linkActionsFor(link: LinkItem, abilities: Set<SourceAbility>, tag: String? = null): List<LinkAction> = buildList {
     add(LinkAction.OPEN)
     add(LinkAction.OPEN_EXTERNAL)
-    if (SourceAbility.SHARE in abilities) add(LinkAction.SHARE)
-    add(LinkAction.SEND_TO_AI)
     val edit = SourceAbility.EDIT_LINKS in abilities
+    if (SourceAbility.SHARE in abilities) add(LinkAction.SHARE)
+    if (edit) add(LinkAction.ADD_TO_PROFILE)
+    add(LinkAction.SEND_TO_AI)
     if (SourceAbility.ORGANIZE in abilities) {
         add(LinkAction.MOVE)
         add(LinkAction.ADD_TO_FOLDERS)
@@ -100,6 +104,7 @@ fun linkActionsFor(link: LinkItem, abilities: Set<SourceAbility>, tag: String? =
 /** What the multi-select bar offers for [abilities]. */
 fun selectionActionsFor(abilities: Set<SourceAbility>): List<LinkAction> = buildList {
     if (SourceAbility.SHARE in abilities) add(LinkAction.SHARE)
+    if (SourceAbility.EDIT_LINKS in abilities) add(LinkAction.ADD_TO_PROFILE)
     if (SourceAbility.ORGANIZE in abilities) { add(LinkAction.MOVE); add(LinkAction.ADD_TO_FOLDERS) }
     if (SourceAbility.REMOVE_FROM_PROFILE in abilities) add(LinkAction.REMOVE_FROM_PROFILE)
     if (SourceAbility.COPY_OUT in abilities) add(LinkAction.COPY_TO_LIBRARY)
@@ -110,6 +115,7 @@ internal fun LinkAction.icon(): ImageVector = when (this) {
     LinkAction.OPEN -> StashistaIcons.Browser
     LinkAction.OPEN_EXTERNAL -> StashistaIcons.OpenExternal
     LinkAction.SHARE -> StashistaIcons.Share
+    LinkAction.ADD_TO_PROFILE -> StashistaIcons.Person
     LinkAction.SEND_TO_AI -> StashistaIcons.Send
     LinkAction.MOVE, LinkAction.ADD_TO_FOLDERS -> StashistaIcons.Folder
     LinkAction.MOVE_TO_PRODUCTS -> StashistaIcons.Products
@@ -129,7 +135,8 @@ internal fun LinkAction.text(tag: String? = null): String =
     if (this == LinkAction.REMOVE_TAG) stringResource(label, tag.orEmpty()) else stringResource(label)
 
 /**
- * Long-press menu as a bottom sheet. Delete asks first and Edit title opens its own dialog; every other row calls
+ * Long-press menu as a bottom sheet. Delete asks first and Edit title opens its own dialog; Share and Add to profile
+ * open their own sheets here ([onCreateProfile] runs when the user wants a new profile); every other row calls
  * [onAction] and closes the sheet. Blank titles are never sent.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,22 +149,28 @@ fun LinkActionsSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     tag: String? = null,
+    onCreateProfile: () -> Unit = {},
 ) {
     var asking by remember { mutableStateOf<LinkAction?>(null) }
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(Unit) { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
-    ModalBottomSheet(
-        onDismiss,
-        modifier,
-        containerColor = StashistaTheme.colors.surface,
-        contentColor = StashistaTheme.colors.text,
-        shape = StashistaTheme.shapes.menu,
-    ) {
-        LinkActionsContent(link, actions, tag) {
-            if (it == LinkAction.DELETE || it == LinkAction.EDIT_TITLE) asking = it else { onAction(it); onDismiss() }
+    // The menu gives way to the sheet it opened; closing that one closes both.
+    if (asking != LinkAction.SHARE && asking != LinkAction.ADD_TO_PROFILE) {
+        ModalBottomSheet(
+            onDismiss,
+            modifier,
+            containerColor = StashistaTheme.colors.surface,
+            contentColor = StashistaTheme.colors.text,
+            shape = StashistaTheme.shapes.menu,
+        ) {
+            LinkActionsContent(link, actions, tag) {
+                if (it in OWN_PANELS) asking = it else { onAction(it); onDismiss() }
+            }
         }
     }
     when (asking) {
+        LinkAction.SHARE -> ShareLinkSheet(link, onDismiss, modifier)
+        LinkAction.ADD_TO_PROFILE -> AddToProfileSheet(setOf(link.id), onCreateProfile, onDismiss, modifier)
         LinkAction.DELETE -> StashistaDialog({ asking = null }) {
             DeleteLinkPanel(link.title, { onAction(LinkAction.DELETE); onDismiss() }, { asking = null })
         }
@@ -167,6 +180,8 @@ fun LinkActionsSheet(
         else -> Unit
     }
 }
+
+private val OWN_PANELS = setOf(LinkAction.DELETE, LinkAction.EDIT_TITLE, LinkAction.SHARE, LinkAction.ADD_TO_PROFILE)
 
 @Composable
 internal fun LinkActionsContent(

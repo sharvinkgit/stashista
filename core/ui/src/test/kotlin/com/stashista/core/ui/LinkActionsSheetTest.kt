@@ -10,7 +10,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.StashistaTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import com.stashista.core.model.LinkCategory
+import com.stashista.core.model.ShareTarget
+import com.stashista.core.model.fake.FakeAppServices
+import com.stashista.core.model.fake.FakeShareSender
+import com.stashista.core.model.fake.fakeLink
+import kotlinx.coroutines.runBlocking
 import com.stashista.core.model.SelectionState
 import com.stashista.core.model.SourceAbility
 import org.junit.Assert.assertEquals
@@ -34,8 +40,8 @@ class LinkActionsSheetTest {
         val actions = linkActionsFor(product.copy(inCart = true), all, tag = "Cooking")
         assertEquals(
             listOf(
-                LinkAction.OPEN, LinkAction.OPEN_EXTERNAL, LinkAction.SHARE, LinkAction.SEND_TO_AI, LinkAction.MOVE,
-                LinkAction.ADD_TO_FOLDERS, LinkAction.REMOVE_TAG, LinkAction.MOVE_TO_WEBSITES, LinkAction.EDIT_TITLE,
+                LinkAction.OPEN, LinkAction.OPEN_EXTERNAL, LinkAction.SHARE, LinkAction.ADD_TO_PROFILE, LinkAction.SEND_TO_AI,
+                LinkAction.MOVE, LinkAction.ADD_TO_FOLDERS, LinkAction.REMOVE_TAG, LinkAction.MOVE_TO_WEBSITES, LinkAction.EDIT_TITLE,
                 LinkAction.REPROCESS, LinkAction.REFRESH_PRICE, LinkAction.REMOVE_FROM_CART, LinkAction.MARK_ORDERED,
                 LinkAction.REMOVE_FROM_PROFILE, LinkAction.COPY_TO_LIBRARY, LinkAction.DELETE,
             ),
@@ -52,7 +58,75 @@ class LinkActionsSheetTest {
     @Test fun aReceivedListOnlyOffersWhatItsAbilitiesAllow() {
         val preview = linkActionsFor(site, setOf(SourceAbility.COPY_OUT))
         assertEquals(listOf(LinkAction.OPEN, LinkAction.OPEN_EXTERNAL, LinkAction.SEND_TO_AI, LinkAction.COPY_TO_LIBRARY), preview)
-        assertEquals(listOf(LinkAction.SHARE, LinkAction.DELETE), selectionActionsFor(setOf(SourceAbility.SHARE, SourceAbility.EDIT_LINKS)))
+        assertEquals(listOf(LinkAction.SHARE, LinkAction.ADD_TO_PROFILE, LinkAction.DELETE), selectionActionsFor(setOf(SourceAbility.SHARE, SourceAbility.EDIT_LINKS)))
+    }
+
+    @Test fun addToProfileIsOnlyForLinksTheUserOwns() {
+        val savedProfileOrPreview = setOf(SourceAbility.COPY_OUT, SourceAbility.SHARE)
+        assertTrue(LinkAction.ADD_TO_PROFILE in linkActionsFor(site, all))
+        assertFalse(LinkAction.ADD_TO_PROFILE in linkActionsFor(site, savedProfileOrPreview))
+        assertFalse(LinkAction.ADD_TO_PROFILE in selectionActionsFor(savedProfileOrPreview))
+        // right after Share when Share is there, else after Open in external browser
+        assertEquals(LinkAction.ADD_TO_PROFILE, linkActionsFor(site, setOf(SourceAbility.EDIT_LINKS))[2])
+    }
+
+    @Test fun shareOpensItsOwnSheetInsteadOfTellingTheScreen() {
+        var got: LinkAction? = null
+        rule.setContent {
+            CompositionLocalProvider(LocalAppServices provides FakeAppServices()) {
+                StashistaTheme { LinkActionsSheet(site, listOf(LinkAction.SHARE), { got = it }, {}, {}) }
+            }
+        }
+        rule.onNodeWithText("Share").performClick()
+        assertEquals(null, got)
+        rule.onNodeWithText("Share plain link").assertExists()
+        rule.onNodeWithText("Share").assertDoesNotExist() // the menu row is gone, only the share sheet shows
+    }
+
+    @Test fun addToProfileOpensItsOwnSheetAndCreateProfileIsPassedOn() {
+        var created = false
+        var dismissed = false
+        rule.setContent {
+            CompositionLocalProvider(LocalAppServices provides FakeAppServices()) {
+                StashistaTheme { LinkActionsSheet(site, listOf(LinkAction.ADD_TO_PROFILE), { }, {}, { dismissed = true }, onCreateProfile = { created = true }) }
+            }
+        }
+        rule.onNodeWithText("Add to profile").performClick()
+        rule.onNodeWithText("Create profile").performClick()
+        assertTrue(created)
+        assertTrue(dismissed)
+    }
+
+    @Test fun selectionShareSendsOnePlainMessageOfTitleAndAddress_q7() {
+        val services = FakeAppServices()
+        val ids = runBlocking { listOf("https://a.example/1", "https://b.example/2").map { services.links.save(fakeLink(it, title = "T $it")).id } }
+        var action: LinkAction? = null
+        rule.setContent {
+            CompositionLocalProvider(LocalAppServices provides services) {
+                StashistaTheme { SelectionTopBar(SelectionState(ids.toSet()), 2, listOf(LinkAction.SHARE), { action = it }, {}, {}) }
+            }
+        }
+        rule.onNodeWithContentDescription("Share").assertHeightIsAtLeast(48.dp).performClick()
+        rule.waitForIdle()
+        rule.waitForIdle()
+        val (text, subject, target) = (services.sender as FakeShareSender).texts.single()
+        assertEquals("T https://a.example/1\nhttps://a.example/1\n\nT https://b.example/2\nhttps://b.example/2", text)
+        assertEquals(null, subject)
+        assertEquals(ShareTarget.ANY_APP, target)
+        assertEquals(null, action)
+    }
+
+    @Test fun selectionShareSendsAtMost50Links_q7() {
+        val services = FakeAppServices()
+        val ids = runBlocking { (1..60).map { services.links.save(fakeLink("https://a.example/$it")).id } }
+        rule.setContent {
+            CompositionLocalProvider(LocalAppServices provides services) {
+                StashistaTheme { SelectionTopBar(SelectionState(ids.toSet()), 60, listOf(LinkAction.SHARE), {}, {}, {}) }
+            }
+        }
+        rule.onNodeWithContentDescription("Share").performClick()
+        rule.waitForIdle()
+        assertEquals(50, (services.sender as FakeShareSender).texts.single().first.split("\n\n").size)
     }
 
     @Test fun anOrderOffersRemoveFromOrdersNotTheCart() {
