@@ -123,6 +123,7 @@
     <string name="ai_sorting">AI sorting</string>
     <string name="ai_on">AI mode</string>
     <string name="ai_on_hint">Use AI to write short titles and pick the best folder for each link. When off, links are sorted on this phone with built-in rules.</string>
+    <string name="ai_disclosure">AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to Groq.</string>
     <string name="ai_auto_sort">Sort new links with AI</string>
     <string name="ai_auto_sort_hint">Each saved link is checked once. Existing folders are never moved.</string>
     <string name="ai_reels">Auto-sort Instagram Reels</string>

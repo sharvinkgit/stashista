@@ -379,6 +379,7 @@ class AiSettingsTest {
         rule.onNodeWithText("Can't be read", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Connected. Model llama replied: OK").assertIsDisplayed()
         rule.onNodeWithText("AI is on. 7 of 100 requests used today.").assertIsDisplayed()
+        rule.onNodeWithText("AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to Groq.").assertIsDisplayed()
         rule.onNodeWithContentDescription("Remove Main").performClick()
         rule.onNodeWithContentDescription("Move Spare up").performClick()
         rule.onNodeWithText("Model choice").performClick()

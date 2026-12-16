@@ -55,7 +55,11 @@ import java.io.File
  * shortcut: profiles, link tools for sharing, backup, shred and photo cleaning have no real version yet; they stay
  * the in-memory fakes from `:core:model` test fixtures and each task that builds one swaps it in below.
  */
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    aiProvider: com.stashista.core.model.AiProvider? = null, // tests only: a counting provider instead of Groq
+    private val secretStore: com.stashista.core.model.SecretStore = KeystoreSecretStore(),
+) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Set by the screen while it is shown: opens a safe link in the in-app browser. Null when no screen is up. */
@@ -79,13 +83,12 @@ class AppContainer(context: Context) {
     private val shopRanges = SitePrices(scope, http, links, sitePriceRepo, throttle)
     private val librarySource = LibraryFolderSource(database, links)
 
-    private val secretStore = KeystoreSecretStore()
     // Built on first use: OkHttp sets up TLS when it is built, which must not happen on the main thread at start.
     private val aiClient = okhttp3.Call.Factory { request -> aiHttp.newCall(request) }
     private val aiHttp by lazy { PinnedAiClient.create() }
     private val aiKeys = SqliteAiKeyRepository(database, secretStore)
     private val aiStore = SqliteAiStore(database)
-    private val aiJobs = DefaultAiJobs(GroqProvider(aiClient), aiKeys, aiStore, settings)
+    private val aiJobs = DefaultAiJobs(aiProvider ?: GroqProvider(aiClient), aiKeys, aiStore, settings)
 
     private val pipeline = DefaultSavePipeline(
         links, pending, scraper, throttle, settings, scheduler,
@@ -112,8 +115,8 @@ class AppContainer(context: Context) {
         ai = aiJobs,
         settings = settings,
         pipeline = pipeline,
-        organizer = DefaultLinkOrganizer(scope, links, folders),
-        prices = DefaultPriceService(PriceRefresher(scope, links, scraper, throttle), shopRanges),
+        organizer = DefaultLinkOrganizer(scope, links, folders, aiJobs),
+        prices = DefaultPriceService(PriceRefresher(scope, links, scraper, throttle, aiJobs), shopRanges),
         creatorService = DefaultCreatorService(creatorResolver, creators, http, throttle, { File(appContext.cacheDir, "profile_photos") }),
         tools = Reclassifier(links, folders),
         opener = DefaultLinkOpener(
