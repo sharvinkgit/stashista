@@ -17,7 +17,7 @@ class BaselineProfileGenerator {
         scrollList(rounds = 2)
         listOf("Products", "Websites", "Folders", "Settings").forEach {
             openTab(it)
-            if (it != "Settings") scrollList(rounds = 2)
+            scrollList(rounds = 2, required = false)
         }
     }
 }

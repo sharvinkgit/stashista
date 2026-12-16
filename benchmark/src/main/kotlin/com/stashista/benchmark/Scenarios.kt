@@ -19,10 +19,11 @@ fun MacrobenchmarkScope.openTab(label: String) {
     device.waitForIdle()
 }
 
-/** Scrolls the biggest scrolling list on screen down and back up. */
-fun MacrobenchmarkScope.scrollList(rounds: Int = 2) {
-    device.wait(Until.hasObject(By.scrollable(true)), 15_000)
-    val list = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.area() } ?: error("no scrolling list on screen")
+/** Scrolls the biggest scrolling list on screen down and back up. A speed test needs a list; the profile run may skip a short screen. */
+fun MacrobenchmarkScope.scrollList(rounds: Int = 2, required: Boolean = true) {
+    device.wait(Until.hasObject(By.scrollable(true)), if (required) 15_000 else 3_000)
+    val list = device.findObjects(By.scrollable(true)).maxByOrNull { it.visibleBounds.area() }
+        ?: if (required) error("no scrolling list on screen") else return
     list.setGestureMargin(device.displayWidth / 5)
     repeat(rounds) {
         list.fling(Direction.DOWN)
