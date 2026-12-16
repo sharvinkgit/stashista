@@ -19,7 +19,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // No signing here: the APK stays unsigned until P2-00 adds the release key. Never use the debug key.
+            // Signing is set in app/build.gradle.kts from a key outside the repo. Never use the debug key for release.
         }
     }
 }
