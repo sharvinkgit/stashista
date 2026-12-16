@@ -55,7 +55,7 @@ class DefaultLinkOrganizer(
 
     private val running = AtomicBoolean(false)
     private val tagger = FolderTagger(links, folders)
-    private val applier = AnswerApplier(links, tagger, now)
+    private val applier = AnswerApplier(links, tagger, folders, now)
 
     override fun organizeNew(folderPath: String?): Boolean = start {
         val base = folderPath?.let { FolderNormalizer.normalizePath(it) }?.takeIf { it.isNotEmpty() }

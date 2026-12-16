@@ -88,11 +88,13 @@ dependencies {
     implementation(libs.serialization.core)
     implementation(libs.coroutines.android)
     implementation(libs.work.runtime)
+    implementation(libs.okhttp)
     implementation(libs.coil.network.okhttp)
     implementation(libs.profileinstaller)
     "baselineProfile"(project(":benchmark"))
 
     testImplementation(libs.robolectric)
+    testImplementation(libs.orgjson) // the Android jar's org.json is empty in plain unit tests
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     // Test host activity for Compose tests. It is exported, so ManifestSecurityTest names it as the one debug-only extra.

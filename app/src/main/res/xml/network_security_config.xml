@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No plain http anywhere (SECURITY_PLAN 9). The AI host is named so it stays https-only even if the base rule changes. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.groq.com</domain>
+    </domain-config>
+</network-security-config>

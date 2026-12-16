@@ -472,6 +472,10 @@ A repeat with a rejected parameter removed (v1.2) counts as a request too: `AiJo
 links therefore need one request, two if the model cuts its answer short. Free Groq plans also limit tokens per minute: measure
 this with a real key in P3-06 before fixing the numbers.
 
+**Measured 16 Dec 2026 (P3-06, free key, GroqLiveTest).** Models listed: allam-2-7b, openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b (all v1.2 ids exist). Limits seen: 100 requests and 8,000 tokens per minute. One request of 5 links used about 2,000 tokens, of 20 links about 5,200 (about 260 per link, page text of about 800 characters each), one price call about 460. So one batch of 20 fits one minute; a second batch in the same minute is refused (429): the key rests and the next model is tried, as designed. Batch size stays 20.
+
+**Queued answer rule (user decision 16 Dec 2026).** When the queued answer says isProduct, the link IS changed to a product (type and main folder, v1.2 LinkProcessor.kt:304) only if the user has not sorted or edited that link (not userSorted, category and title not locked, URL not a listing page or social link); otherwise only folders are added. Title, description and price from the same answer follow v1.2 LinkProcessor.kt:304-369 (title only with no user or real title, description first choice, price only when the page had none) and never override user edits.
+
 ### 4.6 Folder browser and profiles
 
 ```kotlin

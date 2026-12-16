@@ -31,7 +31,7 @@ class AiQueueWorker(
     private val now: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
-    private val applier = AnswerApplier(links, FolderTagger(links, folders), now)
+    private val applier = AnswerApplier(links, FolderTagger(links, folders), folders, now)
     private val lock = Mutex()
 
     /**
@@ -103,7 +103,7 @@ class AiQueueWorker(
         for ((q, link) in rows) {
             val answer = result.answers[q.item.linkId] ?: continue
             try {
-                applier.apply(link, answer, known, fresh = false)
+                applier.applyQueued(link, answer, known)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
