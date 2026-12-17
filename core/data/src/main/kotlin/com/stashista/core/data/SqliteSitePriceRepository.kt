@@ -66,8 +66,25 @@ class SqliteSitePriceRepository(private val db: StashistaDatabase) : SitePriceRe
         }
     }
 
-    // shortcut: not built yet, so AI is never asked for a shop range; P4-13a implements it before P4-13b uses it.
-    override suspend fun tryReserveAiCheck(domain: String, now: Long, dayStart: Long, dailyLimit: Int): Boolean = false
+    /** Check and record in one write transaction, so two callers at once cannot pass the daily limit together. */
+    override suspend fun tryReserveAiCheck(domain: String, now: Long, dayStart: Long, dailyLimit: Int): Boolean {
+        val key = keyOf(domain)
+        if (key.isEmpty()) return false
+        return db.write("site_checks") { d ->
+            d.execSQL("INSERT OR IGNORE INTO site_checks(domain) VALUES (?)", arrayOf<Any>(key))
+            val last = d.rawQuery("SELECT ai_checked_at FROM site_checks WHERE domain = ?", arrayOf(key)).use {
+                if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+            }
+            if (last != null && now < last + AI_DAYS * DAY) return@write false
+            val today = d.rawQuery("SELECT COUNT(*) FROM site_checks WHERE ai_checked_at >= ?", arrayOf(dayStart.toString())).use {
+                it.moveToFirst()
+                it.getInt(0)
+            }
+            if (today >= dailyLimit) return@write false
+            d.execSQL("UPDATE site_checks SET ai_checked_at = ? WHERE domain = ?", arrayOf<Any>(now, key))
+            true
+        }
+    }
 
     override suspend fun recordFailure(domain: String, now: Long) {
         val key = keyOf(domain)
