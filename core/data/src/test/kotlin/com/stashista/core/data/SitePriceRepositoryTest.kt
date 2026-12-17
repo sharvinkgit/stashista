@@ -3,6 +3,8 @@ package com.stashista.core.data
 import app.cash.turbine.test
 import com.stashista.core.model.RangeSource
 import com.stashista.core.model.SitePriceRange
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,5 +75,36 @@ class SitePriceRepositoryTest {
         e.sitePrices.recordFailure("shop.example", 10 * day)
         assertFalse(e.sitePrices.isDue("shop.example", 10 * day + 1))
         assertTrue(e.sitePrices.isDue("shop.example", 11 * day))
+    }
+
+    @Test
+    fun aiCheckReservation() = envTest { e ->
+        val start = 100 * day
+        repeat(10) { assertTrue(e.sitePrices.tryReserveAiCheck("s$it.example", start + it, start)) }
+        assertFalse(e.sitePrices.tryReserveAiCheck("s10.example", start + 100, start))
+        assertTrue(e.sitePrices.tryReserveAiCheck("s10.example", start + day, start + day)) // next day
+        assertFalse(e.sitePrices.tryReserveAiCheck("WWW.s0.example", start + day + 1, start + day)) // same domain, under 30 days
+        assertTrue(e.sitePrices.tryReserveAiCheck("s0.example", start + 30 * day, start + 30 * day))
+    }
+
+    @Test
+    fun aiCheckReservationNeverPassesTheLimitWhenCalledAtOnce() = envTest { e ->
+        val results = (0 until 25).map { i -> async { e.sitePrices.tryReserveAiCheck("c$i.example", 5_000L + i, 5_000L) } }.awaitAll()
+        assertEquals(10, results.count { it })
+        assertFalse(e.sitePrices.tryReserveAiCheck("late.example", 6_000L, 5_000L))
+    }
+
+    @Test
+    fun aiCheckDayBoundary() = envTest { e ->
+        repeat(10) { assertTrue(e.sitePrices.tryReserveAiCheck("d$it.example", day - 1, 0)) } // last ms of day 0
+        assertFalse(e.sitePrices.tryReserveAiCheck("x.example", day - 1, 0))
+        assertTrue(e.sitePrices.tryReserveAiCheck("x.example", day, day)) // first ms of day 1 counts from zero
+    }
+
+    @Test
+    fun aiCheckLeavesFailureWaitingAlone() = envTest { e ->
+        e.sitePrices.recordFailure("f.example", 1_000)
+        assertTrue(e.sitePrices.tryReserveAiCheck("f.example", 2_000, 0))
+        assertFalse(e.sitePrices.isDue("f.example", 2_000))
     }
 }
