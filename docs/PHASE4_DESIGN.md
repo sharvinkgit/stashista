@@ -513,6 +513,22 @@ Tests:
 
 PARITY: none from v1.2 (new feature, prompt section 7).
 
+### 6.6 As built (T6-02, 22 Dec 2026): what differs from the text above
+
+- **Things that are not web links** (phone, email, typed place, kept file) are not in `SharePlan.links` and are counted in
+  `SharePlan.leftOut`. A folder that holds only such things is not in the plan either. `SharePlan.chosen(folders, ids)` gives the
+  links that would go; the screen counts with it and `createFile` sends with it.
+- **Ticks are exact.** A link goes when one of its own folders is ticked. A ticked parent does not count, else a folder that was
+  unticked would still be sent. Unticking a parent must untick what is below it in the screen.
+- **Extra limits**: 32 names in one JSON object, numbers and names count like strings (400,000 bytes), and 20,000,000 letters for the
+  folder paths of all links together (a 2 MB file could otherwise become 1 GB once saved). A photo is at most 300,000 bytes, which
+  is exactly 400,000 in base64, and at most 1,024 x 1,024.
+- **One gzip member, no flags, nothing after it.** `GZIPInputStream` is not used: a file of many empty members overflows its stack.
+- **Staging** is one table with the links. Profile, photo and folders (5,000 at most) stay in memory. Files go after discard, failure
+  and cancel; at the first use in a new process; and when a fourth file is opened or the preview is older than one hour.
+- The counting stream is part of `JsonGuardInputStream`. `ownAuthority` is not needed: the package name and the owner of the
+  provider are checked. The file name falls back to `Link-Nest.stashista`.
+
 ## 7. P4-04 PhotoSanitizer (:core:security) — opus
 
 File: `com.stashista.core.security.AndroidPhotoSanitizer(context: Context, photosDir: () -> File, clock) : PhotoSanitizer`.

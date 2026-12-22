@@ -586,7 +586,11 @@ interface SharePlanner {                    // what would be sent, before anythi
     suspend fun plan(ref: FolderSourceRef): SharePlan
     suspend fun createFile(plan: SharePlan, folders: Set<String>, includeLinks: Set<Long>, withPhoto: Boolean): Outcome<String>   // content:// address
 }
-data class SharePlan(val ref: FolderSourceRef, val tree: FolderTree, val warnings: Map<Long, PrivacyWarning>)   // warned links start unticked
+data class SharePlan(
+    val ref: FolderSourceRef, val tree: FolderTree, val warnings: Map<Long, PrivacyWarning>,   // warned links start unticked
+    val links: List<LinkItem> = emptyList(),   // all that can be sent; createFile sends from this list
+    val leftOut: Int = 0,                      // phone numbers, emails, typed places, kept files: never sent
+) { fun chosen(folders: Set<String>, includeLinks: Set<Long>): List<LinkItem> }   // a link goes when one of its own folders is ticked
 
 // Added by P4-00 / P4-02a (PHASE4_DESIGN 2 and 3). LinkPrivacyScanner and SharedLinks live in :core:model, not :core:share:
 // both are pure and :core:ui needs them for one link as well.

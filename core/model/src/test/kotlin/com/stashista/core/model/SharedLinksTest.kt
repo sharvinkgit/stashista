@@ -77,4 +77,15 @@ class SharedLinksTest {
         assertNull(SharedLinks.from(product.copy(imageUrl = "https://u@cdn.example/1.jpg")).imageUrl)
         assertNull(SharedLinks.from(product.copy(imageUrl = null)).imageUrl)
     }
+
+    @Test
+    fun onlyWebLinksCanBeShared() {
+        for (web in listOf("https://a.example/", "http://a.example/x", "https://me@a.example/")) assertEquals(true, SharedLinks.canShare(product.copy(url = web)), web)
+        for (other in listOf("tel:+10000000000", "mailto:a@b.example", "geo:0,0?q=x", "kept:ab", "")) assertEquals(false, SharedLinks.canShare(product.copy(url = other)), other)
+    }
+
+    @Test
+    fun currencyCodes() {
+        assertEquals(listOf("INR", "USD", "CAD", "AED", null), listOf("₹", "usd", "C$", "AED", "??").map(PriceText::codeOf))
+    }
 }
