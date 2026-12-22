@@ -1,6 +1,7 @@
 package com.stashista.core.model
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 
 enum class SaveSource { SHARE, OPEN_WITH, ADD_DIALOG, BROWSER, RECEIVED_LINK }
@@ -134,4 +135,10 @@ interface PendingRepository {
     suspend fun markFailed(id: Long, error: Failure)
     /** One transaction: [SaveExtras.plus] on the waiting row for [url]. False = no such row (any more). */
     suspend fun addExtras(url: String, extras: SaveExtras): Boolean
+
+    /** Is a link with this [CanonicalKeys] key waiting? Asked for every saved link, so a large queue needs a quick answer. */
+    suspend fun hasKey(key: String): Boolean = observeAll().first().any { CanonicalKeys.keyOf(it.url) == key }
+
+    /** The waiting row, or null when it is gone. */
+    suspend fun get(id: Long): PendingLink? = observeAll().first().find { it.id == id }
 }

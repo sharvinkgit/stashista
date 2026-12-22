@@ -1,11 +1,9 @@
 ﻿package com.stashista.core.domain
 
-import com.stashista.core.model.CanonicalKeys
 import com.stashista.core.model.LinkRepository
 import com.stashista.core.model.PendingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
@@ -54,6 +52,5 @@ class DuplicateGuard(private val links: LinkRepository, private val pending: Pen
         return if (isWaiting(key)) Verdict.Waiting else Verdict.New
     }
 
-    suspend fun isWaiting(key: String): Boolean =
-        pending.observeAll().first().any { CanonicalKeys.keyOf(it.url) == key }
+    suspend fun isWaiting(key: String): Boolean = pending.hasKey(key)
 }

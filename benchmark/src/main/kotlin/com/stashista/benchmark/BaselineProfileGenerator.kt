@@ -2,6 +2,7 @@ package com.stashista.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 
@@ -21,7 +22,9 @@ class BaselineProfileGenerator {
             openTab(it)
             scrollList(rounds = 2, required = false)
         }
-        device.findObject(By.desc("Settings")).click()
+        // The Settings button is in Home's header, which scrolls away; a second tap on the tab goes back to the top.
+        repeat(2) { openTab("Home") }
+        device.wait(Until.findObject(By.desc("Settings")), 10_000).click()
         scrollList(rounds = 1, required = false)
     }
 }
