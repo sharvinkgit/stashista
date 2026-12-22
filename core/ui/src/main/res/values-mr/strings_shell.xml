@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="shell_settings">सेटिंग्ज</string>
+    <string name="shell_refresh">रिफ्रेश</string>
+    <string name="shell_refreshing">रिफ्रेश होत आहे</string>
+    <string name="shell_profile">तुमची प्रोफाइल</string>
+    <plurals name="shell_cart">
+        <item quantity="one">कार्ट, %d वस्तू</item>
+        <item quantity="other">कार्ट, %d वस्तू</item>
+    </plurals>
+    <string name="shell_back">मागे</string>
+    <string name="shell_close">बंद करा</string>
+    <string name="shell_clear_search">शोध पुसा</string>
+    <string name="shell_clear_all">सगळं काढा</string>
+    <string name="shell_tab_home">होम</string>
+    <string name="shell_tab_videos">व्हिडिओ</string>
+    <string name="shell_tab_add">जोडा</string>
+    <string name="shell_tab_others">इतर</string>
+    <string name="shell_tab_shopping">खरेदी</string>
+</resources>

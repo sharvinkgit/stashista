@@ -1,5 +1,6 @@
 package com.stashista.feature.folders
 
+import com.stashista.core.ui.shownFolderName
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -172,7 +173,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
     Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
             if (menu.selection.active) ItemSelectionBar(menu, shown)
-            else TitleBar(path.nameOf(), ::leave) {
+            else TitleBar(shownFolderName(path), ::leave) {
                 if (folderPageActionsFor(vm.abilities).isNotEmpty()) {
                     IconTouch(StashistaIcons.More, stringResource(R.string.folders_menu), { sheet = PageSheet.MENU })
                 }
@@ -186,7 +187,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
                     item(key = "chips") {
                         ChipRow {
                             if (subfolders.isNotEmpty()) {
-                                val name = sub?.nameOf() ?: stringResource(R.string.folder_all)
+                                val name = sub?.let { shownFolderName(it) } ?: stringResource(R.string.folder_all)
                                 FilterChip(
                                     name, { sheet = PageSheet.SUBFOLDERS }, icon = StashistaIcons.Folder,
                                     trailing = StashistaIcons.ChevronDown, spoken = stringResource(R.string.folder_subfolder, name),
@@ -210,7 +211,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
                                 )
                             }
                             sub?.let {
-                                FilterChip(stringResource(R.string.folder_open, it.nameOf()), { nav.openFolders(FolderSourceRef.Library, it) })
+                                FilterChip(stringResource(R.string.folder_open, shownFolderName(it)), { nav.openFolders(FolderSourceRef.Library, it) })
                             }
                         }
                     }
@@ -264,7 +265,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
 
     when (sheet) {
         null -> Unit
-        PageSheet.MENU -> AppSheet(path.nameOf(), { sheet = null }) {
+        PageSheet.MENU -> AppSheet(shownFolderName(path), { sheet = null }) {
             folderPageActionsFor(vm.abilities).forEach { action ->
                 SheetChoice(stringResource(menuLabel(action)), {
                     sheet = null
@@ -341,7 +342,7 @@ private fun SubfolderChoices(options: List<SubfolderOption>, selected: String?, 
         selected = selected == null,
     )
     options.forEach {
-        SheetChoice(stringResource(R.string.folder_choice, it.name, it.count), { onSelect(it.path) }, selected = it.path.equals(selected, true))
+        SheetChoice(stringResource(R.string.folder_choice, shownFolderName(it.path, it.name), it.count), { onSelect(it.path) }, selected = it.path.equals(selected, true))
     }
 }
 
@@ -349,7 +350,7 @@ private fun SubfolderChoices(options: List<SubfolderOption>, selected: String?, 
 @Composable
 private fun UsersRow(node: FolderNode, images: List<String?>, onClick: () -> Unit) {
     val colors = StashistaTheme.colors
-    val name = node.path.nameOf()
+    val name = shownFolderName(node.path)
     val count = pluralStringResource(R.plurals.folder_creators, node.creatorCount, node.creatorCount)
     RowBox(Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.s)) {
         Row(

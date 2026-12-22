@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="websites_search">नक्शे, नंबर, वेबसाइट खोजें</string>
+    <string name="websites_all">सब</string>
+    <string name="websites_type_maps">नक्शे</string>
+    <string name="websites_type_phones">फ़ोन नंबर</string>
+    <string name="websites_type_websites">वेबसाइट</string>
+    <string name="websites_type_emails">ईमेल</string>
+    <string name="websites_type_files">फ़ाइलें</string>
+    <string name="websites_unread">बिना पढ़े</string>
+    <string name="websites_favourites">पसंदीदा</string>
+    <string name="websites_remove_tag">%1$s टैग हटाएँ</string>
+    <string name="websites_heading">बाकी सब</string>
+    <plurals name="websites_count">
+        <item quantity="one">%d चीज़</item>
+        <item quantity="other">%d चीज़ें</item>
+    </plurals>
+    <plurals name="websites_other_currency">
+        <item quantity="one">%d दूसरी मुद्रा वाला छिपा है</item>
+        <item quantity="other">%d दूसरी मुद्रा वाले छिपे हैं</item>
+    </plurals>
+    <string name="websites_empty_title">अभी कुछ सेव नहीं है</string>
+    <string name="websites_empty_body">किसी भी ऐप में शेयर दबाएँ और %1$s चुनें।</string>
+    <string name="websites_how_to_save">सेव कैसे करें</string>
+    <string name="websites_error">आपके लिंक नहीं खुल सके।</string>
+    <string name="websites_no_match">कुछ नहीं मिला</string>
+    <string name="websites_try_word">कोई और शब्द लिखें।</string>
+    <string name="websites_clear_filters">और देखने के लिए कुछ फ़िल्टर हटाएँ।</string>
+    <string name="websites_found_videos">वीडियो में %d मिले</string>
+    <string name="websites_found_shopping">शॉपिंग में %d मिले</string>
+</resources>

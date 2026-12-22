@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_label">Link Nest में सेव करें</string>
+    <string name="open_with_label">लिंक Link Nest में सेव करें</string>
+    <string name="open_in_label">Link Nest में खोलें</string>
+    <string name="incoming_saving">लिंक सेव हो रहा है</string>
+    <string name="incoming_already_saved">पहले से सेव है: %1$s</string>
+    <string name="incoming_already_waiting">यह पहले से सेव होने की लाइन में है</string>
+    <string name="incoming_no_link">कोई लिंक नहीं मिला</string>
+    <string name="incoming_failed">यह लिंक सेव नहीं हो सका</string>
+    <string name="card_saved">%1$s में सेव हो गया</string>
+    <plurals name="card_links">
+        <item quantity="one">%d लिंक मिला।</item>
+        <item quantity="other">%d लिंक मिले। सिर्फ़ पहला सेव होगा।</item>
+    </plurals>
+    <string name="card_tags">टैग लगाएँ?</string>
+    <string name="card_done">हो गया</string>
+    <string name="card_done_video">हो गया, वीडियो पर वापस</string>
+    <string name="card_many_files">एक साथ बहुत सारी फ़ाइलें आ गईं। इसे दोबारा शेयर करें।</string>
+    <string name="card_wrong_file">शेयर से सिर्फ़ फ़ोटो और PDF फ़ाइल सेव हो सकती हैं।</string>
+    <string name="flood_title">एक साथ बहुत सारे लिंक</string>
+    <plurals name="flood_body">
+        <item quantity="one">एक और ऐप ने बहुत सारे लिंक भेजे हैं। बाकी %d भी रखें?</item>
+        <item quantity="other">एक और ऐप ने बहुत सारे लिंक भेजे हैं। बाकी %d भी रखें?</item>
+    </plurals>
+    <string name="flood_keep">रख लें</string>
+    <string name="flood_drop">न रखें</string>
+    <string name="lock_title">%1$s पर ताला लगा है</string>
+    <string name="lock_ask">%1$s खोलें</string>
+    <string name="lock_open">ताला खोलें</string>
+    <string name="lock_waiting">इस ऐप में कुछ भेजा गया है। देखने के लिए ताला खोलें।</string>
+    <string name="lock_off">ऐप का ताला हट गया है, क्योंकि इस फ़ोन पर अब स्क्रीन लॉक नहीं है।</string>
+    <string name="too_new_title">%1$s को अपडेट करें</string>
+    <string name="too_new_body">आपके लिंक इस ऐप के नए वर्शन से सेव हुए थे। कुछ भी बदला या डिलीट नहीं हुआ है। उन्हें देखने के लिए नया वर्शन इंस्टॉल करें।</string>
+</resources>

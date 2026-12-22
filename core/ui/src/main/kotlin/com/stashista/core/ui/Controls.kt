@@ -1,5 +1,6 @@
 package com.stashista.core.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +64,7 @@ fun SearchField(
         trailingIcon = {
             if (value.isNotEmpty()) {
                 IconButton({ onValueChange("") }, Modifier.size(Spacing.touchTarget)) {
-                    Icon(StashistaIcons.Close, "Clear search", tint = colors.text2)
+                    Icon(StashistaIcons.Close, stringResource(R.string.shell_clear_search), tint = colors.text2)
                 }
             }
         },

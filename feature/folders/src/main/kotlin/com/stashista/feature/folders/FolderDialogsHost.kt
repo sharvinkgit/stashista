@@ -1,5 +1,6 @@
 package com.stashista.feature.folders
 
+import com.stashista.core.ui.shownFolderName
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -80,7 +81,7 @@ private fun MoveDialog(path: String, folders: List<String>, onMove: (String?) ->
     val targets = remember(path, folders) {
         folders.filterNot { it.equals(path, true) || it.startsWith("$path/", ignoreCase = true) }
     }
-    AppSheet(stringResource(R.string.folders_move_title, FolderNormalizer.nameOf(path)), onDismiss) {
+    AppSheet(stringResource(R.string.folders_move_title, shownFolderName(path, FolderNormalizer.nameOf(path))), onDismiss) {
         if (path.contains('/')) {
             OutlineButton(stringResource(R.string.folders_move_top), { onMove(null) }, Modifier.fillMaxWidth())
         }

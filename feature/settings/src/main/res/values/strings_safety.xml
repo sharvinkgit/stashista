@@ -28,7 +28,7 @@
     <string name="backup_strong">This password is good enough. Longer is better.</string>
     <string name="backup_mismatch">The two passwords are not the same</string>
     <string name="backup_choose">Choose where to keep it</string>
-    <string name="backup_file">%1$s copy.lnbackup</string>
+    <string name="backup_file" translatable="false">%1$s copy.lnbackup</string>
     <string name="backup_saving">Saving your copy. This takes a few seconds.</string>
     <string name="backup_saved">Copy saved. In it:</string>
 
@@ -107,7 +107,7 @@
     <string name="shred_forever">This cannot be undone. Copies you kept and files you already sent are not removed.</string>
     <string name="shred_copy_first">Keep a copy first</string>
     <string name="shred_keep">Keep my things</string>
-    <string name="shred_word">DELETE</string>
+    <string name="shred_word" translatable="false">DELETE</string>
     <string name="shred_type">To confirm, type %1$s</string>
     <string name="shred_delete">Delete</string>
     <string name="shred_pin_title">Confirm to delete</string>

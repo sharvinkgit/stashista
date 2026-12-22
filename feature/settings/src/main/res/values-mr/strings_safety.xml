@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search">सेटिंग्ज शोधा</string>
+    <string name="settings_search_hint">शोधा</string>
+    <string name="settings_search_none">काही सापडलं नाही</string>
+    <!-- Extra words that find a row in the search. -->
+    <string name="settings_words_copy">बॅकअप कॉपी सेव्ह पासवर्ड backup save export password</string>
+    <string name="settings_words_restore">परत आणा बॅकअप पासवर्ड restore import backup password</string>
+    <string name="settings_words_delete">डिलीट काढा पुसा रीसेट erase remove clear reset shred</string>
+    <string name="settings_words_about">व्हर्जन लायसन्स version licences</string>
+
+    <string name="settings_applock">ॲप लॉक</string>
+    <string name="settings_applock_hint">ॲप उघडताना तुमचा अंगठ्याचा ठसा किंवा PIN विचारतं</string>
+    <string name="settings_applock_on">ॲप लॉक लावा</string>
+    <string name="settings_applock_off">ॲप लॉक काढा</string>
+    <string name="settings_applock_none">आधी फोनच्या सेटिंगमध्ये PIN किंवा अंगठ्याचा ठसा लावा.</string>
+    <string name="settings_hide_recents">अलीकडच्या ॲपमध्ये लपवा</string>
+    <string name="settings_hide_recents_hint">उघड्या ॲपच्या यादीत या ॲपमधलं काही दिसत नाही</string>
+    <string name="settings_delete">डिलीट</string>
+
+    <string name="backup_title">एक कॉपी ठेवा</string>
+    <string name="backup_warning">ही कॉपी याच फोनवर, याच पासवर्डने उघडते. नवीन फोन, फॅक्टरी रीसेट किंवा विसरलेला पासवर्ड असेल तर ती निरुपयोगी होते. सेव्ह केलेल्या फाइल कॉपीत नसतात, फक्त त्यांची नावं असतात.</string>
+    <string name="backup_last">शेवटची कॉपी: %1$s</string>
+    <string name="backup_none">अजून बनवली नाही</string>
+    <string name="backup_password">पासवर्ड</string>
+    <string name="backup_password_again">पासवर्ड पुन्हा लिहा</string>
+    <string name="backup_weak">किमान %1$d अक्षरं वापरा, 1234567890 सारखा सोपा नको</string>
+    <string name="backup_strong">हा पासवर्ड चांगला आहे. जेवढा लांब तेवढा चांगला.</string>
+    <string name="backup_mismatch">दोन्ही पासवर्ड सारखे नाहीत</string>
+    <string name="backup_choose">कुठे ठेवायची ते निवडा</string>
+    <string name="backup_saving">तुमची कॉपी सेव्ह होत आहे. काही सेकंद लागतात.</string>
+    <string name="backup_saved">कॉपी सेव्ह झाली. त्यात हे आहे:</string>
+
+    <string name="restore_title">कॉपी परत आणा</string>
+    <string name="restore_hint">या फोनवर बनवलेली कॉपी निवडा. तिचा पासवर्ड लागेल.</string>
+    <string name="restore_choose">फाइल निवडा</string>
+    <string name="restore_checking">फाइल तपासत आहे</string>
+    <string name="restore_opening">कॉपी उघडत आहे. काही सेकंद लागतात.</string>
+    <string name="restore_open">कॉपी उघडा</string>
+    <string name="restore_will_add">हे जोडलं जाईल:</string>
+    <string name="restore_keeps">आत्ता तुमच्याकडे असलेलं काहीही डिलीट होत नाही.</string>
+    <string name="restore_add">या फोनमध्ये जोडा</string>
+    <string name="restore_adding">या फोनमध्ये जोडत आहे. काही सेकंद लागतात.</string>
+    <string name="restore_added">या फोनमध्ये जोडलं:</string>
+
+    <string name="backup_error_not">ही %1$s ची कॉपी नाही.</string>
+    <string name="backup_error_newer">ही कॉपी ॲपच्या नवीन व्हर्जनने बनवली आहे. आधी ॲप अपडेट करा.</string>
+    <string name="backup_error_damaged">ही फाइल खराब किंवा अर्धवट आहे. काहीही बदललं नाही. दुसरी कॉपी वापरून पहा.</string>
+    <string name="backup_error_phone">ही कॉपी दुसऱ्या फोनवर, किंवा हा फोन रीसेट होण्याआधी बनवली होती. ती इथे उघडता येत नाही.</string>
+    <string name="backup_error_password">पासवर्ड चुकीचा आहे. कॅपिटल अक्षरं तपासा आणि पुन्हा करा.</string>
+    <string name="backup_error_device">या फोनवर कॉपी बनवता किंवा उघडता येत नाही.</string>
+    <string name="backup_error_large">एका कॉपीसाठी हे खूप जास्त आहे.</string>
+    <string name="backup_error_save">कॉपी सेव्ह झाली नाही. मोकळी जागा तपासा, मग पुन्हा जागा निवडा.</string>
+    <string name="backup_error_read">फाइल वापरता आली नाही. काहीही बदललं नाही. फाइल पुन्हा निवडा.</string>
+
+    <string name="count_nothing">काहीच नाही</string>
+    <plurals name="count_links">
+        <item quantity="one">%d लिंक</item>
+        <item quantity="other">%d लिंक</item>
+    </plurals>
+    <plurals name="count_folders">
+        <item quantity="one">%d फोल्डर</item>
+        <item quantity="other">%d फोल्डर</item>
+    </plurals>
+    <plurals name="count_collections">
+        <item quantity="one">%d कलेक्शन</item>
+        <item quantity="other">%d कलेक्शन</item>
+    </plurals>
+    <plurals name="count_received">
+        <item quantity="one">%d आलेलं कलेक्शन</item>
+        <item quantity="other">%d आलेली कलेक्शन</item>
+    </plurals>
+    <plurals name="count_details">
+        <item quantity="one">फॉर्मसाठी %d माहिती</item>
+        <item quantity="other">फॉर्मसाठी %d माहिती</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d AI की</item>
+        <item quantity="other">%d AI की</item>
+    </plurals>
+    <plurals name="count_history">
+        <item quantity="one">इतिहासात %d पान</item>
+        <item quantity="other">इतिहासात %d पानं</item>
+    </plurals>
+    <plurals name="count_waiting">
+        <item quantity="one">%d लिंक वाचायची बाकी</item>
+        <item quantity="other">%d लिंक वाचायच्या बाकी</item>
+    </plurals>
+
+    <string name="shred_all_title">सगळं डिलीट करा</string>
+    <string name="shred_choose_title">काय डिलीट करायचं ते निवडा</string>
+    <string name="shred_all_what">सगळं डिलीट करायचं? तुमच्या लिंक, फोल्डर, सेव्ह केलेल्या फाइल, नुकत्याच काढलेल्या, कलेक्शन, AI की, फॉर्मसाठीची माहिती, ब्राउझरचा इतिहास, फोटो, तुमचं नाव आणि सेटिंग्ज सगळं निघून जाईल.</string>
+    <string name="shred_links">लिंक आणि फोल्डर</string>
+    <string name="shred_links_what">सगळ्या लिंक आणि फोल्डर, सेव्ह केलेल्या फाइल, नुकत्याच काढलेल्या, क्रिएटर, कार्ट आणि ऑर्डर. माझी कलेक्शन राहतात पण रिकामी होतात.</string>
+    <string name="shred_collections">कलेक्शन</string>
+    <string name="shred_collections_what">माझी कलेक्शन, आलेली कलेक्शन आणि त्यांचे फोटो.</string>
+    <string name="shred_keys">AI की</string>
+    <string name="shred_keys_what">तुम्ही जोडलेल्या की.</string>
+    <string name="shred_details">फॉर्मसाठी माझी माहिती</string>
+    <string name="shred_details_what">नाव, पत्ता, फोन आणि भरा साठी वापरली जाणारी इतर माहिती.</string>
+    <string name="shred_history">ब्राउझरचा इतिहास</string>
+    <string name="shred_history_what">तुम्ही पाहिलेली पानं आणि वेबसाइटचा डेटा. तुम्ही वेबसाइटमधून साइन आउट व्हाल.</string>
+    <string name="shred_pictures">डाउनलोड केलेले फोटो</string>
+    <string name="shred_pictures_what">ते इंटरनेटवरून पुन्हा येतात.</string>
+    <string name="shred_closes">ॲप बंद होईल. पुढच्या वेळी उघडल्यावर ते नव्यासारखं असेल.</string>
+    <string name="shred_forever">हे परत घेता येत नाही. तुम्ही ठेवलेल्या कॉपी आणि आधी पाठवलेल्या फाइल निघत नाहीत.</string>
+    <string name="shred_copy_first">आधी कॉपी ठेवा</string>
+    <string name="shred_keep">माझ्या गोष्टी ठेवा</string>
+    <string name="shred_type">खात्री करण्यासाठी %1$s लिहा</string>
+    <string name="shred_delete">डिलीट करा</string>
+    <string name="shred_pin_title">डिलीट करण्याची खात्री करा</string>
+    <string name="shred_hold">डिलीट करायला 5 सेकंद दाबून धरा</string>
+    <string name="shred_holding">दाबून ठेवा</string>
+    <string name="shred_working">डिलीट होत आहे</string>
+    <string name="shred_done">डिलीट झालं.</string>
+    <string name="shred_closing">डिलीट होत आहे. ॲप थोड्याच वेळात बंद होईल.</string>
+    <string name="shred_incomplete">काही गोष्टी डिलीट करता आल्या नाहीत:</string>
+    <string name="shred_retry">पुन्हा करा</string>
+
+    <string name="privacy_copy_q">मी ठेवलेल्या कॉपीत काय असतं?</string>
+    <string name="privacy_copy_a">तुमच्या लिंक, फोल्डर, सेटिंग्ज, फॉर्मसाठीची माहिती आणि AI की, तुमच्या पासवर्डने कुलूपबंद. तुम्ही ठेवाल तिथेच ती राहते.</string>
+</resources>

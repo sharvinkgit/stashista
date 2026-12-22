@@ -134,7 +134,7 @@ class CartScreenTest {
         rule.onNodeWithText("Checkout").performClick()
         rule.onNodeWithText("Open Shop").performClick()
         waitFor { opener.opened.size == 1 }
-        rule.onNodeWithText(com.stashista.core.ui.failureText(Failure.INVALID_LINK)).assertIsDisplayed()
+        rule.onNodeWithText(org.robolectric.RuntimeEnvironment.getApplication().getString(com.stashista.core.ui.failureRes(Failure.INVALID_LINK))).assertIsDisplayed()
         assertEquals(listOf(1L), inCart())
     }
 

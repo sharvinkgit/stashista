@@ -1,5 +1,8 @@
 package com.stashista.core.ui
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -56,11 +59,11 @@ import com.stashista.core.model.Load
 import com.stashista.core.model.SourceAbility
 
 /** What the folder menu and long-press ask for (D22). The screen opens the dialog; see [FolderNameDialog]. */
-enum class FolderAction(val label: String) {
-    NEW_SUBFOLDER("New subfolder"),
-    RENAME("Rename"),
-    MOVE("Move"),
-    DELETE("Delete"),
+enum class FolderAction(@StringRes val label: Int) {
+    NEW_SUBFOLDER(R.string.browse_new_subfolder),
+    RENAME(R.string.folder_rename),
+    MOVE(R.string.picker_move),
+    DELETE(R.string.action_delete),
 }
 
 /** What the browser keeps for the user: open folders, the search text and "Show empty folders". Survives rotation. */
@@ -111,7 +114,7 @@ fun FolderBrowser(
     LaunchedEffect(source) { source.observeInfo().collect { if (it == null) onSourceGone() } }
     (tree as? Load.Ready)?.let { ready -> LaunchedEffect(ready.value) { state.expanded = state.expanded.onlyExisting(ready.value.nodes) } }
     LoadContent(
-        tree, { attempt++ }, "Folders could not be loaded.", isEmpty = { false }, empty = {}, modifier = modifier,
+        tree, { attempt++ }, stringResource(R.string.browse_error), isEmpty = { false }, empty = {}, modifier = modifier,
     ) { loaded ->
         FolderBrowserContent(
             loaded, state.expanded, state.query, state.showEmpty,
@@ -155,7 +158,7 @@ fun FolderBrowserContent(
         }
     }
     Column(modifier.fillMaxWidth()) {
-        SearchField(query, onQuery, "Search folders", Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.xs))
+        SearchField(query, onQuery, stringResource(R.string.browse_search), Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.xs))
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -163,12 +166,12 @@ fun FolderBrowserContent(
         ) {
             val n = shown.size
             Text(
-                "${plural(n, "folder")} · ${plural(tree.linkCount, "link")}",
+                "${folders(n)} · ${links(tree.linkCount)}",
                 Modifier.padding(end = Spacing.s), style = MaterialTheme.typography.bodySmall.tabular(), color = colors.text2,
             )
             if (!searching) {
-                TextButton(onExpandAll, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text("Expand all") }
-                TextButton(onCollapseAll, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text("Collapse all") }
+                TextButton(onExpandAll, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.browse_expand_all)) }
+                TextButton(onCollapseAll, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.browse_collapse_all)) }
             }
         }
         Row(
@@ -177,17 +180,17 @@ fun FolderBrowserContent(
                 .padding(horizontal = Spacing.screenEdge),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Show empty folders", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = colors.text)
+            Text(stringResource(R.string.browse_show_empty), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = colors.text)
             Switch(showEmpty, null)
         }
         when {
             shown.isEmpty() -> EmptyState(
-                "No folders yet", "They appear as you save links, or make your own.",
-                actionLabel = if (canEdit) "New folder" else null, onAction = { onNewFolder("") },
+                stringResource(R.string.browse_none_title), stringResource(R.string.browse_none_body),
+                actionLabel = if (canEdit) stringResource(R.string.folder_new_title) else null, onAction = { onNewFolder("") },
             )
             searching && rows.isEmpty() -> EmptyState(
-                "No folder called “${query.trim()}”", "Check the spelling, or search by part of the path.",
-                actionLabel = if (canEdit) "Create “${query.trim()}”" else null, onAction = { onNewFolder(query.trim()) },
+                stringResource(R.string.browse_no_match, query.trim()), stringResource(R.string.browse_no_match_body),
+                actionLabel = if (canEdit) stringResource(R.string.browse_create, query.trim()) else null, onAction = { onNewFolder(query.trim()) },
             )
             else -> LazyColumn(Modifier.fillMaxWidth()) {
                 items(rows, key = { it.node.path.lowercase() }) { row ->
@@ -198,7 +201,11 @@ fun FolderBrowserContent(
     }
 }
 
-private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}s"
+@Composable
+private fun folders(n: Int) = pluralStringResource(R.plurals.impact_folders, n, n)
+
+@Composable
+private fun links(n: Int) = pluralStringResource(R.plurals.impact_links, n, n)
 
 /** One folder: name, subtitle, count, menu and arrow. Children indent 24 dp a level; the row is 56 dp or more. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -215,15 +222,18 @@ internal fun FolderRowItem(
     val colors = StashistaTheme.colors
     val node = row.node
     var menu by remember { mutableStateOf(false) }
-    val subtitle = buildList {
-        if (showPath) node.path.parentFolder()?.let { add(it) }
-        if (node.creatorCount > 0) add(plural(node.creatorCount, "creator"))
-        if (!showPath && row.folders > 0) add(plural(row.folders, "folder"))
-        if (node.totalLinks == 0 && node.origin == FolderOrigin.USER) add("Empty · your folder")
-    }.joinToString(" · ")
-    val preview = row.preview.joinToString(" · ") { "${it.first} ${it.second}" }
+    val menuLabel = stringResource(R.string.browse_menu)
+    val name = shownFolderName(node.path, row.name)
+    val parent = node.path.parentFolder()
+    val subtitle = listOfNotNull(
+        if (showPath && parent != null) shownFolderPath(parent) else null,
+        if (node.creatorCount > 0) pluralStringResource(R.plurals.browse_creators, node.creatorCount, node.creatorCount) else null,
+        if (!showPath && row.folders > 0) folders(row.folders) else null,
+        if (node.totalLinks == 0 && node.origin == FolderOrigin.USER) stringResource(R.string.browse_empty_yours) else null,
+    ).joinToString(" · ")
+    val preview = row.preview.map { "${shownFolderName("${node.path}/${it.first}", it.first)} ${it.second}" }.joinToString(" · ")
     val hasChildren = !showPath && (row.expanded || row.folders > 0)
-    val spoken = listOf(row.name, plural(node.totalLinks, "link"), subtitle).filter { it.isNotEmpty() }.joinToString(", ")
+    val spoken = listOf(name, links(node.totalLinks), subtitle).filter { it.isNotEmpty() }.joinToString(", ")
     Row(
         modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(start = Spacing.xs + 24.dp * row.depth),
         verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +246,7 @@ internal fun FolderRowItem(
                 .combinedClickable(
                     onClick = { onOpen(node.path) },
                     onLongClick = if (canEdit) ({ menu = true }) else null,
-                    onLongClickLabel = "Folder menu",
+                    onLongClickLabel = menuLabel,
                     role = Role.Button,
                 )
                 .semantics(mergeDescendants = true) { contentDescription = spoken }
@@ -244,9 +254,9 @@ internal fun FolderRowItem(
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(StashistaIcons.Folder, null, Modifier.size(Spacing.icon), tint = colors.primary)
+            Icon(folderIcon(row.name), null, Modifier.size(Spacing.icon), tint = colors.primary)
             Column(Modifier.weight(1f)) {
-                Text(row.name, style = MaterialTheme.typography.titleSmall, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MaterialTheme.typography.titleSmall, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle.isNotEmpty()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
@@ -259,12 +269,12 @@ internal fun FolderRowItem(
         if (canEdit) {
             Box {
                 IconButton({ menu = true }, Modifier.size(Spacing.touchTarget)) {
-                    Icon(StashistaIcons.More, "Menu for ${row.name}", tint = colors.text2)
+                    Icon(StashistaIcons.More, stringResource(R.string.browse_menu_for, name), tint = colors.text2)
                 }
                 DropdownMenu(menu, { menu = false }, shape = StashistaTheme.shapes.menu) {
                     ScaledText {
                         FolderAction.entries.forEach { action ->
-                            MenuTextRow(action.label, action == FolderAction.DELETE) { menu = false; onAction(action, node.path) }
+                            MenuTextRow(stringResource(action.label), action == FolderAction.DELETE) { menu = false; onAction(action, node.path) }
                         }
                     }
                 }
@@ -274,7 +284,7 @@ internal fun FolderRowItem(
             IconButton({ onToggle(node.path) }, Modifier.size(Spacing.touchTarget)) {
                 Icon(
                     if (row.expanded) StashistaIcons.ChevronUp else StashistaIcons.ChevronDown,
-                    if (row.expanded) "Collapse ${row.name}" else "Expand ${row.name}",
+                    stringResource(if (row.expanded) R.string.browse_collapse else R.string.browse_expand, name),
                     tint = colors.text2,
                 )
             }

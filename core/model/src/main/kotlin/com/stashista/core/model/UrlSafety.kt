@@ -59,10 +59,11 @@ object UrlSafety {
         }
         if (text.codePoints().anyMatch { isForbidden(it) }) return null
         val authorityEnd = text.indexOfAny(charArrayOf('/', '?', '#'), schemeEnd).let { if (it < 0) text.length else it }
-        val hasUserInfo = text.substring(schemeEnd, authorityEnd).contains('@')
+        val parsed = text.toHttpUrlOrNull() ?: return null
+        // Both ways: the parser skips extra slashes (https:///name@host), the text check sees an empty name (https://@host).
+        val hasUserInfo = text.substring(schemeEnd, authorityEnd).contains('@') || parsed.username.isNotEmpty() || parsed.password.isNotEmpty()
         if (hasUserInfo && !allowUserInfo) return null
 
-        val parsed = text.toHttpUrlOrNull() ?: return null
         val url = if (hasUserInfo) parsed.newBuilder().username("").password("").build() else parsed
         val host = url.host.lowercase(Locale.ROOT)
         if (!isRealHost(host)) return null

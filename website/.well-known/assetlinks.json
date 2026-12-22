@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.stashista.app",
+      "sha256_cert_fingerprints": [
+        "75:7E:7B:5E:F8:0C:8E:44:B7:30:77:40:04:CB:CB:DA:A1:9D:89:43:B4:26:FC:32:DF:3B:2A:11:A2:DC:AA:CE"
+      ]
+    }
+  }
+]

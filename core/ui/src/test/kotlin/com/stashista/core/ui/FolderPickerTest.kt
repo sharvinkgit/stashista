@@ -91,6 +91,6 @@ class FolderPickerTest {
         show()
         rule.onNodeWithText("New folder").performTextInput("   ")
         rule.onNodeWithText("Create").performClick()
-        rule.onNodeWithText(failureText(Failure.EMPTY_NAME)).assertExists()
+        rule.onNodeWithText(org.robolectric.RuntimeEnvironment.getApplication().getString(failureRes(Failure.EMPTY_NAME))).assertExists()
     }
 }

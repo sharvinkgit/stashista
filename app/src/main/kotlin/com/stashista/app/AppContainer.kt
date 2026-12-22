@@ -54,6 +54,7 @@ import com.stashista.core.security.FolderShredTarget
 import com.stashista.core.security.KeystoreSecretStore
 import com.stashista.core.share.DefaultImportInbox
 import com.stashista.core.share.DefaultLinkPayloadCodec
+import com.stashista.core.share.DefaultPlainLinks
 import com.stashista.core.share.DefaultSharePlanner
 import com.stashista.core.share.DefaultStashistaFileReader
 import com.stashista.core.share.previewSource
@@ -209,6 +210,7 @@ class AppContainer(
         sharing = planner,
         imports = inbox,
         sender = AndroidShareSender(appContext, files),
+        plainLinks = DefaultPlainLinks(appContext, links, pending, waitingPipeline, work), // an erase cancels [work]
         backup = backup,
         shred = shred,
         photos = AndroidPhotoSanitizer(appContext, { photosDir }),

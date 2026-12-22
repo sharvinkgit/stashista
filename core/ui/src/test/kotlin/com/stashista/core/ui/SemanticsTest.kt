@@ -103,7 +103,7 @@ class SemanticsTest {
 
     @Test fun everyFailureHasWordsWithoutExclamation() {
         Failure.entries.forEach {
-            val t = failureText(it)
+            val t = org.robolectric.RuntimeEnvironment.getApplication().getString(failureRes(it))
             assertTrue(it.name, t.isNotBlank())
             assertFalse(it.name, "!" in t)
         }

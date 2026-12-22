@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cancel">रद्द करा</string>
+    <string name="save">सेव्ह करा</string>
+
+    <!-- Link actions -->
+    <string name="action_open">उघडा</string>
+    <string name="action_open_external">बाहेरच्या ब्राउझरमध्ये उघडा</string>
+    <string name="action_share">शेअर करा</string>
+    <string name="action_send_to_ai">AI ला पाठवा</string>
+    <string name="action_move">फोल्डरमध्ये हलवा</string>
+    <string name="action_add_to_folders">इतर फोल्डरमध्ये जोडा</string>
+    <string name="action_remove_tag">%1$s मधून काढा</string>
+    <string name="action_to_products">वस्तूंमध्ये हलवा</string>
+    <string name="action_to_websites">वेबसाइटमध्ये हलवा</string>
+    <string name="action_edit_title">नाव बदला</string>
+    <string name="action_reprocess">पुन्हा तपासा</string>
+    <string name="action_refresh_price">किंमत पुन्हा पहा</string>
+    <string name="action_add_cart">कार्टमध्ये टाका</string>
+    <string name="action_remove_cart">कार्टमधून काढा</string>
+    <string name="action_mark_ordered">ऑर्डर केलं म्हणून खूण करा</string>
+    <string name="action_remove_orders">ऑर्डरमधून काढा</string>
+    <string name="action_remove_profile">कलेक्शनमधून काढा</string>
+    <string name="action_copy_library">माझ्या संग्रहात जोडा</string>
+    <string name="action_delete">डिलीट करा</string>
+    <string name="link_actions_sheet">%1$s साठी पर्याय</string>
+    <string name="delete_link_title">लिंक डिलीट करायची?</string>
+    <string name="delete_link_body">“%1$s” नुकत्याच काढलेल्यांमध्ये जाईल. तुम्ही ती परत आणू शकता.</string>
+    <string name="edit_title_title">नाव बदला</string>
+    <string name="edit_title_label">नाव</string>
+
+    <!-- Folder picker -->
+    <string name="picker_filter">फोल्डर शोधा</string>
+    <string name="picker_new_folder">नवीन फोल्डर</string>
+    <string name="picker_new_folder_in">%1$s मध्ये नवीन फोल्डर</string>
+    <string name="picker_create">बनवा</string>
+    <string name="picker_main_folder">मुख्य फोल्डर</string>
+    <string name="picker_no_match">असा फोल्डर नाही.</string>
+
+    <!-- Folder dialogs -->
+    <string name="folder_new_title">नवीन फोल्डर</string>
+    <string name="folder_rename_title">फोल्डरचं नाव बदला</string>
+    <string name="folder_inside">%1$s च्या आत</string>
+    <string name="folder_top_level">सगळ्यात वर</string>
+    <string name="folder_name_label">फोल्डरचं नाव</string>
+    <string name="folder_create">बनवा</string>
+    <string name="folder_rename">नाव बदला</string>
+    <string name="folder_err_empty">फोल्डरचं नाव लिहा</string>
+    <string name="folder_err_slash">नावात “/” चालत नाही. त्याऐवजी आत दुसरा फोल्डर बनवा.</string>
+    <string name="folder_err_long">जास्तीत जास्त %1$d अक्षरं वापरा</string>
+    <string name="folder_err_invalid">हे नाव चालत नाही. अक्षरं, अंक आणि जागा चालतात.</string>
+    <string name="folder_err_exists">इथे या नावाचा फोल्डर आधीच आहे.</string>
+    <string name="folder_delete_title">“%1$s” डिलीट करायचा?</string>
+    <string name="folder_delete_confirm">फोल्डर डिलीट करा</string>
+    <string name="impact_holds_both">इथे %1$s आणि %2$s सेव्ह आहेत.</string>
+    <string name="impact_holds_links">इथे %1$s सेव्ह आहेत.</string>
+    <string name="impact_holds_folders">यात %1$s आहेत, लिंक नाहीत.</string>
+    <string name="impact_empty">हा फोल्डर रिकामा आहे.</string>
+    <plurals name="impact_subfolders">
+        <item quantity="one">%d आतला फोल्डर</item>
+        <item quantity="other">%d आतले फोल्डर</item>
+    </plurals>
+    <plurals name="impact_links">
+        <item quantity="one">%d लिंक</item>
+        <item quantity="other">%d लिंक</item>
+    </plurals>
+    <plurals name="impact_tag_only">
+        <item quantity="one">आणखी %d लिंकला इथे फक्त टॅग आहे. ती तिच्या फोल्डरमध्ये राहील, फक्त हा टॅग निघेल.</item>
+        <item quantity="other">आणखी %d लिंकना इथे फक्त टॅग आहे. त्या त्यांच्या फोल्डरमध्ये राहतील, फक्त हा टॅग निघेल.</item>
+    </plurals>
+    <string name="delete_keep_links">लिंक ठेवा</string>
+    <string name="delete_keep_links_hint">त्या वरच्या फोल्डरमध्ये हलवा.</string>
+    <string name="delete_with_links">लिंक पण डिलीट करा</string>
+    <plurals name="delete_with_links_hint">
+        <item quantity="one">%d लिंक कायमची डिलीट होईल.</item>
+        <item quantity="other">%d लिंक कायमच्या डिलीट होतील.</item>
+    </plurals>
+
+    <!-- Selection -->
+    <plurals name="delete_links_title">
+        <item quantity="one">%d लिंक डिलीट करायची?</item>
+        <item quantity="other">%d लिंक डिलीट करायच्या?</item>
+    </plurals>
+    <string name="delete_links_body">त्या नुकत्याच काढलेल्यांमध्ये जातील. तुम्ही त्या परत आणू शकता.</string>
+    <plurals name="selection_count">
+        <item quantity="one">%d निवडली</item>
+        <item quantity="other">%d निवडल्या</item>
+    </plurals>
+    <string name="selection_select_all">सगळे निवडा</string>
+    <string name="selection_cancel">निवड रद्द करा</string>
+
+    <!-- Add link -->
+    <string name="add_link_add">जोडा</string>
+
+    <!-- Processing banner -->
+    <string name="banner_running">काम चालू आहे %1$d/%2$d…</string>
+    <plurals name="banner_waiting">
+        <item quantity="one">%d लिंक बाकी</item>
+        <item quantity="other">%d लिंक बाकी</item>
+    </plurals>
+    <string name="banner_sync">सिंक</string>
+    <string name="banner_tap_to_retry">पुन्हा करायला दाबा</string>
+    <string name="banner_none">कोणतीही लिंक बाकी नाही</string>
+    <plurals name="banner_done">
+        <item quantity="one">%d लिंक तयार झाली</item>
+        <item quantity="other">%d लिंक तयार झाल्या</item>
+    </plurals>
+    <string name="banner_done_partial">%2$d पैकी %1$d तयार – %3$d अजून बाकी (पुन्हा करायला सिंक दाबा)</string>
+    <string name="banner_already_saved">आधीच सेव्ह आहे: %1$s</string>
+    <string name="banner_stopped">काम थांबलं: %1$s</string>
+    <!-- Link actions added in Phase 4 -->
+    <string name="action_add_to_profile">कलेक्शनमध्ये जोडा</string>
+
+    <!-- Avatar -->
+    <string name="avatar_title">तुमचं चित्र बनवा</string>
+    <string name="avatar_preview">चित्र कसं दिसेल</string>
+    <string name="avatar_done">झालं</string>
+    <string name="avatar_part_face">चेहरा</string>
+    <string name="avatar_part_skin">त्वचा</string>
+    <string name="avatar_part_hair">केस</string>
+    <string name="avatar_part_hair_color">केसांचा रंग</string>
+    <string name="avatar_part_accessory">जास्तीचं</string>
+    <string name="avatar_part_background">मागचा रंग</string>
+    <string name="avatar_option">%1$s, %3$d पैकी पर्याय %2$d</string>
+
+    <!-- Share a link -->
+    <string name="share_link_title">लिंक शेअर करा</string>
+    <string name="share_more_apps">इतर ॲप</string>
+    <string name="share_plain">साधी लिंक शेअर करा</string>
+    <string name="share_sub_stashista">ॲपमध्ये उघडते</string>
+    <string name="share_sub_plain">फक्त वेब पत्ता</string>
+    <string name="share_warn_secret">या लिंकमध्ये खाजगी कोड असू शकतो. तरीही शेअर करायची?</string>
+    <string name="share_warn_local">ही लिंक तुमच्या स्वतःच्या नेटवर्कवरचा पत्ता आहे, त्यामुळे इतरांना उघडणार नाही. तरीही शेअर करायची?</string>
+    <string name="share_warn_tick">तरीही शेअर करा</string>
+    <string name="share_too_long">ही लिंक ॲपमध्ये उघडायला खूप मोठी आहे. साधी लिंक तरीही शेअर करता येईल.</string>
+    <string name="share_no_app">शेअर करायला कोणतंही ॲप नाही</string>
+
+    <!-- Add to profile -->
+    <string name="profile_add_title">कलेक्शनमध्ये जोडा</string>
+    <string name="profile_add_none">तुमचं अजून एकही कलेक्शन नाही.</string>
+    <string name="profile_create">नवीन कलेक्शन</string>
+    <string name="profile_added">%1$s मध्ये जोडलं</string>
+    <plurals name="profile_link_count">
+        <item quantity="one">%d लिंक</item>
+        <item quantity="other">%d लिंक</item>
+    </plurals>
+
+    <!-- Opening a received link or file -->
+    <string name="import_link_not_ours">ही लिंक आपल्या ॲपची नाही.</string>
+    <string name="import_link_newer">ही लिंक ॲपच्या नवीन व्हर्जनने बनवली आहे. उघडायला ॲप अपडेट करा.</string>
+    <string name="import_link_too_large">ही लिंक सुरक्षितपणे उघडायला खूप मोठी आहे.</string>
+    <string name="import_link_damaged">ही लिंक खराब झाली आहे किंवा अर्धी आली आहे.</string>
+    <string name="import_link_nothing">या लिंकमध्ये ॲपला उघडता येईल असं काही नाही.</string>
+    <string name="import_link_bad_address">ही लिंक अशा पत्त्यावर जाते जो ॲप उघडत नाही.</string>
+    <string name="import_file_not_ours">ही फाइल आपल्या ॲपची नाही.</string>
+    <string name="import_file_backup">हा बॅकअप आहे. तो सेटिंग्ज → बॅकअप मधून उघडा.</string>
+    <string name="import_file_newer">ही फाइल ॲपच्या नवीन व्हर्जनने बनवली आहे. उघडायला ॲप अपडेट करा.</string>
+    <string name="import_file_too_large">ही फाइल सुरक्षितपणे उघडायला खूप मोठी आहे.</string>
+    <string name="import_file_damaged">ही फाइल खराब आहे. पाठवणाऱ्याला पुन्हा शेअर करायला सांगा.</string>
+    <string name="import_file_nothing">या फाइलमध्ये ॲपला उघडता येईल अशी लिंक नाही.</string>
+</resources>

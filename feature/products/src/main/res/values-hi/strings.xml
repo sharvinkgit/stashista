@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="products_search">सामान, टैग, ब्रांड खोजें</string>
+    <string name="products_tab_all">सब</string>
+    <string name="products_tab_shop">दुकान</string>
+    <string name="products_tab_brand">ब्रांड</string>
+    <string name="products_tab_tags">टैग</string>
+    <string name="products_favourites">पसंदीदा</string>
+    <string name="products_remove_tag">%1$s टैग हटाएँ</string>
+    <string name="products_heading">सारा सामान</string>
+    <plurals name="products_count">
+        <item quantity="one">%d चीज़</item>
+        <item quantity="other">%d चीज़ें</item>
+    </plurals>
+    <string name="products_price_note">दाम उस दिन के हैं जब आपने सेव किया या पिछली बार देखा।</string>
+    <plurals name="products_other_currency">
+        <item quantity="one">%d दूसरी मुद्रा वाला छिपा है</item>
+        <item quantity="other">%d दूसरी मुद्रा वाले छिपे हैं</item>
+    </plurals>
+    <string name="products_price_unknown">दाम पता नहीं</string>
+    <string name="products_no_prices">अभी कोई दाम नहीं। खोजने के लिए “ताज़ा करें” दबाएँ।</string>
+    <string name="products_refreshing">दाम देखे जा रहे हैं %1$d/%2$d</string>
+    <plurals name="products_refreshed">
+        <item quantity="one">%d सामान का दाम नया हुआ।</item>
+        <item quantity="other">%d सामान के दाम नए हुए।</item>
+    </plurals>
+    <string name="products_brand_unknown">ब्रांड पता नहीं</string>
+    <string name="products_stock_in">मिल रहा है</string>
+    <string name="products_stock_sold_out">खत्म हो गया</string>
+    <string name="products_stock_no_price">दाम नहीं है</string>
+    <string name="products_your_shops">आपकी दुकानें</string>
+    <string name="products_your_brands">आपके ब्रांड</string>
+    <string name="products_top_tags">सबसे ज़्यादा लगे टैग</string>
+    <plurals name="products_tag_count">
+        <item quantity="one">%d टैग</item>
+        <item quantity="other">%d टैग</item>
+    </plurals>
+    <string name="products_more_tags">और टैग, अ से ज्ञ</string>
+    <string name="products_no_tags">अभी कोई टैग नहीं</string>
+    <string name="products_no_tags_body">किसी सामान के विकल्प खोलें और टैग लगाएँ।</string>
+    <string name="products_empty_title">अभी कुछ सेव नहीं है</string>
+    <string name="products_empty_body">किसी भी दुकान में शेयर दबाएँ और %1$s चुनें।</string>
+    <string name="products_how_to_save">सेव कैसे करें</string>
+    <string name="products_error">आपके लिंक नहीं खुल सके।</string>
+    <string name="products_no_match">कुछ नहीं मिला</string>
+    <string name="products_try_word">कोई और शब्द लिखें।</string>
+    <string name="products_clear_filters">और देखने के लिए कुछ फ़िल्टर हटाएँ।</string>
+    <string name="products_found_videos">वीडियो में %d मिले</string>
+    <string name="products_found_others">बाकी में %d मिले</string>
+</resources>

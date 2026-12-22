@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter_sort_by">क्रम लावा</string>
+    <string name="filter_sort_newest">नवीन आधी</string>
+    <string name="filter_sort_oldest">जुने आधी</string>
+    <string name="filter_sort_longest">सर्वात लांब</string>
+    <string name="filter_sort_shortest">सर्वात छोटे</string>
+    <string name="filter_sort_price_low">किंमत: कमी ते जास्त</string>
+    <string name="filter_sort_price_high">किंमत: जास्त ते कमी</string>
+    <string name="filter_sort_name">नाव: A ते Z</string>
+    <string name="filter_sort_site">साइट</string>
+
+    <string name="filter_app">ॲप</string>
+    <string name="filter_creator">क्रिएटर</string>
+    <string name="filter_tags">टॅग</string>
+    <string name="filter_length">लांबी</string>
+    <string name="filter_shop">दुकान</string>
+    <string name="filter_type">प्रकार</string>
+    <string name="filter_brand">ब्रँड</string>
+    <string name="filter_occasion">प्रसंग</string>
+    <string name="filter_more_tags">आणखी टॅग</string>
+    <string name="filter_stock">स्टॉक</string>
+
+    <plurals name="filter_show_items">
+        <item quantity="one">%d गोष्ट दाखवा</item>
+        <item quantity="other">%d गोष्टी दाखवा</item>
+    </plurals>
+    <plurals name="filter_show_videos">
+        <item quantity="one">%d व्हिडिओ दाखवा</item>
+        <item quantity="other">%d व्हिडिओ दाखवा</item>
+    </plurals>
+    <string name="filter_clear_all">सगळं काढा</string>
+
+    <string name="filter_price">किंमत</string>
+    <string name="filter_price_range">%1$s ते %2$s</string>
+    <string name="filter_currency">चलन, %1$s. बदलायला दाबा</string>
+    <string name="filter_followers">फॉलोअर</string>
+    <string name="filter_shop_prices">दुकानातल्या किंमती</string>
+    <string name="filter_reset">रीसेट</string>
+    <string name="filter_done">झालं</string>
+</resources>

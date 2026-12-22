@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_open">उघडा</string>
+    <string name="card_options">पर्याय</string>
+    <string name="card_favourite_add">आवडतं</string>
+    <string name="card_favourite_remove">आवडत्यांमधून काढा</string>
+    <string name="card_favourite_state">आवडतं</string>
+    <string name="card_selected">निवडलं</string>
+    <string name="card_show_tag">%1$s टॅगचं सगळं दाखवा</string>
+    <string name="card_tags_spoken">टॅग %1$s</string>
+    <string name="card_and">%1$s आणि %2$s</string>
+    <plurals name="card_hours">
+        <item quantity="one">%1$d तास</item>
+        <item quantity="other">%1$d तास</item>
+    </plurals>
+    <plurals name="card_minutes">
+        <item quantity="one">%1$d मिनिट</item>
+        <item quantity="other">%1$d मिनिटं</item>
+    </plurals>
+    <plurals name="card_seconds">
+        <item quantity="one">%1$d सेकंद</item>
+        <item quantity="other">%1$d सेकंद</item>
+    </plurals>
+    <string name="card_sold_out">संपलं</string>
+    <string name="card_price_about">सुमारे %1$s</string>
+    <string name="card_price_was">आधी %1$s</string>
+    <string name="card_price_off">%1$d टक्के सूट</string>
+    <string name="card_price_missing">किंमत सापडली नाही</string>
+    <string name="card_in_cart">कार्टमध्ये</string>
+    <string name="card_open_map">नकाशा उघडा</string>
+    <string name="card_call">कॉल करा</string>
+    <string name="card_email">ईमेल</string>
+</resources>

@@ -155,6 +155,7 @@ class AppLockCoversEveryActivityTest {
     @Test fun beforeAndroid13EveryActivityIsASecureWindow() {
         val real = Build.VERSION.SDK_INT
         settings { it.copy(appLock = false, hideInRecents = true) }
+        noRules() // a real older phone reads its language file before the rules start; here it is read late
         ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", 32)
         try {
             everyActivity { assertTrue("${it.javaClass}", it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) }

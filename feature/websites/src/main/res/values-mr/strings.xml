@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="websites_search">नकाशे, नंबर, वेबसाइट शोधा</string>
+    <string name="websites_all">सगळे</string>
+    <string name="websites_type_maps">नकाशे</string>
+    <string name="websites_type_phones">फोन नंबर</string>
+    <string name="websites_type_websites">वेबसाइट</string>
+    <string name="websites_type_emails">ईमेल</string>
+    <string name="websites_type_files">फाइल</string>
+    <string name="websites_unread">न वाचलेले</string>
+    <string name="websites_favourites">आवडते</string>
+    <string name="websites_remove_tag">%1$s टॅग काढा</string>
+    <string name="websites_heading">बाकी सगळं</string>
+    <plurals name="websites_count">
+        <item quantity="one">%d गोष्ट</item>
+        <item quantity="other">%d गोष्टी</item>
+    </plurals>
+    <plurals name="websites_other_currency">
+        <item quantity="one">दुसऱ्या चलनातली %d लपवली</item>
+        <item quantity="other">दुसऱ्या चलनातल्या %d लपवल्या</item>
+    </plurals>
+    <string name="websites_empty_title">अजून काही सेव्ह नाही</string>
+    <string name="websites_empty_body">कोणत्याही ॲपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="websites_how_to_save">सेव्ह कसं करायचं</string>
+    <string name="websites_error">तुमच्या लिंक लोड झाल्या नाहीत.</string>
+    <string name="websites_no_match">काही सापडलं नाही</string>
+    <string name="websites_try_word">दुसरा शब्द टाकून पहा.</string>
+    <string name="websites_clear_filters">आणखी पाहायला काही फिल्टर काढा.</string>
+    <string name="websites_found_videos">व्हिडिओमध्ये %d सापडले</string>
+    <string name="websites_found_shopping">खरेदीमध्ये %d सापडले</string>
+</resources>

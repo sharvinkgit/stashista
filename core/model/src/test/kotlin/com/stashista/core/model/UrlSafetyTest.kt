@@ -41,6 +41,7 @@ class UrlSafetyTest {
     fun userInfoIsRejected() {
         rejected("https://google.com@evil.example/")
         rejected("https://user:pass@example.com/")
+        rejected("https:///google.com@evil.example/")
         rejected("https://@example.com/")
         rejected("https://www.paypal.com%40evil.example/") // encoded @ in the host is not a valid host
     }

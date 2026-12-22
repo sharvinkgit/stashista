@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="videos_search">वीडियो, बनाने वाले, टैग खोजें</string>
+    <string name="videos_tab_all">सब</string>
+    <string name="videos_tab_app">ऐप</string>
+    <string name="videos_tab_creator">बनाने वाले</string>
+    <string name="videos_tab_tags">टैग</string>
+    <string name="videos_unwatched">बिना देखे</string>
+    <string name="videos_short">छोटे वीडियो</string>
+    <string name="videos_favourites">पसंदीदा</string>
+    <string name="videos_remove_tag">%1$s टैग हटाएँ</string>
+    <string name="videos_heading">सारे वीडियो</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d वीडियो</item>
+        <item quantity="other">%d वीडियो</item>
+    </plurals>
+    <plurals name="videos_count_on">
+        <item quantity="one">%2$s पर %1$d वीडियो</item>
+        <item quantity="other">%2$s पर %1$d वीडियो</item>
+    </plurals>
+    <string name="videos_with_followers">%1$s · %2$s फ़ॉलोअर</string>
+    <string name="videos_length_unknown">लंबाई पता नहीं</string>
+    <string name="videos_under_1">1 मिनट से कम</string>
+    <string name="videos_1_to_5">1 से 5 मिनट</string>
+    <string name="videos_5_to_20">5 से 20 मिनट</string>
+    <string name="videos_over_20">20 मिनट से ज़्यादा</string>
+    <string name="videos_your_apps">आपके वीडियो ऐप</string>
+    <string name="videos_top_tags">सबसे ज़्यादा लगे टैग</string>
+    <plurals name="videos_tag_count">
+        <item quantity="one">%d टैग</item>
+        <item quantity="other">%d टैग</item>
+    </plurals>
+    <string name="videos_more_tags">और टैग, अ से ज्ञ</string>
+    <string name="videos_no_tags">अभी कोई टैग नहीं</string>
+    <string name="videos_no_tags_body">किसी वीडियो के विकल्प खोलें और टैग लगाएँ।</string>
+    <string name="videos_empty_title">अभी कुछ सेव नहीं है</string>
+    <string name="videos_empty_body">किसी भी ऐप में शेयर दबाएँ और %1$s चुनें।</string>
+    <string name="videos_how_to_save">सेव कैसे करें</string>
+    <string name="videos_error">आपके लिंक नहीं खुल सके।</string>
+    <string name="videos_no_match">कुछ नहीं मिला</string>
+    <string name="videos_try_word">कोई और शब्द लिखें।</string>
+    <string name="videos_clear_filters">और देखने के लिए कुछ फ़िल्टर हटाएँ।</string>
+    <string name="videos_found_shopping">शॉपिंग में %d मिले</string>
+    <string name="videos_found_others">बाकी में %d मिले</string>
+    <string name="videos_creators_you_save">जिनके वीडियो आप रखते हैं</string>
+    <plurals name="videos_creator_count">
+        <item quantity="one">%d बनाने वाला</item>
+        <item quantity="other">%d बनाने वाले</item>
+    </plurals>
+    <string name="videos_creator_unknown">बनाने वाला पता नहीं</string>
+    <string name="videos_creator_unknown_help">नाम जोड़ने के लिए वीडियो के विकल्प खोलें, “नाम और टैग बदलें” चुनें और बनाने वाले का नाम लिखें।</string>
+    <string name="videos_sort_saved">सबसे ज़्यादा सेव</string>
+    <string name="videos_sort_followers">सबसे ज़्यादा फ़ॉलोअर</string>
+    <string name="videos_sort_name">नाम अ से ज्ञ</string>
+    <string name="videos_all_apps">सारे ऐप</string>
+    <string name="videos_creators_error">बनाने वालों की लिस्ट नहीं खुल सकी।</string>
+    <string name="videos_creator_error">यह पेज नहीं खुल सका।</string>
+    <string name="videos_creator_gone">बनाने वाला नहीं मिला</string>
+    <string name="videos_creator_gone_body">पीछे जाकर किसी और को चुनें।</string>
+    <plurals name="videos_stat_videos" tools:ignore="ImpliedQuantity">
+        <item quantity="one">वीडियो</item>
+        <item quantity="other">वीडियो</item>
+    </plurals>
+    <string name="videos_stat_not_watched">बिना देखे</string>
+    <plurals name="videos_stat_favourites" tools:ignore="ImpliedQuantity">
+        <item quantity="one">पसंदीदा</item>
+        <item quantity="other">पसंदीदा</item>
+    </plurals>
+    <string name="videos_app_followers">%1$s · %2$s फ़ॉलोअर</string>
+    <string name="videos_app_subscribers">%1$s · %2$s सब्सक्राइबर</string>
+    <string name="videos_open_profile">प्रोफ़ाइल खोलें</string>
+    <string name="videos_you_save">आपने रखे: %1$s</string>
+    <string name="videos_more_on">%1$s पर और</string>
+    <string name="videos_share">शेयर करें</string>
+    <string name="videos_tab_all_videos">सारे वीडियो</string>
+    <string name="videos_tab_not_watched">बिना देखे</string>
+    <string name="videos_none_here">यहाँ कोई वीडियो नहीं</string>
+    <string name="videos_none_here_body">कोई और टैब या विषय चुनें।</string>
+    <string name="videos_none_saved_body">इनके जो वीडियो आप सेव करेंगे, वे यहाँ दिखेंगे।</string>
+</resources>

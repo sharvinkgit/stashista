@@ -120,7 +120,7 @@ fun FolderPicker(
                     if (multi) Checkbox(checked, null, enabled = !fixed) else RadioButton(checked, null)
                     Column(Modifier.padding(start = Spacing.m)) {
                         Text(
-                            if (query.isBlank()) FolderNormalizer.nameOf(path) else path,
+                            if (query.isBlank()) shownFolderName(path, FolderNormalizer.nameOf(path)) else shownFolderPath(path),
                             style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         if (fixed) Text(stringResource(R.string.picker_main_folder), style = MaterialTheme.typography.bodySmall, color = colors.text2)
@@ -134,7 +134,7 @@ fun FolderPicker(
             AppTextField(
                 typed, { typed = it; failure = null },
                 Modifier.weight(1f),
-                label = if (parent == null) stringResource(R.string.picker_new_folder) else stringResource(R.string.picker_new_folder_in, parent),
+                label = if (parent == null) stringResource(R.string.picker_new_folder) else stringResource(R.string.picker_new_folder_in, shownFolderPath(parent)),
                 error = failure?.let { failureText(it) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { create() }),

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">सेटिंग्ज</string>
+    <string name="settings_error">सेटिंग्ज लोड झाल्या नाहीत.</string>
+
+    <string name="settings_treasure">तुमचं घरटं</string>
+    <string name="settings_treasure_counting">मोजत आहे…</string>
+    <plurals name="settings_videos">
+        <item quantity="one">%d व्हिडिओ</item>
+        <item quantity="other">%d व्हिडिओ</item>
+    </plurals>
+    <plurals name="settings_products">
+        <item quantity="one">%d वस्तू</item>
+        <item quantity="other">%d वस्तू</item>
+    </plurals>
+    <plurals name="settings_others">
+        <item quantity="one">%d इतर</item>
+        <item quantity="other">%d इतर</item>
+    </plurals>
+    <string name="settings_stat_links">सगळ्या सेव्ह लिंक</string>
+    <string name="settings_stat_videos">व्हिडिओ</string>
+    <string name="settings_stat_products">वस्तू</string>
+    <string name="settings_stat_others">इतर</string>
+    <string name="settings_stat_folders">फोल्डर</string>
+    <string name="settings_stat_pending">वाचायच्या बाकी</string>
+    <string name="settings_stat_cart">कार्टमध्ये</string>
+    <string name="settings_stat_orders">ऑर्डर</string>
+
+    <string name="settings_see">नीट दिसण्यासाठी</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_phone">फोनसारखी</string>
+    <string name="settings_text_size">अक्षरांचा आकार</string>
+    <string name="settings_text_normal">साधा</string>
+    <string name="settings_text_big">मोठा</string>
+    <string name="settings_text_biggest">सर्वात मोठा</string>
+    <string name="settings_text_sample">टायची गाठ कशी बांधायची</string>
+    <string name="settings_text_sample_note">तुमची यादी अशी दिसेल.</string>
+    <string name="settings_done">झालं</string>
+    <string name="settings_per_row">एका ओळीत किती</string>
+    <string name="settings_per_row_two">2 (मोठे फोटो)</string>
+    <string name="settings_theme_phone">फोनप्रमाणे</string>
+    <string name="settings_dark">डार्क मोड</string>
+    <string name="settings_motion">कमी हालचाल</string>
+
+    <string name="settings_saving">सेव्ह करणं</string>
+    <string name="settings_how">इतर ॲपमधून सेव्ह कसं करायचं</string>
+    <string name="settings_start">%1$s इथे उघडा</string>
+    <string name="settings_start_home">होम</string>
+    <string name="settings_start_videos">व्हिडिओ</string>
+    <string name="settings_start_shopping">खरेदी</string>
+    <string name="settings_start_others">इतर</string>
+    <string name="settings_video">व्हिडिओच्या पसंती</string>
+    <string name="settings_video_hint">तुमची आवडती ॲप आणि क्रम</string>
+    <string name="settings_ai_title">AI ने लावणं</string>
+    <string name="settings_ai_off">बंद. लिंक या फोनवर नियमांनी लावल्या जातात.</string>
+    <string name="settings_ai_on">चालू</string>
+    <string name="settings_details">फॉर्मसाठी माझी माहिती</string>
+    <string name="settings_details_hint">ब्राउझरमधल्या भरा साठी वापरतात</string>
+    <string name="settings_tidy">नीट लावा</string>
+    <string name="settings_tidy_hint">किंमती, लिंकचे प्रकार आणि बाकी लिंक</string>
+
+    <string name="settings_safe">तुमच्या लिंक सुरक्षित ठेवा</string>
+    <string name="settings_ask">काढण्याआधी विचारा</string>
+    <string name="settings_removed">नुकत्याच काढलेल्या</string>
+
+    <string name="settings_help_privacy">मदत आणि गोपनीयता</string>
+    <string name="settings_help">मदत घ्या</string>
+    <string name="settings_privacy">तुमची गोपनीयता</string>
+    <string name="settings_about">ॲपबद्दल</string>
+    <string name="settings_you">तुम्ही</string>
+    <string name="settings_profile">प्रोफाइल बदला</string>
+
+    <string name="settings_duplicates_title">एकच लिंक दोनदा ठेवली जात नाही</string>
+    <string name="settings_duplicates_body">जास्तीचा ट्रॅकिंग मजकूर किंवा छोटी लिंक असली तरी पान, पोस्ट किंवा व्हिडिओ ओळखला जातो. एकाच दुकानातल्या दोन वेगळ्या वस्तू कधीच एक मानल्या जात नाहीत.</string>
+
+    <string name="video_apps">आवडती ॲप</string>
+    <string name="video_apps_hint">टिक केलेली ॲप व्हिडिओ पानावर आधी येतात.</string>
+    <string name="video_sort">व्हिडिओचा क्रम</string>
+    <string name="video_open">व्हिडिओ त्यांच्या ॲपमध्ये उघडा</string>
+
+    <string name="how_step1_title">व्हिडिओ किंवा वस्तू उघडा</string>
+    <string name="how_step1_body">YouTube, Instagram, दुकान किंवा कोणत्याही ॲपमध्ये.</string>
+    <string name="how_step2_title">शेअर दाबा</string>
+    <string name="how_step2_body">तो बहुतेक बाण किंवा कागदी विमान असतो.</string>
+    <string name="how_step3_title">%1$s निवडा</string>
+    <string name="how_step3_body">दिसत नसेल तर आणखी (More) दाबा.</string>
+    <string name="how_note">मग तुमची लिंक तुमच्या यादीत दिसते.</string>
+
+    <string name="help_save_q">एखादी गोष्ट सेव्ह कशी करू?</string>
+    <string name="help_save_a">ती तिच्या ॲपमध्ये उघडा, शेअर दाबा, मग %1$s निवडा.</string>
+    <string name="help_remove_q">एखादी गोष्ट कशी काढू?</string>
+    <string name="help_remove_a">ती दाबून धरा, मग काढा दाबा.</string>
+    <string name="help_find_q">एखादी गोष्ट कशी शोधू?</string>
+    <string name="help_find_a">शोधाच्या चौकटीत शब्द लिहा, जसे की जेवण किंवा साडी.</string>
+    <string name="help_small_q">अक्षरं खूप लहान आहेत</string>
+    <string name="help_small_a">सेटिंग्जमध्ये परत जा आणि अक्षरांचा आकार दाबा.</string>
+
+    <string name="privacy_where_q">माझ्या लिंक कुठे ठेवतात?</string>
+    <string name="privacy_where_a">या फोनवरच. कोणतंही खातं नाही आणि आमचा सर्व्हर नाही.</string>
+    <string name="privacy_visit_q">वेबसाइटना काय दिसतं?</string>
+    <string name="privacy_visit_a">नाव, फोटो आणि किंमत भरायला ॲप त्यांच्या वेबसाइटवरून पानं आणि फोटो वाचतं. तुम्ही स्वतः उघडल्यावर दिसतो तसाच तुमचा इंटरनेट पत्ता त्या वेबसाइटना दिसतो.</string>
+    <string name="privacy_ai_q">AI ने लावताना काय पाठवलं जातं?</string>
+    <string name="privacy_ai_a">बंद असताना काहीच नाही. चालू असताना: पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं. हे फक्त तुम्ही होकार दिलेल्या AI कंपन्यांना जातं. AI ने लावणं या पानावर त्यांची नावं आहेत.</string>
+    <string name="privacy_secret_q">माझी माहिती आणि की यांचं काय?</string>
+    <string name="privacy_secret_a">फॉर्मसाठीची तुमची माहिती आणि तुम्ही जोडलेली AI की या फोनवर कुलूपबंद ठेवतात.</string>
+    <string name="privacy_delete_q">मी ॲप काढून टाकलं तर?</string>
+    <string name="privacy_delete_a">या फोनवर त्याने ठेवलेलं सगळं त्याच्यासोबत डिलीट होतं.</string>
+
+    <string name="about_version">व्हर्जन %1$s</string>
+    <string name="about_made_by">Kandregula Sharvin यांनी बनवलं</string>
+    <string name="about_licences">लायसन्स</string>
+    <string name="about_open_keys">की चं पान उघडा</string>
+    <plurals name="about_taps_left">
+        <item quantity="one">की च्या पानासाठी आणखी %d वेळा दाबा</item>
+        <item quantity="other">की च्या पानासाठी आणखी %d वेळा दाबा</item>
+    </plurals>
+
+    <string name="ai_title">AI ने लावणं</string>
+    <string name="ai_on">AI वापरा</string>
+    <string name="ai_status_resting_all">AI विश्रांती घेत आहे. सध्या तुमच्या लिंक या फोनवर लावल्या जातात.</string>
+    <string name="ai_also">%1$s पण वापरा</string>
+    <string name="ai_consent_title">आणखी AI कंपन्या वापरायच्या?</string>
+    <string name="ai_consent_body">AI %1$s पण वापरू शकतं. तुमच्या लिंक लावायला ॲप त्यांना पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं पाठवेल. तुम्ही नाही म्हटलं तर त्यांना काहीही पाठवलं जाणार नाही.</string>
+    <string name="ai_consent_yes">परवानगी द्या</string>
+    <string name="ai_consent_no">आत्ता नको</string>
+
+    <string name="keys_title">AI की</string>
+    <string name="keys_add">की जोडा</string>
+    <string name="keys_replace">%1$s ची की बदला</string>
+    <string name="keys_replace_button">बदला</string>
+    <string name="keys_replace_spoken">%1$s बदला</string>
+    <string name="keys_saved">%1$s की · सेव्ह आहे</string>
+    <string name="keys_not_allowed">तुम्ही %1$s ला परवानगी देईपर्यंत वापरली जाणार नाही</string>
+    <string name="keys_allow">परवानगी द्या</string>
+    <string name="keys_company">ही की कोणत्या कंपनीची आहे?</string>
+    <string name="keys_company_found">ही %1$s की आहे.</string>
+    <string name="keys_company_missing">कंपनी निवडा</string>
+    <string name="keys_account">अकाउंट ID</string>
+    <string name="keys_account_missing">अकाउंट ID लिहा, फक्त अक्षरं आणि अंक</string>
+    <string name="keys_send_title">%1$s ला लिंक पाठवायच्या?</string>
+    <string name="ai_add_privacy">सेव्ह केल्यावर की पुन्हा कधीच दाखवली जात नाही.</string>
+    <string name="ai_test_rejected">की स्वीकारली नाही. पूर्ण की पेस्ट केली आहे आणि कंपनी बरोबर आहे का ते तपासा.</string>
+
+    <string name="personal_title">फॉर्मसाठी माझी माहिती</string>
+
+    <string name="settings_tool_prices">नसलेल्या किंमती शोधा</string>
+    <string name="settings_tool_prices_none">प्रत्येक वस्तूची किंमत आहे</string>
+    <string name="settings_tool_prices_checking">किंमती तपासत आहे</string>
+    <string name="settings_tool_prices_progress">%2$d पैकी %1$d वस्तू तपासत आहे</string>
+    <plurals name="settings_tool_prices_missing">
+        <item quantity="one">%d वस्तूची किंमत नाही</item>
+        <item quantity="other">%d वस्तूंची किंमत नाही</item>
+    </plurals>
+    <string name="settings_tool_recheck">प्रकार पुन्हा तपासा</string>
+    <string name="settings_tool_recheck_hint">चुकून वस्तू म्हणून सेव्ह झालेल्या सोशल लिंक किंवा फोटो नीट करा</string>
+    <string name="settings_tool_recheck_running">लिंक तपासत आहे</string>
+    <string name="settings_tool_pending">बाकी काम आत्ता करा</string>
+    <string name="settings_tool_pending_none">काही बाकी नाही</string>
+    <string name="settings_tool_pending_running">%2$d पैकी %1$d सेव्ह होत आहे</string>
+    <plurals name="settings_tool_pending_waiting">
+        <item quantity="one">%d लिंक बाकी</item>
+        <item quantity="other">%d लिंक बाकी</item>
+    </plurals>
+    <string name="settings_notice_prices_busy">किंमती आधीच तपासत आहे</string>
+    <string name="settings_notice_prices_none">वस्तू तपासत आहे</string>
+    <plurals name="settings_notice_prices_started">
+        <item quantity="one">%d किंमत शोधत आहे</item>
+        <item quantity="other">%d किंमती शोधत आहे</item>
+    </plurals>
+    <string name="settings_notice_processing_busy">काम आधीच चालू आहे</string>
+    <string name="settings_notice_processing_none">काही बाकी नाही, रांग तपासली</string>
+    <string name="settings_notice_processing_started">बाकी लिंकचं काम चालू आहे</string>
+    <string name="settings_notice_recheck_ok">सगळ्या लिंक योग्य प्रकारात आहेत</string>
+    <plurals name="settings_notice_recheck_fixed">
+        <item quantity="one">%d लिंक नीट केली</item>
+        <item quantity="other">%d लिंक नीट केल्या</item>
+    </plurals>
+    <string name="settings_notice_recheck_failed">पुन्हा तपासता आलं नाही. %1$s</string>
+    <string name="personal_add">रकाना जोडा</string>
+    <string name="personal_edit_title">रकाना बदला</string>
+    <string name="personal_add_title">रकाना जोडा</string>
+    <string name="personal_empty_title">अजून तुमची माहिती नाही</string>
+    <string name="personal_empty_body">तुमचं नाव, ईमेल, फोन आणि पत्ता यांसारखी माहिती भरा. ब्राउझरमधल्या पानावर फॉर्म दिसला की भरा दाबा, जुळणारे रकाने भरले जातील. ही माहिती या फोनवर कुलूपबंद ठेवतात.</string>
+    <string name="personal_hint">ही वापरायला ब्राउझरमध्ये भरा दाबा. तुम्ही दाखवा दाबेपर्यंत माहिती इथे लपलेली असते.</string>
+    <string name="personal_error">तुमची माहिती लोड झाली नाही.</string>
+    <plurals name="personal_unreadable">
+        <item quantity="one">%d माहिती वाचता आली नाही. ती ठेवली आहे, डिलीट केलेली नाही.</item>
+        <item quantity="other">%d गोष्टींची माहिती वाचता आली नाही. ती ठेवली आहे, डिलीट केलेली नाही.</item>
+    </plurals>
+    <string name="personal_type">प्रकार</string>
+    <string name="personal_label">नाव</string>
+    <string name="personal_label_example">उदाहरणार्थ GST नंबर</string>
+    <string name="personal_value">माहिती</string>
+    <string name="personal_label_missing">नाव लिहा</string>
+    <string name="personal_value_missing">माहिती लिहा</string>
+    <string name="personal_save">सेव्ह करा</string>
+    <string name="personal_cancel">रद्द करा</string>
+    <string name="personal_show">दाखवा</string>
+    <string name="personal_hide">लपवा</string>
+    <string name="personal_show_field">%1$s दाखवा</string>
+    <string name="personal_hide_field">%1$s लपवा</string>
+    <string name="personal_edit_field">%1$s बदला</string>
+    <string name="personal_delete_field">%1$s डिलीट करा</string>
+    <string name="personal_value_hidden">माहिती लपलेली आहे</string>
+    <string name="personal_delete_title">%1$s डिलीट करायचं?</string>
+    <string name="personal_delete_body">ही माहिती आता फॉर्म भरायला वापरली जाणार नाही.</string>
+    <string name="personal_delete">डिलीट करा</string>
+    <string name="ai_sorting">AI ने लावणं</string>
+    <string name="ai_on_hint">छोटी नावं लिहायला आणि प्रत्येक लिंकसाठी योग्य फोल्डर निवडायला AI वापरा. बंद असताना लिंक या फोनवर ठरलेल्या नियमांनी लावल्या जातात.</string>
+    <string name="ai_disclosure">AI पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं %1$s ला पाठवतं.</string>
+    <string name="ai_built_in">तुमची स्वतःची की नसतानाही या फोनवर दिवसाला %1$d लिंकपर्यंत AI चालतं. तुम्ही की जोडली तर ती आधी वापरली जाते आणि तिला ही मर्यादा नाही.</string>
+    <string name="ai_auto_sort">नवीन लिंक AI ने लावा</string>
+    <string name="ai_auto_sort_hint">प्रत्येक सेव्ह लिंक एकदाच तपासली जाते. आधीचे फोल्डर कधीच हलवले जात नाहीत.</string>
+    <string name="ai_reels">Instagram Reels आपोआप लावा</string>
+    <string name="ai_reels_hint">रील्स Social, Instagram, Reels खाली विषयाच्या फोल्डरमध्ये ठेवतं.</string>
+    <string name="ai_status_off">AI बंद आहे. कुठेही काहीही पाठवलं जात नाही.</string>
+    <string name="ai_status_ready">AI चालू आहे. आज %2$d पैकी %1$d विनंत्या वापरल्या.</string>
+    <string name="ai_keys_empty">अजून की नाही. खाली पेस्ट करा. की या फोनवर कुलूपबंद ठेवतात.</string>
+    <string name="ai_key_enabled">%1$s वापरा</string>
+    <string name="ai_key_test">तपासा</string>
+    <string name="ai_key_up">%1$s वर हलवा</string>
+    <string name="ai_key_down">%1$s खाली हलवा</string>
+    <string name="ai_key_delete">%1$s काढा</string>
+    <string name="ai_status_working">चालू आहे</string>
+    <string name="ai_status_not_working">चालत नाही. बंद करून पुन्हा चालू करून पहा.</string>
+    <string name="ai_status_unreadable">वाचता येत नाही. काढा आणि पुन्हा टाका.</string>
+    <string name="ai_status_key_off">बंद केलेली</string>
+    <string name="ai_status_resting">%1$s पर्यंत विश्रांती</string>
+    <string name="ai_add_name">नाव (हवं असल्यास)</string>
+    <string name="ai_add_key">API की</string>
+    <string name="ai_add_save">की सेव्ह करा</string>
+    <string name="ai_add_show">दाखवा</string>
+    <string name="ai_add_hide">लपवा</string>
+    <string name="ai_add_get">की मिळवा</string>
+    <string name="ai_problem_empty">आधी तुमची API की पेस्ट करा</string>
+    <string name="ai_problem_spaces">API की मध्ये जागा चालत नाही</string>
+    <string name="ai_problem_short">ही की खूप लहान वाटते. पूर्ण की पेस्ट करा.</string>
+    <string name="ai_delete_title">%1$s काढायची?</string>
+    <string name="ai_delete_body">की या फोनवरून डिलीट होईल. आधी लावलेल्या लिंक तशाच राहतील.</string>
+    <string name="ai_delete">काढा</string>
+    <string name="ai_cancel">रद्द करा</string>
+    <string name="ai_models">मॉडेल</string>
+    <string name="ai_models_title">मॉडेलची निवड</string>
+    <string name="ai_models_count">%1$d मॉडेल उपलब्ध</string>
+    <string name="ai_models_none">अजून तपासलं नाही. मॉडेल आपोआप निवडली जातात.</string>
+    <string name="ai_models_show">दाखवा</string>
+    <string name="ai_models_hide">लपवा</string>
+    <string name="ai_models_checked">%1$s ला तपासलं</string>
+    <string name="ai_models_refresh">मॉडेल तपासा</string>
+    <string name="ai_model_auto">आपोआप</string>
+    <string name="ai_job_sort">लावणं</string>
+    <string name="ai_job_price">किंमती</string>
+    <plurals name="ai_notice_models">
+        <item quantity="one">%d मॉडेल उपलब्ध</item>
+        <item quantity="other">%d मॉडेल उपलब्ध</item>
+    </plurals>
+    <string name="ai_notice_models_failed">मॉडेल तपासता आली नाहीत. %1$s</string>
+    <string name="ai_test_works">जोडलं गेलं. मॉडेल %1$s ने उत्तर दिलं.</string>
+    <string name="ai_test_no_key">आधी API की टाका किंवा सेव्ह करा.</string>
+    <string name="ai_test_failed">तपासणी होऊ शकली नाही. पुन्हा करा.</string>
+    <string name="ai_test_unavailable">मॉडेल %1$s तुमच्या की ला मिळत नाही, %2$s वापरत आहे</string>
+    <string name="ai_test_works_reply">जोडलं गेलं. मॉडेल %1$s ने उत्तर दिलं: %2$s</string>
+    <string name="ai_test_daily_limit">आजची मर्यादा संपली. उद्या पुन्हा करा.</string>
+    <string name="ai_test_resting">कंपनीने थांबायला सांगितलं आहे. %1$s नंतर पुन्हा करा.</string>
+    <string name="ai_test_offline">इंटरनेट कनेक्शन नाही.</string>
+    <string name="ai_test_provider">कंपनीकडे अडचण आली. थोड्या वेळाने पुन्हा करा.</string>
+    <string name="ai_key_default">की %1$d</string>
+    <string name="ai_add_test">तपासा</string>
+    <string name="ai_testing_entered">टाकलेली की तपासत आहे…</string>
+    <string name="ai_testing_saved">सेव्ह केलेली की तपासत आहे…</string>
+    <string name="ai_notice_saved">API की सेव्ह झाली</string>
+    <string name="ai_notice_removed">API की काढली</string>
+</resources>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videos_search">व्हिडिओ, क्रिएटर, टॅग शोधा</string>
+    <string name="videos_tab_all">सगळे</string>
+    <string name="videos_tab_app">ॲप</string>
+    <string name="videos_tab_creator">क्रिएटर</string>
+    <string name="videos_tab_tags">टॅग</string>
+    <string name="videos_unwatched">न पाहिलेले</string>
+    <string name="videos_short">छोटे व्हिडिओ</string>
+    <string name="videos_favourites">आवडते</string>
+    <string name="videos_remove_tag">%1$s टॅग काढा</string>
+    <string name="videos_heading">सगळे व्हिडिओ</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d व्हिडिओ</item>
+        <item quantity="other">%d व्हिडिओ</item>
+    </plurals>
+    <plurals name="videos_count_on">
+        <item quantity="one">%2$s वर %1$d व्हिडिओ</item>
+        <item quantity="other">%2$s वर %1$d व्हिडिओ</item>
+    </plurals>
+    <string name="videos_with_followers">%1$s · %2$s फॉलोअर</string>
+    <string name="videos_length_unknown">लांबी माहीत नाही</string>
+    <string name="videos_under_1">1 मिनिटापेक्षा कमी</string>
+    <string name="videos_1_to_5">1 ते 5 मिनिटं</string>
+    <string name="videos_5_to_20">5 ते 20 मिनिटं</string>
+    <string name="videos_over_20">20 मिनिटांपेक्षा जास्त</string>
+    <string name="videos_your_apps">तुमची व्हिडिओ ॲप</string>
+    <string name="videos_top_tags">जास्त वापरलेले टॅग</string>
+    <plurals name="videos_tag_count">
+        <item quantity="one">%d टॅग</item>
+        <item quantity="other">%d टॅग</item>
+    </plurals>
+    <string name="videos_more_tags">आणखी टॅग, A ते Z</string>
+    <string name="videos_no_tags">अजून टॅग नाहीत</string>
+    <string name="videos_no_tags_body">व्हिडिओचा मेनू उघडा आणि टॅग जोडा.</string>
+    <string name="videos_empty_title">अजून काही सेव्ह नाही</string>
+    <string name="videos_empty_body">कोणत्याही ॲपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="videos_how_to_save">सेव्ह कसं करायचं</string>
+    <string name="videos_error">तुमच्या लिंक लोड झाल्या नाहीत.</string>
+    <string name="videos_no_match">काही सापडलं नाही</string>
+    <string name="videos_try_word">दुसरा शब्द टाकून पहा.</string>
+    <string name="videos_clear_filters">आणखी पाहायला काही फिल्टर काढा.</string>
+    <string name="videos_found_shopping">खरेदीमध्ये %d सापडले</string>
+    <string name="videos_found_others">इतरमध्ये %d सापडले</string>
+
+    <string name="videos_creators_you_save">तुम्ही सेव्ह केलेले क्रिएटर</string>
+    <plurals name="videos_creator_count">
+        <item quantity="one">%d क्रिएटर</item>
+        <item quantity="other">%d क्रिएटर</item>
+    </plurals>
+    <string name="videos_creator_unknown">क्रिएटर माहीत नाही</string>
+    <string name="videos_creator_unknown_help">नाव जोडायला व्हिडिओचा मेनू उघडा, नाव आणि टॅग बदला निवडा, आणि बनवणाऱ्याचं नाव लिहा.</string>
+    <string name="videos_sort_saved">जास्त सेव्ह केलेले</string>
+    <string name="videos_sort_followers">जास्त फॉलोअर</string>
+    <string name="videos_sort_name">नाव A ते Z</string>
+    <string name="videos_all_apps">सगळी ॲप</string>
+    <string name="videos_creators_error">क्रिएटर लोड झाले नाहीत.</string>
+    <string name="videos_creator_error">हा क्रिएटर लोड झाला नाही.</string>
+    <string name="videos_creator_gone">क्रिएटर सापडला नाही</string>
+    <string name="videos_creator_gone_body">मागे जा आणि दुसरा क्रिएटर निवडा.</string>
+    <plurals name="videos_stat_videos">
+        <item quantity="one">व्हिडिओ</item>
+        <item quantity="other">व्हिडिओ</item>
+    </plurals>
+    <string name="videos_stat_not_watched">न पाहिलेले</string>
+    <plurals name="videos_stat_favourites">
+        <item quantity="one">आवडता</item>
+        <item quantity="other">आवडते</item>
+    </plurals>
+    <string name="videos_app_followers">%1$s · %2$s फॉलोअर</string>
+    <string name="videos_app_subscribers">%1$s · %2$s सबस्क्रायबर</string>
+    <string name="videos_open_profile">प्रोफाइल उघडा</string>
+    <string name="videos_you_save">तुम्ही सेव्ह केले: %1$s</string>
+    <string name="videos_more_on">%1$s वर आणखी</string>
+    <string name="videos_share">शेअर</string>
+    <string name="videos_tab_all_videos">सगळे व्हिडिओ</string>
+    <string name="videos_tab_not_watched">न पाहिलेले</string>
+    <string name="videos_none_here">इथे व्हिडिओ नाहीत</string>
+    <string name="videos_none_here_body">दुसरा टॅब किंवा विषय पहा.</string>
+    <string name="videos_none_saved_body">या क्रिएटरचे तुम्ही सेव्ह केलेले व्हिडिओ इथे दिसतात.</string>
+</resources>

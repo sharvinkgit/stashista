@@ -125,7 +125,7 @@
 
     <!-- Share a link -->
     <string name="share_link_title">Share link</string>
-    <string name="share_whatsapp">WhatsApp</string>
+    <string name="share_whatsapp" translatable="false">WhatsApp</string>
     <string name="share_more_apps">More apps</string>
     <string name="share_plain">Share plain link</string>
     <string name="share_sub_stashista">Opens in the app</string>

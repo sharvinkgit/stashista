@@ -122,6 +122,11 @@ The payload moves into the path because `#` already has a meaning in `intent:` l
 another app from catching it. The safe alphabet cannot contain `;` or `#`, so nothing can be added to the
 intent. The fallback address is a constant, never taken from the payload.
 
+**As built (T6-05, 22 Dec 2026), in `website/`:** the files are ready but not online. The test is `python website/test/run.py` (Edge or Chrome
+without a window, nothing installed). It uses the app's own `payload-golden.json`, so the two decoders cannot drift apart. Differences from the
+text above: the visible name is Link Nest; the host is always shown in its `xn--` form; local addresses get a warning; folder, site name and
+creator are checked but not shown, because they are only the sender's words.
+
 ### 2.4 `assetlinks.json`
 
 ```json
@@ -688,7 +693,8 @@ file access off in WebView, no JavaScript bridge, no nested intents.
 ## 15. Not verified yet
 
 - How WhatsApp handles a 1,500-character link, and the file type it gives to the receiver.
-- App-link checks on Android 8–11 next to the broad "Open with" filter, and whether GitHub serves `l.html` as `/l`.
+- App-link checks on Android 8–11 next to the broad "Open with" filter, and whether GitHub serves `l.html` as `/l`
+  (it serves `/index` from `index.html` on another site without a redirect; check ours after publishing, `website/README.md`).
 - Time for two PBKDF2 runs on a mid-range phone.
 - `ANDROID_ID` after app signing key rotation, and on phones with unusual firmware.
 - That "Shred everything" removes Keystore entries on major phone brands.
