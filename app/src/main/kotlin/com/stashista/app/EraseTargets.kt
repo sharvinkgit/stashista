@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
+import java.util.concurrent.ConcurrentLinkedQueue
 
 /** Downloaded pictures, on disk and in memory. */
 class PictureShredTarget(private val loader: ImageLoader) : ShredTarget {
@@ -46,8 +47,11 @@ class WorkShredTarget(private val context: Context, private val work: CoroutineS
 /** A link that is shared while things are erased waits for the end: it is neither lost nor erased with the rest. */
 class WaitingPipeline(private val real: SavePipeline) : SavePipeline by real {
     private val submitting = MutableStateFlow(0)
+    private val arrived = ConcurrentLinkedQueue<SaveRequest>()
+    @Volatile private var started = false
 
     override suspend fun submit(request: SaveRequest): SaveResult {
+        if (!started) arrived += request
         submitting.update { it + 1 }
         try {
             while (true) {
@@ -60,6 +64,13 @@ class WaitingPipeline(private val real: SavePipeline) : SavePipeline by real {
         } finally {
             submitting.update { it - 1 }
         }
+    }
+
+    /** The start is over. [again]: "Try again" may have erased what arrived meanwhile, so it is saved once more. */
+    suspend fun started(again: Boolean) {
+        started = true
+        if (again) arrived.forEach { submit(it) }
+        arrived.clear()
     }
 
     /** Returns when no link is on its way into the queue. */

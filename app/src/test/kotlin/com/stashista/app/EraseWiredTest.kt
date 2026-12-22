@@ -12,6 +12,8 @@ import com.stashista.core.model.LinkItem
 import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
 import com.stashista.core.model.SaveSource
+import com.stashista.core.model.SecretPurpose
+import com.stashista.core.model.SecretStore
 import com.stashista.core.model.ShredPart
 import com.stashista.core.model.ShredPart.API_KEYS
 import com.stashista.core.model.ShredPart.HISTORY
@@ -110,6 +112,28 @@ class EraseWiredTest {
             assertEquals(emptyList<LinkItem>(), services.links.observeAll().first().filter { it.url == OLD })
             assertEquals(SHARED, services.pending.observeAll().first().single().url)
             services.folders.observeAll().first { it.isNotEmpty() }
+        }
+        assertEquals(emptySet<ShredPart>(), container.leftToErase.value)
+    }
+
+    @Test fun whenPartOfTheEraseFailsTheLinkThatArrivedOutlivesTryAgain() = runBlocking(Dispatchers.Default) {
+        marker.parentFile!!.mkdirs()
+        marker.writeText(API_KEYS.name)
+        var broken = true
+        val real = FakeSecretStore()
+        val secrets = object : SecretStore by real {
+            override suspend fun destroy(purpose: SecretPurpose) = if (broken) error("the Keystore does not answer") else real.destroy(purpose)
+        }
+        val container = AppContainer(app, secretStore = secrets, closeApp = { error("not closed here") })
+        val services = container.services
+        withTimeout(20_000) {
+            assertEquals(SaveResult.Queued, services.pipeline.submit(SaveRequest(SHARED, SaveSource.SHARE)))
+            assertEquals(setOf(API_KEYS), container.leftToErase.value)
+            broken = false
+            assertEquals(ShredResult.Done, services.shred.shred(setOf(API_KEYS, LINKS))) // "Try again"
+            assertEquals(0, services.pending.observeCount().first())
+            container.eraseSettled()
+            assertEquals(SHARED, services.pending.observeAll().first { it.isNotEmpty() }.single().url)
         }
         assertEquals(emptySet<ShredPart>(), container.leftToErase.value)
     }

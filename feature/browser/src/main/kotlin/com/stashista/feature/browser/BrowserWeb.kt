@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Message
+import android.os.StrictMode
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
@@ -203,16 +204,18 @@ internal fun destroyWebView(view: WebView) {
 
 /**
  * Clear history also removes what websites stored here (SECURITY_PLAN 12, 6.4): cookies, site storage, cache, saved
- * HTTP logins and location answers. This signs the user out of websites; the question says so.
+ * HTTP logins and location answers. This signs the user out of websites; the question says so. Call it on the main thread.
  */
 internal fun clearWebData(context: Context, webView: WebView?) {
     CookieManager.getInstance().removeAllCookies(null)
     CookieManager.getInstance().flush()
     WebStorage.getInstance().deleteAllData()
-    WebViewDatabase.getInstance(context).clearHttpAuthUsernamePassword()
     GeolocationPermissions.getInstance().clearAll()
     webView?.clearCache(true)
     webView?.clearFormData()
+    val rules = StrictMode.allowThreadDiskWrites() // one small table; Android clears it on this thread, whoever asks
+    WebViewDatabase.getInstance(context).clearHttpAuthUsernamePassword()
+    StrictMode.setThreadPolicy(rules)
 }
 
 /**

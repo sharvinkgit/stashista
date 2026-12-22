@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
             val settings by services.settings.settings.collectAsStateWithLifecycle()
             val left by container.leftToErase.collectAsStateWithLifecycle()
             if (left.isNotEmpty()) {
-                StashistaTheme { ShredUnfinishedScreen(services, left) { container.leftToErase.value = emptySet() } }
+                StashistaTheme { ShredUnfinishedScreen(services, left) { container.eraseSettled() } }
                 return@setContent
             }
             settings?.let {

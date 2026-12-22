@@ -166,8 +166,13 @@ class AppContainer(
     )
     private val shred = AndroidShredService(appContext, secretStore, shredTargets, ::endApp)
 
-    /** What an erase that was cut off could not remove at this start. The screen shows it and sets it back to empty. */
+    /** What an erase that was cut off could not remove at this start. The screen shows it, then calls [eraseSettled]. */
     val leftToErase = MutableStateFlow(emptySet<ShredPart>())
+
+    fun eraseSettled() {
+        leftToErase.value = emptySet()
+        scope.launch { waitingPipeline.started(again = true) }
+    }
 
     val services: AppServices = RealAppServices(
         pending = pending,
@@ -211,7 +216,7 @@ class AppContainer(
             // shared link gets in between; a shared link is saved right after it.
             val result = shred.finishInterrupted()
             if (result == null) startWork() // otherwise the shred has started it
-            if (result is ShredResult.Incomplete) leftToErase.value = result.parts
+            if (result is ShredResult.Incomplete) leftToErase.value = result.parts else waitingPipeline.started(again = false)
             database.release()
         }
     }
