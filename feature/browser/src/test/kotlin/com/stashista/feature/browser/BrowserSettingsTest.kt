@@ -1,5 +1,6 @@
 package com.stashista.feature.browser
 
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Looper
 import android.webkit.ConsoleMessage
@@ -12,6 +13,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.lifecycle.SavedStateHandle
 import com.stashista.core.model.fake.FakeAppServices
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -129,4 +133,24 @@ class BrowserSettingsTest {
         assertNull(AddressInput.resolve("   "))
     }
 
+    @Test fun aPickerCannotHandOurOwnFilesToAPage() {
+        val app = RuntimeEnvironment.getApplication()
+        val photo = Uri.parse("content://com.gallery.files/7")
+        val ours = listOf(
+            "file://${app.dataDir}/databases/stashista.db", "content://${app.packageName}.kept/saved/1/a.pdf", "content://0@${app.packageName}.files/out/x",
+            "content://", "android.resource://${app.packageName}/1",
+        ).map(Uri::parse)
+        assertEquals(listOf(photo), filesForPage(app, (ours + photo).toTypedArray())?.toList())
+        assertNull(filesForPage(app, ours.toTypedArray()))
+        assertNull(filesForPage(app, null)) // cancelled
+    }
+
+    /** Robolectric has no isolated worlds, like an old WebView: Fill still works, in the page's own world. */
+    @Test fun anOldWebViewStillFills() {
+        val page = WebViewFillPage(webView(), BrowserPageState("https://shop.example/"))
+        assertFalse(page.isolated)
+        val job = MainScope().launch(Dispatchers.Unconfined) { page.run(FillScripts.SCAN) }
+        assertEquals(FillScripts.SCAN, shadowOf(page.webView).lastEvaluatedJavascript)
+        job.cancel()
+    }
 }

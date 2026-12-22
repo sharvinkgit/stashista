@@ -83,7 +83,7 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 ## Hardening follow-ups (security review of P2-15)
 - Fill preview shows personal values: hide from recents/screenshots (`FLAG_SECURE`) as SECURITY_PLAN asks.
 - `displayHost` shows `xn--` only for mixed-script hosts; decide whether single-script look-alikes must also show punycode.
-- Add `androidx.webkit` and run Fill scripts in an isolated JavaScript world where supported.
+- Done (T6-18): Fill scripts run in an isolated JavaScript world where the WebView has one.
 - Websites (and maybe others): a snackbar driven by a one-shot message may be cancelled at once (found in Browser); check on the emulator.
 
 ## CI notes

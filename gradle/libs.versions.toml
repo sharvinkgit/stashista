@@ -15,6 +15,7 @@ okhttp = "5.5.1"
 jsoup = "1.24.1"
 coil = "3.7.0"
 work = "2.12.0"
+webkit = "1.18.0"
 biometric = "1.4.0"
 splashscreen = "1.2.0"
 junit = "4.13.2"
@@ -57,6 +58,8 @@ coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", ve
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 # Navigation's typed routes need it (P1-11).
 serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "serialization" }
+# Runs the Fill scripts apart from the page's own scripts (T6-18).
+webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 # Finishes saving links after the app is closed.
 work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 

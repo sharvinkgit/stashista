@@ -506,7 +506,8 @@ browser instead of saving it **[phone]**.
 | New windows without a tap | Off |
 | Certificate errors | Always stop. Never override `onReceivedSslError` |
 | Camera, microphone, location | Deny |
-| JavaScript bridge | **None.** No `addJavascriptInterface`. A build check bans it |
+| JavaScript bridge | **None** for pages. A build check bans `addJavascriptInterface` everywhere and `addWebMessageListener` outside `WebViewFillPage.kt` |
+| Files a page asks for | Only `content:` files of other apps. The picker app is not trusted: `file:` and our own addresses are dropped |
 
 - The start address must pass `UrlSafety`. In `shouldOverrideUrlLoading` only `http`/`https` load. Block `file`, `content`,
   `javascript`, top-level `data` and `stashista`.
@@ -527,6 +528,10 @@ read everything, even with no form visible. New design:
 
 Use an isolated JavaScript world where `androidx.webkit` supports it **[checked: available in stable releases]**; otherwise
 the steps above still limit the damage. After filling, the page can read what was filled. That is what Fill does.
+
+As built (T6-18), in `WebViewFillPage.kt` with `androidx.webkit` 1.18.0: where the WebView supports `JS_INJECTION_IN_FRAME_AND_WORLD`, both scripts run in the
+world `fill`. Android hands that world over only when a script in it calls first, so one line of ours does that in every new document; the object
+it uses does not exist for the page. An older WebView runs the same two scripts in the page's world, as before. A page cannot force that.
 
 ## 9. Fetching pages, prices, pictures and AI
 
@@ -624,7 +629,8 @@ Photos are off by default in each share.
 | `ShredWebViewTest`; `EraseWiredTest` (every owner is asked, start order after a cut-off erase) | `:app` | 5 |
 | `ShareCardTest` (forged extras, wrong type, huge text, second share, rotation, no result, lock hides name and tags) | `:app` | 5 |
 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest` | `:app` | 5 |
-| `ReleaseApkScanTest` (not debuggable, no key patterns, no debug certificate) | CI | 6 |
+| `FillIsolatedWorldTest` (a page that replaces the functions Fill uses learns nothing) | `:feature:browser`, phone | 6 |
+| `ReleaseApkScanTest` and the task `checkReleaseApk`, part of every `assembleRelease` (permissions, ways in, debug settings, secrets other than the AI keys, test code, debug certificate) | build logic, CI | 6 |
 
 By hand on real phones, Phase 6: WhatsApp link tap and file open, type shown by WhatsApp, app-link check on Android 8–11 and
 12+, backup after reinstall and from a second phone, Shred everything, default-browser behaviour.
