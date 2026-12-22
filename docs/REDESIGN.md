@@ -47,7 +47,7 @@ Work starts with the proposal. An answer that differs changes only the task name
 ### Answers (user, 22 Dec 2026): these replace the proposals above
 
 1. **AI for testers:** keys are built into the app and it switches to the next one on an error or a reached limit (T5-30). One account per AI
-   company, never several accounts at one company to get around its limits. Keys come from `~/.stashista/ai-keys.properties` at build time,
+   company (several keys: answer 10), never several accounts at one company to get around its limits. Keys come from `~/.stashista/ai-keys.properties` at build time,
    outside the repo, like the signing key. The user knows that anyone can extract keys from an APK. No AI account may have billing on.
    Each phone gets a daily AI limit. A user's own key is still supported and is used first.
 2. **No login.** A profile is only a name (and picture) kept on the phone. No Log in, Log out, Saved online or Delete my account.
@@ -61,6 +61,12 @@ Work starts with the proposal. An answer that differs changes only the task name
    in About seven times (TalkBack: a custom action on the same row). Settings > AI sorting keeps the on/off switches, what is sent and to whom,
    and today's use, and says "AI is resting" when nothing can answer. No feature of the old key list is lost. The page picks the company from the
    key's shape where that is certain and asks otherwise; it is protected from screenshots. A pasted key is used before the built-in ones.
+
+10. **AI keys, later the same day.** The app is a private test: under 50 invited adults (friends and family) and a demo for investors.
+    - **Groq holds several keys** of the same Groq project. A key that is rejected or switched off is skipped and the next one is used. Keys of one organisation share one limit, so when that limit is reached all Groq keys rest together and the next company is used.
+    - **Gemini is used too.** Free plan: Google may train on the text and people may read it, so consent says this. What goes out stays as in `AiItem`: address without query, title, description, a short page text and folder names. Adults only.
+    - Mistral stays out (its free plan has no API use) and Cerebras is empty.
+    - Task T5-31 (opus): `:core:ai`, `:app` build script, `docs/AI_PROVIDERS.md`. Needs T5-21. Before any wider release, read the company rules again.
 
 ### Settled after T5-01
 
