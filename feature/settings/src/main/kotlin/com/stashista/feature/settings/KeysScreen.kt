@@ -321,7 +321,7 @@ private fun KeyForm(
         val names = ListFormatter.getInstance().format(company.companies)
         ConfirmDialog(
             title = stringResource(R.string.keys_send_title, names),
-            body = consentText(stringResource(R.string.ai_consent_body, names), company.companies, listOf(company)),
+            body = consentText(stringResource(R.string.ai_consent_body, names), company.companies, listOf(company), LocalContext.current.resources),
             yes = stringResource(R.string.ai_consent_yes),
             no = stringResource(R.string.ai_cancel),
             onYes = { asking = null; actions.allowCompanies(company.companies, true); save(company) },

@@ -2,7 +2,7 @@
 <resources>
     <string name="videos_search">व्हिडिओ, क्रिएटर, टॅग शोधा</string>
     <string name="videos_tab_all">सगळे</string>
-    <string name="videos_tab_app">अॅप</string>
+    <string name="videos_tab_app">ॲप</string>
     <string name="videos_tab_creator">क्रिएटर</string>
     <string name="videos_tab_tags">टॅग</string>
     <string name="videos_unwatched">न पाहिलेले</string>
@@ -24,7 +24,7 @@
     <string name="videos_1_to_5">1 ते 5 मिनिटं</string>
     <string name="videos_5_to_20">5 ते 20 मिनिटं</string>
     <string name="videos_over_20">20 मिनिटांपेक्षा जास्त</string>
-    <string name="videos_your_apps">तुमची व्हिडिओ अॅप</string>
+    <string name="videos_your_apps">तुमची व्हिडिओ ॲप</string>
     <string name="videos_top_tags">जास्त वापरलेले टॅग</string>
     <plurals name="videos_tag_count">
         <item quantity="one">%d टॅग</item>
@@ -34,7 +34,7 @@
     <string name="videos_no_tags">अजून टॅग नाहीत</string>
     <string name="videos_no_tags_body">व्हिडिओचा मेनू उघडा आणि टॅग जोडा.</string>
     <string name="videos_empty_title">अजून काही सेव्ह नाही</string>
-    <string name="videos_empty_body">कोणत्याही अॅपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="videos_empty_body">कोणत्याही ॲपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
     <string name="videos_how_to_save">सेव्ह कसं करायचं</string>
     <string name="videos_error">तुमच्या लिंक लोड झाल्या नाहीत.</string>
     <string name="videos_no_match">काही सापडलं नाही</string>
@@ -53,7 +53,7 @@
     <string name="videos_sort_saved">जास्त सेव्ह केलेले</string>
     <string name="videos_sort_followers">जास्त फॉलोअर</string>
     <string name="videos_sort_name">नाव A ते Z</string>
-    <string name="videos_all_apps">सगळी अॅप</string>
+    <string name="videos_all_apps">सगळी ॲप</string>
     <string name="videos_creators_error">क्रिएटर लोड झाले नाहीत.</string>
     <string name="videos_creator_error">हा क्रिएटर लोड झाला नाही.</string>
     <string name="videos_creator_gone">क्रिएटर सापडला नाही</string>

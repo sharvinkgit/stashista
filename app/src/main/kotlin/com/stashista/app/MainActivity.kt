@@ -1,5 +1,6 @@
 package com.stashista.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -16,10 +17,13 @@ import androidx.lifecycle.lifecycleScope
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.feature.settings.ShredUnfinishedScreen
 import com.stashista.core.model.SaveSource
+import com.stashista.core.ui.AppLanguage
 import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.feature.profiles.ImportFileRoute
 import com.stashista.feature.profiles.ImportLinkRoute
 import com.stashista.feature.you.needsFirstStart
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -28,6 +32,8 @@ class MainActivity : ComponentActivity() {
 
     /** Null until known; the splash screen stays up meanwhile, so the tabs never flash past. */
     private var firstStart by mutableStateOf<Boolean?>(null)
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -43,6 +49,11 @@ class MainActivity : ComponentActivity() {
         // Keeps the splash screen until settings are read, so the theme does not flash.
         splash.setKeepOnScreenCondition { services.settings.settings.value == null || firstStart == null }
         lifecycleScope.launch { firstStart = needsFirstStart(applicationContext, services) }
+        // The saved setting follows the choice, also one made on the phone's own language page.
+        lifecycleScope.launch {
+            val language = AppLanguage.chosen(this@MainActivity)
+            if (services.settings.settings.filterNotNull().first().language != language) services.settings.update { it.copy(language = language) }
+        }
         // A recreation (rotation, process restore) must not save the same share again.
         if (savedInstanceState == null) handle(intent)
         setContent {

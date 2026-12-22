@@ -21,7 +21,8 @@ import com.stashista.core.model.AiKeyChoice
 import com.stashista.core.model.AiKeyInfo
 import com.stashista.core.model.AppSettings
 import com.stashista.core.model.mayUseAi
-import com.stashista.core.ui.failureText
+import com.stashista.core.ui.consentNoteRes
+import com.stashista.core.ui.failureRes
 import com.stashista.core.ui.shell.BoxDivider
 import com.stashista.core.ui.shell.RowBox
 import com.stashista.core.ui.shell.SectionLabel
@@ -131,7 +132,7 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
     if (asked.isNotEmpty()) {
         ConfirmDialog(
             title = stringResource(R.string.ai_consent_title),
-            body = consentText(stringResource(R.string.ai_consent_body, names.format(asked)), asked, ui.choices),
+            body = consentText(stringResource(R.string.ai_consent_body, names.format(asked)), asked, ui.choices, LocalContext.current.resources),
             yes = stringResource(R.string.ai_consent_yes),
             no = stringResource(R.string.ai_consent_no),
             onYes = { askNow = null; answered = true; actions.allowCompanies(asked, true) },
@@ -141,8 +142,9 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
 }
 
 /** [body], then the extra line of each asked company that has one. */
-internal fun consentText(body: String, asked: List<String>, choices: List<AiKeyChoice>): String =
-    (listOf(body) + choices.filter { choice -> choice.companies.any { it in asked } }.mapNotNull { it.consentNote }).joinToString("\n\n")
+internal fun consentText(body: String, asked: List<String>, choices: List<AiKeyChoice>, resources: Resources): String =
+    (listOf(body) + choices.filter { choice -> choice.companies.any { it in asked } }
+        .mapNotNull { choice -> consentNoteRes(choice)?.let(resources::getString) ?: choice.consentNote }).joinToString("\n\n")
 
 /** Short date and time in the phone's zone. Tests and screenshots pin the zone to UTC. */
 internal fun formatTime(millis: Long): String = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(millis))
@@ -159,9 +161,9 @@ internal fun aiNoticeText(r: Resources, notice: AiNotice): String = when (notice
     AiNotice.KeySaved -> r.getString(R.string.ai_notice_saved)
     AiNotice.KeyRemoved -> r.getString(R.string.ai_notice_removed)
     is AiNotice.KeyProblemFound -> r.getString(keyProblemText(notice.problem))
-    is AiNotice.Problem -> failureText(notice.reason)
+    is AiNotice.Problem -> r.getString(failureRes(notice.reason))
     is AiNotice.ModelsRefreshed -> r.getQuantityString(R.plurals.ai_notice_models, notice.count, notice.count)
-    is AiNotice.ModelsFailed -> r.getString(R.string.ai_notice_models_failed, failureText(notice.reason))
+    is AiNotice.ModelsFailed -> r.getString(R.string.ai_notice_models_failed, r.getString(failureRes(notice.reason)))
 }
 
 internal fun keyProblemText(problem: KeyProblem): Int = when (problem) {

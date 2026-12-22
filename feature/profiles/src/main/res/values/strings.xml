@@ -40,7 +40,7 @@
     <string name="coll_add_links">Add links</string>
     <string name="coll_all_folders">All folders</string>
     <string name="coll_leave_folder">Leave folder %1$s</string>
-    <string name="coll_folder_count">%1$s (%2$d)</string>
+    <string name="coll_folder_count" translatable="false">%1$s (%2$d)</string>
     <string name="coll_empty_title">No links here</string>
     <string name="coll_empty_body">Add some of your saved links to this collection.</string>
     <string name="coll_load_pictures">Load pictures</string>

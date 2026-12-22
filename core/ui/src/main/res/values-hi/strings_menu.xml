@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_edit">नाम और टैग बदलें</string>
+    <string name="menu_copy">कॉपी करें</string>
+    <string name="menu_more">और विकल्प</string>
+    <string name="menu_remove_from_app">%1$s से हटाएँ</string>
+    <string name="menu_watched">देखा हुआ लिखें</string>
+    <string name="menu_not_watched">बिना देखा लिखें</string>
+    <string name="menu_read">पढ़ा हुआ लिखें</string>
+    <string name="menu_not_read">बिना पढ़ा लिखें</string>
+    <string name="menu_browser">वेब ब्राउज़र में खोलें</string>
+    <string name="menu_to_shopping">शॉपिंग में भेजें</string>
+    <string name="menu_to_others">बाकी में भेजें</string>
+    <string name="menu_reprocess">पेज दोबारा पढ़ें</string>
+    <string name="menu_select">कई चुनें</string>
+    <string name="picker_move">ले जाएँ</string>
+    <string name="menu_remove_collection">इस कलेक्शन से हटाएँ</string>
+    <string name="menu_copy_library">मेरे लिंक में जोड़ें</string>
+    <plurals name="menu_remove_title">
+        <item quantity="one">%d चीज़ हटाएँ?</item>
+        <item quantity="other">%d चीज़ें हटाएँ?</item>
+    </plurals>
+    <string name="menu_remove_body">“%1$s” हाल में हटाए गए में चला जाएगा। आप इसे वापस ला सकते हैं।</string>
+    <string name="menu_remove_body_many">ये हाल में हटाए गए में चले जाएँगे। आप इन्हें वापस ला सकते हैं।</string>
+    <string name="menu_keep">रहने दें</string>
+    <string name="menu_remove">हटाएँ</string>
+    <string name="menu_bar_tags">टैग</string>
+    <string name="menu_bar_folder">फ़ोल्डर</string>
+    <string name="menu_bar_collection">कलेक्शन</string>
+    <string name="menu_bar_cart">कार्ट</string>
+    <string name="menu_bar_take_out">निकालें</string>
+    <string name="menu_bar_save">सेव करें</string>
+    <string name="menu_bar_all">सब</string>
+    <string name="menu_copied">कॉपी हो गया</string>
+    <string name="menu_removed">हटा दिया</string>
+    <plurals name="menu_removed_many">
+        <item quantity="one">%d हटाया</item>
+        <item quantity="other">%d हटाए</item>
+    </plurals>
+    <string name="menu_undo">वापस लें</string>
+    <string name="menu_cart_added">कार्ट में डाल दिया</string>
+    <string name="menu_view_cart">कार्ट देखें</string>
+    <string name="menu_cart_removed">कार्ट से निकाल दिया</string>
+    <string name="menu_moved">ले जाया गया</string>
+    <string name="menu_added_folders">फ़ोल्डर में जोड़ दिया</string>
+    <string name="menu_ordered">ऑर्डर में लिख दिया</string>
+    <string name="menu_saved_to_links">आपके लिंक में जुड़ गया</string>
+    <string name="menu_sent_ai">AI को भेज दिया</string>
+    <string name="menu_reading">पेज दोबारा पढ़ा जा रहा है</string>
+    <string name="menu_price_looking">दाम खोजा जा रहा है</string>
+    <string name="menu_busy">अभी काम चल रहा है। थोड़ी देर में फिर करें।</string>
+</resources>

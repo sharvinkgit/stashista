@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_settings">सेटिंग</string>
+    <string name="shell_refresh">ताज़ा करें</string>
+    <string name="shell_refreshing">ताज़ा हो रहा है</string>
+    <string name="shell_profile">आपकी प्रोफ़ाइल</string>
+    <plurals name="shell_cart">
+        <item quantity="one">कार्ट, %d चीज़</item>
+        <item quantity="other">कार्ट, %d चीज़ें</item>
+    </plurals>
+    <string name="shell_back">पीछे</string>
+    <string name="shell_close">बंद करें</string>
+    <string name="shell_clear_search">खोज मिटाएँ</string>
+    <string name="shell_clear_all">सब हटाएँ</string>
+    <string name="shell_tab_home">होम</string>
+    <string name="shell_tab_videos">वीडियो</string>
+    <string name="shell_tab_add">जोड़ें</string>
+    <string name="shell_tab_others">बाकी</string>
+    <string name="shell_tab_shopping">शॉपिंग</string>
+</resources>

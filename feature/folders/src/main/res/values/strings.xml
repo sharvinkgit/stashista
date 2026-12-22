@@ -60,7 +60,7 @@
     <string name="folder_all">All</string>
     <string name="folder_subfolder">Subfolder, %1$s</string>
     <string name="folder_subfolder_title">Show subfolder</string>
-    <string name="folder_choice">%1$s (%2$d)</string>
+    <string name="folder_choice" translatable="false">%1$s (%2$d)</string>
     <string name="folder_sort_newest">Newest</string>
     <string name="folder_sort_oldest">Oldest</string>
     <string name="folder_sort_title">A to Z</string>

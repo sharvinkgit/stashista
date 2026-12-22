@@ -20,11 +20,11 @@
     <string name="card_wrong_file">शेअर मधून फक्त फोटो आणि PDF फाइल सेव्ह होतात.</string>
     <string name="flood_title">एकदम खूप लिंक</string>
     <plurals name="flood_body">
-        <item quantity="one">दुसऱ्या अॅपने खूप लिंक पाठवल्या. बाकीची %d ठेवायची?</item>
-        <item quantity="other">दुसऱ्या अॅपने खूप लिंक पाठवल्या. बाकीच्या %d ठेवायच्या?</item>
+        <item quantity="one">दुसऱ्या ॲपने खूप लिंक पाठवल्या. बाकीची %d ठेवायची?</item>
+        <item quantity="other">दुसऱ्या ॲपने खूप लिंक पाठवल्या. बाकीच्या %d ठेवायच्या?</item>
     </plurals>
     <string name="flood_keep">ठेवा</string>
     <string name="flood_drop">ठेवू नका</string>
     <string name="too_new_title">कृपया %1$s अपडेट करा</string>
-    <string name="too_new_body">तुमच्या लिंक या अॅपच्या नवीन व्हर्जनने सेव्ह केल्या होत्या. काहीही बदललं किंवा डिलीट झालं नाही. त्या पाहण्यासाठी सर्वात नवीन व्हर्जन इन्स्टॉल करा.</string>
+    <string name="too_new_body">तुमच्या लिंक या ॲपच्या नवीन व्हर्जनने सेव्ह केल्या होत्या. काहीही बदललं किंवा डिलीट झालं नाही. त्या पाहण्यासाठी सर्वात नवीन व्हर्जन इन्स्टॉल करा.</string>
 </resources>

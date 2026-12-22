@@ -17,7 +17,7 @@ import com.stashista.core.model.ShareConfig
 import com.stashista.core.model.ShareTarget
 import com.stashista.core.model.TagSource
 import com.stashista.core.ui.R
-import com.stashista.core.ui.failureText
+import com.stashista.core.ui.failureRes
 import com.stashista.core.ui.shell.ToastMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -49,13 +49,13 @@ internal class ItemActions(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                say(failureText(if (e is SQLiteFullException) Failure.STORAGE_FULL else Failure.STORAGE))
+                say(text(failureRes(if (e is SQLiteFullException) Failure.STORAGE_FULL else Failure.STORAGE)))
             }
         }
     }
 
     private fun report(result: Outcome<*>, done: Int? = null) {
-        if (result is Outcome.Failed) say(failureText(result.reason)) else if (done != null) say(done)
+        if (result is Outcome.Failed) say(text(failureRes(result.reason))) else if (done != null) say(done)
     }
 
     /** One row of the sheet or one button of the bar, for [links]. [tag] is used by "Remove from folder" only. */

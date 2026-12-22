@@ -3,7 +3,7 @@
     <string name="videos_creator_options">क्रिएटर पर्याय</string>
     <string name="videos_join">दुसऱ्या क्रिएटरशी जोडा</string>
     <string name="videos_join_search">नाव किंवा हँडलने शोधा</string>
-    <string name="videos_join_none">इतर अॅपवरचे क्रिएटर अजून नाहीत.</string>
+    <string name="videos_join_none">इतर ॲपवरचे क्रिएटर अजून नाहीत.</string>
     <string name="videos_creator_on">%3$s वर %1$s (@%2$s)</string>
     <string name="videos_separate">वेगळं करा</string>
     <string name="videos_separate_ask">%2$s वरच्या @%1$s ला पुन्हा वेगळं पान द्यायचं?</string>

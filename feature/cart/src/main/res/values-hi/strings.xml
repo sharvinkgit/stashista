@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cart_title">कार्ट</string>
+    <string name="cart_orders">ऑर्डर</string>
+    <string name="cart_select">चुनें</string>
+    <plurals name="cart_items">
+        <item quantity="one">%d चीज़</item>
+        <item quantity="other">%d चीज़ें</item>
+    </plurals>
+    <string name="cart_remove">कार्ट से निकालें</string>
+    <string name="cart_mark_ordered">ऑर्डर हो गया</string>
+    <string name="cart_price_na">दाम पता नहीं</string>
+    <string name="cart_sold_out">खत्म हो गया</string>
+    <string name="cart_estimated">अंदाज़ा · %2$d में से %1$d के दाम</string>
+    <string name="cart_mixed">अलग-अलग मुद्राएँ</string>
+    <string name="cart_total_unavailable">कुल नहीं बन सकता</string>
+    <string name="cart_checkout">आगे बढ़ें</string>
+    <string name="cart_error">कार्ट नहीं खुल सका।</string>
+    <string name="cart_empty_title">आपका कार्ट खाली है।</string>
+    <string name="cart_empty_body">किसी भी सामान पर “कार्ट में डालें” दबाएँ। खरीदी हुई चीज़ें ऑर्डर में चली जाती हैं।</string>
+    <string name="cart_empty_action">सामान देखें</string>
+    <plurals name="cart_checkout_body">
+        <item quantity="one">कार्ट से %d चीज़ ऑर्डर में ले जाएँ? ऑर्डर पेज से इसे वापस ले सकते हैं।</item>
+        <item quantity="other">कार्ट से %d चीज़ें ऑर्डर में ले जाएँ? ऑर्डर पेज से इसे वापस ले सकते हैं।</item>
+    </plurals>
+    <string name="cart_handoff">पहले दुकान की अपनी वेबसाइट पर खरीदें, फिर चीज़ें ऑर्डर में ले जाएँ।</string>
+    <string name="cart_open_shop">%1$s खोलें</string>
+    <string name="cart_open_shop_n">%1$s खोलें (%3$d में से %2$d)</string>
+    <string name="cart_move_to_orders">ऑर्डर में ले जाएँ</string>
+    <plurals name="cart_moved">
+        <item quantity="one">%d चीज़ ऑर्डर में गई</item>
+        <item quantity="other">%d चीज़ें ऑर्डर में गईं</item>
+    </plurals>
+    <string name="cart_view">देखें</string>
+    <string name="cart_selected">चुना हुआ</string>
+    <string name="cart_open_menu">विकल्प खोलें</string>
+    <string name="orders_title">ऑर्डर</string>
+    <plurals name="orders_count">
+        <item quantity="one">%d ऑर्डर</item>
+        <item quantity="other">%d ऑर्डर</item>
+    </plurals>
+    <string name="orders_ordered">%1$s को ऑर्डर किया</string>
+    <string name="orders_more">और विकल्प</string>
+    <string name="orders_open">खोलें</string>
+    <string name="orders_remove">ऑर्डर से हटाएँ</string>
+    <string name="orders_removed">ऑर्डर से हटा दिया</string>
+    <string name="orders_delete">डिलीट करें</string>
+    <string name="orders_deleted">लिंक डिलीट हो गया</string>
+    <string name="orders_delete_title">लिंक डिलीट करें?</string>
+    <string name="orders_delete_body">“%1$s” आपके लिंक से हट जाएगा।</string>
+    <string name="orders_error">ऑर्डर नहीं खुल सके।</string>
+    <string name="orders_empty_title">अभी कोई ऑर्डर नहीं।</string>
+    <string name="orders_empty_body">कार्ट से आगे बढ़ाई या “ऑर्डर हो गया” की हुई चीज़ें यहाँ दिखती हैं।</string>
+    <string name="orders_empty_action">कार्ट खोलें</string>
+    <string name="links_move_title">फ़ोल्डर में ले जाएँ</string>
+    <string name="links_move_confirm">ले जाएँ</string>
+    <string name="links_tags_title">और फ़ोल्डर में भी रखें</string>
+    <string name="links_tags_confirm">जोड़ें</string>
+</resources>

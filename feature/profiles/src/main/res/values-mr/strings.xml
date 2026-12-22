@@ -40,7 +40,6 @@
     <string name="coll_add_links">लिंक जोडा</string>
     <string name="coll_all_folders">सगळे फोल्डर</string>
     <string name="coll_leave_folder">%1$s फोल्डरमधून बाहेर या</string>
-    <string name="coll_folder_count">%1$s (%2$d)</string>
     <string name="coll_empty_title">इथे लिंक नाहीत</string>
     <string name="coll_empty_body">तुमच्या सेव्ह केलेल्या काही लिंक या कलेक्शनमध्ये जोडा.</string>
     <string name="coll_load_pictures">फोटो दाखवा</string>
@@ -81,12 +80,12 @@
     <string name="share_warn_secret">यात खाजगी कोड असू शकतो.</string>
     <string name="share_warn_local">तुमच्या स्वतःच्या नेटवर्कवरच्या डिव्हाइसकडे जाते.</string>
     <string name="share_whatsapp">WhatsApp वर फाइल पाठवा</string>
-    <string name="share_more">दुसऱ्या अॅपने फाइल पाठवा</string>
+    <string name="share_more">दुसऱ्या ॲपने फाइल पाठवा</string>
     <string name="share_one_link">एक लिंक म्हणून पाठवा</string>
     <string name="share_making">फाइल बनत आहे</string>
     <string name="share_nothing">काही निवडलेलं नाही, किंवा कलेक्शन आता नाही.</string>
     <string name="share_too_big">शेअर करायला हे खूप मोठं आहे. काही फोल्डरची टिक काढा.</string>
-    <string name="share_no_app">हे पाठवू शकेल असं अॅप या फोनमध्ये नाही.</string>
+    <string name="share_no_app">हे पाठवू शकेल असं ॲप या फोनमध्ये नाही.</string>
     <string name="share_name_title">तुमचं नाव</string>
     <string name="share_name_body">तुमच्या लिंक मिळणाऱ्यांना हे नाव दिसतं.</string>
     <string name="share_name_rule">3 ते 20 अक्षरं, अंक, टिंब किंवा अंडरलाइन.</string>

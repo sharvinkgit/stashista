@@ -125,16 +125,15 @@
 
     <!-- Share a link -->
     <string name="share_link_title">लिंक शेअर करा</string>
-    <string name="share_whatsapp">WhatsApp</string>
-    <string name="share_more_apps">इतर अॅप</string>
+    <string name="share_more_apps">इतर ॲप</string>
     <string name="share_plain">साधी लिंक शेअर करा</string>
-    <string name="share_sub_stashista">अॅपमध्ये उघडते</string>
+    <string name="share_sub_stashista">ॲपमध्ये उघडते</string>
     <string name="share_sub_plain">फक्त वेब पत्ता</string>
     <string name="share_warn_secret">या लिंकमध्ये खाजगी कोड असू शकतो. तरीही शेअर करायची?</string>
     <string name="share_warn_local">ही लिंक तुमच्या स्वतःच्या नेटवर्कवरचा पत्ता आहे, त्यामुळे इतरांना उघडणार नाही. तरीही शेअर करायची?</string>
     <string name="share_warn_tick">तरीही शेअर करा</string>
-    <string name="share_too_long">ही लिंक अॅपमध्ये उघडायला खूप मोठी आहे. साधी लिंक तरीही शेअर करता येईल.</string>
-    <string name="share_no_app">शेअर करायला कोणतंही अॅप नाही</string>
+    <string name="share_too_long">ही लिंक ॲपमध्ये उघडायला खूप मोठी आहे. साधी लिंक तरीही शेअर करता येईल.</string>
+    <string name="share_no_app">शेअर करायला कोणतंही ॲप नाही</string>
 
     <!-- Add to profile -->
     <string name="profile_add_title">कलेक्शनमध्ये जोडा</string>
@@ -147,16 +146,16 @@
     </plurals>
 
     <!-- Opening a received link or file -->
-    <string name="import_link_not_ours">ही लिंक आपल्या अॅपची नाही.</string>
-    <string name="import_link_newer">ही लिंक अॅपच्या नवीन व्हर्जनने बनवली आहे. उघडायला अॅप अपडेट करा.</string>
+    <string name="import_link_not_ours">ही लिंक आपल्या ॲपची नाही.</string>
+    <string name="import_link_newer">ही लिंक ॲपच्या नवीन व्हर्जनने बनवली आहे. उघडायला ॲप अपडेट करा.</string>
     <string name="import_link_too_large">ही लिंक सुरक्षितपणे उघडायला खूप मोठी आहे.</string>
     <string name="import_link_damaged">ही लिंक खराब झाली आहे किंवा अर्धी आली आहे.</string>
-    <string name="import_link_nothing">या लिंकमध्ये अॅपला उघडता येईल असं काही नाही.</string>
-    <string name="import_link_bad_address">ही लिंक अशा पत्त्यावर जाते जो अॅप उघडत नाही.</string>
-    <string name="import_file_not_ours">ही फाइल आपल्या अॅपची नाही.</string>
+    <string name="import_link_nothing">या लिंकमध्ये ॲपला उघडता येईल असं काही नाही.</string>
+    <string name="import_link_bad_address">ही लिंक अशा पत्त्यावर जाते जो ॲप उघडत नाही.</string>
+    <string name="import_file_not_ours">ही फाइल आपल्या ॲपची नाही.</string>
     <string name="import_file_backup">हा बॅकअप आहे. तो सेटिंग्ज → बॅकअप मधून उघडा.</string>
-    <string name="import_file_newer">ही फाइल अॅपच्या नवीन व्हर्जनने बनवली आहे. उघडायला अॅप अपडेट करा.</string>
+    <string name="import_file_newer">ही फाइल ॲपच्या नवीन व्हर्जनने बनवली आहे. उघडायला ॲप अपडेट करा.</string>
     <string name="import_file_too_large">ही फाइल सुरक्षितपणे उघडायला खूप मोठी आहे.</string>
     <string name="import_file_damaged">ही फाइल खराब आहे. पाठवणाऱ्याला पुन्हा शेअर करायला सांगा.</string>
-    <string name="import_file_nothing">या फाइलमध्ये अॅपला उघडता येईल अशी लिंक नाही.</string>
+    <string name="import_file_nothing">या फाइलमध्ये ॲपला उघडता येईल अशी लिंक नाही.</string>
 </resources>

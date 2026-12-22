@@ -1,5 +1,6 @@
 package com.stashista.app
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -32,6 +33,7 @@ import com.stashista.core.model.SaveSource
 import com.stashista.core.model.ShareConfig
 import com.stashista.core.model.SiteNames
 import com.stashista.core.model.UrlUtils
+import com.stashista.core.ui.AppLanguage
 import com.stashista.core.model.shelf.Detected
 import com.stashista.core.model.shelf.Shelf
 import com.stashista.core.model.shelf.SmartInput
@@ -54,6 +56,8 @@ class ShareCardActivity : ComponentActivity() {
     private val model by viewModels<ShareCardModel> {
         viewModelFactory { initializer { ShareCardModel(app.container.services, app.container.scope, app.container.incoming) } }
     }
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folders_title">फ़ोल्डर</string>
+    <string name="folders_new">नया फ़ोल्डर</string>
+    <string name="folders_tidy">सारे लिंक ठीक से लगाएँ</string>
+    <string name="folders_more">शेयर और कलेक्शन</string>
+    <string name="folders_share_all">सारे लिंक शेयर करें</string>
+    <string name="folders_new_collection">नया कलेक्शन</string>
+    <string name="folders_my_collections">मेरे कलेक्शन</string>
+    <string name="folders_received_collections">मिले हुए कलेक्शन</string>
+    <string name="folders_sorting">%2$d में से %1$d लिंक छाँटे जा रहे हैं</string>
+    <string name="folders_notice_created">“%1$s” बना दिया</string>
+    <string name="folders_notice_renamed">नया नाम “%1$s”</string>
+    <string name="folders_notice_moved">“%1$s” ले जाया गया</string>
+    <string name="folders_notice_deleted">“%1$s” डिलीट हो गया</string>
+    <string name="folders_notice_create_failed">फ़ोल्डर नहीं बन सका। %1$s</string>
+    <string name="folders_notice_rename_failed">फ़ोल्डर का नाम नहीं बदल सका। %1$s</string>
+    <string name="folders_notice_move_failed">फ़ोल्डर नहीं ले जाया जा सका। %1$s</string>
+    <string name="folders_notice_delete_failed">फ़ोल्डर डिलीट नहीं हो सका। %1$s</string>
+    <string name="folders_notice_ai_off">पहले सेटिंग में AI चालू करें और API key जोड़ें।</string>
+    <string name="folders_organized_none">सब पहले से ठीक लगा है – कोई नया लिंक नहीं</string>
+    <string name="folders_organized_well">सब पहले से ठीक लगा है</string>
+    <plurals name="folders_organized_added">
+        <item quantity="one">%d लिंक पुराने फ़ोल्डर में जोड़ा</item>
+        <item quantity="other">%d लिंक पुराने फ़ोल्डर में जोड़े</item>
+    </plurals>
+    <string name="folders_organized_rules">नियमों से छाँटा: %1$s</string>
+    <string name="folders_organized_ai_unavailable">AI नहीं मिला – नियमों से छाँटा: %1$s</string>
+    <plurals name="folders_organized_turn_on">
+        <item quantity="one">सब पहले से ठीक लगा है (%d लिंक को विषय से छाँटने के लिए AI चालू करें)</item>
+        <item quantity="other">सब पहले से ठीक लगा है (%d लिंक को विषय से छाँटने के लिए AI चालू करें)</item>
+    </plurals>
+    <string name="folders_notice_busy">छाँटना पहले से चल रहा है।</string>
+    <string name="folders_notice_nothing">यहाँ भेजने के लिए कोई लिंक नहीं है।</string>
+    <string name="folders_move_title">“%1$s” को कहाँ ले जाएँ</string>
+    <string name="folders_move_confirm">ले जाएँ</string>
+    <string name="folders_move_top">सबसे ऊपर ले जाएँ</string>
+    <string name="folders_cancel">रहने दें</string>
+    <string name="folders_menu">फ़ोल्डर के विकल्प</string>
+    <string name="folders_menu_organize">ठीक से लगाएँ</string>
+    <string name="folders_menu_send">फ़ोल्डर AI को भेजें</string>
+    <string name="folders_menu_new">अंदर नया फ़ोल्डर</string>
+    <string name="folders_menu_rename">नाम बदलें</string>
+    <string name="folders_menu_delete">डिलीट करें</string>
+    <string name="folders_ask_ai_title">AI से छाँटें?</string>
+    <string name="folders_ask_phone_title">फ़ोल्डर ठीक से लगाएँ?</string>
+    <plurals name="folders_ask_goes_out">
+        <item quantity="one">%1$d लिंक %2$s को भेजा जाएगा।</item>
+        <item quantity="other">%1$d लिंक %2$s को भेजे जाएँगे।</item>
+    </plurals>
+    <string name="folders_ask_keeps">AI विषय वाले फ़ोल्डर जोड़ सकता है। वह आपके चुने फ़ोल्डर से कोई लिंक नहीं निकालता और आपके फ़ोल्डर कभी डिलीट नहीं करता।</string>
+    <string name="folders_ask_phone_body">लिंक इसी फ़ोन पर आसान नियमों से छाँटे जाते हैं। कुछ नहीं भेजा जाता। आपके अपने फ़ोल्डर वैसे ही रहते हैं।</string>
+    <string name="folders_ask_ai">AI से छाँटें</string>
+    <string name="folders_ask_phone">इसी फ़ोन पर छाँटें</string>
+    <string name="folder_all">सब</string>
+    <string name="folder_subfolder">अंदर का फ़ोल्डर, %1$s</string>
+    <string name="folder_subfolder_title">अंदर का फ़ोल्डर दिखाएँ</string>
+    <string name="folder_sort_newest">नए पहले</string>
+    <string name="folder_sort_oldest">पुराने पहले</string>
+    <string name="folder_sort_title">अ से ज्ञ</string>
+    <string name="folder_price">दाम</string>
+    <string name="folder_open">“%1$s” खोलें</string>
+    <string name="folder_remove_tag">%1$s टैग हटाएँ</string>
+    <string name="folder_shown">%2$d में से %1$d लिंक</string>
+    <string name="folder_products">सामान · %1$d</string>
+    <string name="folder_links">लिंक · %1$d</string>
+    <string name="folder_empty_title">यह फ़ोल्डर खाली है।</string>
+    <string name="folder_empty_body">किसी लिंक को दबाकर रखें, फिर “और फ़ोल्डर में भी रखें” चुनें।</string>
+    <string name="folder_no_match_title">यहाँ कुछ नहीं मिला।</string>
+    <string name="folder_no_match_body">और लिंक देखने के लिए फ़िल्टर बदलें।</string>
+    <string name="folder_show_all">सारे लिंक दिखाएँ</string>
+    <string name="folder_error">यह फ़ोल्डर नहीं खुल सका।</string>
+    <plurals name="folder_creators">
+        <item quantity="one">%d बनाने वाला</item>
+        <item quantity="other">%d बनाने वाले</item>
+    </plurals>
+</resources>
