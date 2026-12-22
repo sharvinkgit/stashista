@@ -1,11 +1,10 @@
 package com.stashista.feature.folders
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +17,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.Spacing
+import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.FolderDeleteImpact
 import com.stashista.core.model.FolderDeleteMode
 import com.stashista.core.model.FolderNormalizer
@@ -26,6 +26,11 @@ import com.stashista.core.ui.FolderAction
 import com.stashista.core.ui.FolderDeleteDialog
 import com.stashista.core.ui.FolderNameDialog
 import com.stashista.core.ui.FolderPicker
+import com.stashista.core.ui.shell.AppSheet
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PrimaryButton
+import com.stashista.core.ui.shell.ToastHost
+import com.stashista.core.ui.shell.ToastMessage
 
 internal fun String.parentOf(): String? = substringBeforeLast('/', "").ifEmpty { null }
 internal fun String.nameOf(): String = substringAfterLast('/')
@@ -75,52 +80,39 @@ private fun MoveDialog(path: String, folders: List<String>, onMove: (String?) ->
     val targets = remember(path, folders) {
         folders.filterNot { it.equals(path, true) || it.startsWith("$path/", ignoreCase = true) }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.folders_move_title, FolderNormalizer.nameOf(path))) },
-        text = {
-            Column {
-                if (path.contains('/')) {
-                    TextButton({ onMove(null) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                        Text(stringResource(R.string.folders_move_top))
-                    }
-                }
-                FolderPicker(targets, chosen, { chosen = it }, onCreate = {}, modifier = Modifier.heightIn(max = 360.dp))
-            }
-        },
-        confirmButton = {
-            TextButton({ chosen.firstOrNull()?.let(onMove) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = chosen.isNotEmpty()) {
-                Text(stringResource(R.string.folders_move_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.folders_cancel)) }
-        },
-    )
+    AppSheet(stringResource(R.string.folders_move_title, FolderNormalizer.nameOf(path)), onDismiss) {
+        if (path.contains('/')) {
+            OutlineButton(stringResource(R.string.folders_move_top), { onMove(null) }, Modifier.fillMaxWidth())
+        }
+        FolderPicker(targets, chosen, { chosen = it }, onCreate = {}, modifier = Modifier.heightIn(max = 360.dp))
+        PrimaryButton(
+            stringResource(R.string.folders_move_confirm), { chosen.firstOrNull()?.let(onMove) },
+            Modifier.fillMaxWidth().padding(top = Spacing.s), enabled = chosen.isNotEmpty(),
+        )
+    }
 }
 
-/** Pick the folder for Move (one) or Add to other folders (several) from the link menu. */
+/** Asked before anything is sorted; says how many links leave the phone and to whom. */
 @Composable
-internal fun LinkFolderDialog(multi: Boolean, folders: List<String>, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
-    var chosen by rememberSaveable { mutableStateOf(emptySet<String>()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (multi) R.string.folders_tags_title else R.string.folders_move_title_link)) },
-        text = {
-            FolderPicker(
-                folders, chosen, { chosen = it }, onCreate = {}, modifier = Modifier.heightIn(max = 400.dp),
-                multi = multi, mainFolder = mainFolder.takeIf { multi },
-            )
-        },
-        confirmButton = {
-            TextButton({ onDone(chosen) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = chosen.isNotEmpty()) {
-                Text(stringResource(if (multi) R.string.folders_tags_confirm else R.string.folders_move_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.folders_cancel)) }
-        },
-    )
+internal fun SortQuestionSheet(question: SortQuestion, onConfirm: (onPhone: Boolean) -> Unit, onDismiss: () -> Unit) {
+    val colors = StashistaTheme.colors
+    val ai = question.goingOut > 0
+    val names = android.icu.text.ListFormatter.getInstance().format(question.companies)
+    AppSheet(stringResource(if (ai) R.string.folders_ask_ai_title else R.string.folders_ask_phone_title), onDismiss) {
+        val lines = if (ai) listOf(
+            pluralStringResource(R.plurals.folders_ask_goes_out, question.goingOut, question.goingOut, names),
+            stringResource(R.string.folders_ask_keeps),
+        )
+        else listOf(stringResource(R.string.folders_ask_phone_body))
+        lines.forEach {
+            Text(it, Modifier.padding(bottom = Spacing.s), style = MaterialTheme.typography.bodyMedium, color = colors.text2)
+        }
+        PrimaryButton(stringResource(if (ai) R.string.folders_ask_ai else R.string.folders_ask_phone), { onConfirm(false) }, Modifier.fillMaxWidth())
+        if (ai && question.send == null) {
+            OutlineButton(stringResource(R.string.folders_ask_phone), { onConfirm(true) }, Modifier.fillMaxWidth().padding(top = Spacing.s))
+        }
+        OutlineButton(stringResource(R.string.folders_cancel), onDismiss, Modifier.fillMaxWidth().padding(top = Spacing.s))
+    }
 }
 
 @Composable
@@ -164,7 +156,7 @@ internal class FolderDialogState(kind: FolderAction? = null, path: String = "") 
 @Composable
 internal fun rememberFolderDialogState(): FolderDialogState = rememberSaveable(saver = FolderDialogState.Saver) { FolderDialogState() }
 
-/** Shows [notice] and [problem] as one snackbar at a time, then tells the view model they were shown. */
+/** Shows [notice] and [problem] as one message at a time, then tells the view model they were shown. */
 @Composable
 internal fun NoticeHost(
     notice: FolderNotice?,
@@ -173,16 +165,11 @@ internal fun NoticeHost(
     onProblemShown: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
     val noticeText = notice?.text()
     val problemText = problem?.let { com.stashista.core.ui.failureText(it) }
-    androidx.compose.runtime.LaunchedEffect(noticeText) {
-        if (noticeText != null) { snackbar.showSnackbar(noticeText); onNoticeShown() }
-    }
-    androidx.compose.runtime.LaunchedEffect(problemText) {
-        if (problemText != null) { snackbar.showSnackbar(problemText); onProblemShown() }
-    }
-    androidx.compose.material3.SnackbarHost(snackbar, modifier)
+    val text = noticeText ?: problemText
+    val message = remember(text) { text?.let { ToastMessage(it) } }
+    ToastHost(message, { if (noticeText != null) onNoticeShown() else onProblemShown() }, modifier.padding(bottom = Spacing.s))
 }
 
 /** J08, in v1.2's words (AiOrganizer.bulkMessage). */

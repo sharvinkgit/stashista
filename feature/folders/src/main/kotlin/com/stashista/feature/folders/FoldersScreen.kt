@@ -1,28 +1,21 @@
 package com.stashista.feature.folders
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +33,8 @@ import com.stashista.core.ui.FolderAction
 import com.stashista.core.ui.FolderBrowser
 import com.stashista.core.ui.rememberFolderBrowserState
 import com.stashista.core.ui.validateFolderName
+import com.stashista.core.ui.shell.IconTouch
+import com.stashista.core.ui.shell.TitleBar
 
 /** The Folders tab: the library's tree. A creator folder (Users, Channels) opens the creator list (I11). */
 @Composable
@@ -47,34 +42,23 @@ fun FoldersScreen(services: AppServices, nav: AppNavigator) {
     val vm: FoldersViewModel = viewModel(factory = viewModelFactory { initializer { FoldersViewModel(services) } })
     val browser = rememberFolderBrowserState()
     val dialog = rememberFolderDialogState()
-    val tree by vm.tree.collectAsStateWithLifecycle()
-    val folders by vm.folders.collectAsStateWithLifecycle()
-    val notice by vm.notice.collectAsStateWithLifecycle()
-    val problem by vm.problem.collectAsStateWithLifecycle()
-    val organize by vm.organize.collectAsStateWithLifecycle()
+    val tree = vm.tree.collectAsStateWithLifecycle().value
+    val folders = vm.folders.collectAsStateWithLifecycle().value
+    val notice = vm.notice.collectAsStateWithLifecycle().value
+    val problem = vm.problem.collectAsStateWithLifecycle().value
+    val organize = vm.organize.collectAsStateWithLifecycle().value
+    val question = vm.question.collectAsStateWithLifecycle().value
     val colors = StashistaTheme.colors
     OrganizeResultEffect(organize, vm::organizeFinished)
 
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+    Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = Spacing.screenEdge, end = Spacing.xs),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                Text(
-                    stringResource(R.string.folders_title), Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall, color = colors.text,
-                )
+            TitleBar(stringResource(R.string.folders_title), nav::back) {
                 if (SourceAbility.ORGANIZE in vm.abilities) {
-                    IconButton({ vm.organize(null) }, Modifier.size(Spacing.touchTarget), enabled = !organize.running) {
-                        Icon(StashistaIcons.Tidy, stringResource(R.string.folders_tidy), tint = colors.text)
-                    }
+                    IconTouch(StashistaIcons.Tidy, stringResource(R.string.folders_tidy), { vm.organize(null) })
                 }
                 if (SourceAbility.EDIT_FOLDERS in vm.abilities) {
-                    IconButton({ dialog.open(FolderAction.NEW_SUBFOLDER, "") }, Modifier.size(Spacing.touchTarget)) {
-                        Icon(StashistaIcons.Add, stringResource(R.string.folders_new), tint = colors.text)
-                    }
+                    IconTouch(StashistaIcons.Add, stringResource(R.string.folders_new), { dialog.open(FolderAction.NEW_SUBFOLDER, "") })
                 }
             }
             if (organize.running) {
@@ -104,6 +88,7 @@ fun FoldersScreen(services: AppServices, nav: AppNavigator) {
         NoticeHost(notice, problem, vm::noticeShown, vm::problemShown, Modifier.align(Alignment.BottomCenter))
     }
 
+    question?.let { SortQuestionSheet(it, vm::confirm, vm::cancelQuestion) }
     dialog.kind?.let { kind ->
         FolderActionDialog(
             kind, dialog.path, tree, folders, vm::impact,
