@@ -144,7 +144,8 @@ class SavedProfileFolderSource(
     private fun readLinks(d: SQLiteDatabase): List<LinkItem> =
         d.rawQuery(
             "SELECT id, url, title, description, category, folders, price_now, price_was, price_currency, sold_out, price_approx, " +
-                "image_url, (SELECT received_at FROM saved_profiles WHERE id = ?) FROM saved_links WHERE profile_id = ? ORDER BY id",
+                "image_url, (SELECT received_at FROM saved_profiles WHERE id = ?), creator_site, creator_handle " +
+                "FROM saved_links WHERE profile_id = ? ORDER BY id",
             arrayOf(id.toString(), id.toString()),
         ).use { c ->
             val out = ArrayList<LinkItem>(c.count.coerceAtLeast(0))
@@ -167,6 +168,8 @@ class SavedProfileFolderSource(
                     originalPrice = display(if (c.isNull(7)) null else c.getString(7), if (c.isNull(8)) null else c.getString(8)),
                     priceApprox = c.getInt(10) != 0,
                     soldOut = c.getInt(9) != 0,
+                    // Read back so that passing the collection on keeps the creator.
+                    creatorId = if (c.isNull(13) || c.isNull(14)) null else "${c.getString(13)}:${c.getString(14)}",
                     createdAt = at,
                     updatedAt = at,
                 )
