@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -73,25 +72,8 @@ fun facetName(facet: Facet): Int = when (facet) {
     Facet.STOCK -> R.string.filter_stock
 }
 
-/** "Sort by": one choice. The sheet closes on [onChoose]. */
-@Composable
-fun SortChoices(options: List<ShelfSort>, chosen: ShelfSort, onChoose: (ShelfSort) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(bottom = Sizes.sheetBottom)) {
-        SheetTitle(stringResource(R.string.filter_sort_by))
-        LazyColumn {
-            items(options) { sort ->
-                val on = sort == chosen
-                ChoiceRow(on, Modifier.selectable(on, role = Role.RadioButton) { onChoose(sort) }) {
-                    Mark(on, box = false)
-                    ChoiceName(stringResource(sortName(sort)), on, Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
 /**
- * One filter: tick boxes, how many each choice gives, and the "Show 8 items" button, which stays at the bottom.
+ * One filter, shown in a [com.stashista.core.ui.shell.PlainSheet]: tick boxes, how many each choice gives, and the "Show 8 items" button, which stays at the bottom.
  * [shown] is the size of the list as filtered now; [videos] words the button for the Videos list.
  */
 @Composable
@@ -111,7 +93,7 @@ fun FilterChoices(
             items(choices, key = { it.value }) { choice ->
                 val on = choice.value in picked
                 ChoiceRow(on, Modifier.toggleable(on, role = Role.Checkbox) { onToggle(choice.value) }) {
-                    Mark(on, box = true)
+                    Mark(on)
                     ChoiceName(choice.value, on, Modifier.weight(1f))
                     Text(
                         choice.count.toString(),
@@ -189,23 +171,16 @@ private fun ChoiceName(text: String, chosen: Boolean, modifier: Modifier) {
     )
 }
 
-/** A tick box, or for one-of-many just the tick. */
 @Composable
-private fun Mark(on: Boolean, box: Boolean) {
+private fun Mark(on: Boolean) {
     val colors = StashistaTheme.colors
     val shape = RoundedCornerShape(6.dp)
     Box(
-        Modifier.size(20.dp).then(
-            if (!box) {
-                Modifier
-            } else {
-                Modifier
-                    .then(if (on) Modifier.background(colors.action, shape) else Modifier)
-                    .border(2.dp, if (on) colors.primary else colors.outline, shape)
-            },
-        ),
+        Modifier.size(20.dp)
+            .then(if (on) Modifier.background(colors.action, shape) else Modifier)
+            .border(2.dp, if (on) colors.primary else colors.outline, shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (on) Icon(StashistaIcons.Check, null, Modifier.size(16.dp), tint = if (box) colors.onAction else colors.primary)
+        if (on) Icon(StashistaIcons.Check, null, Modifier.size(16.dp), tint = colors.onAction)
     }
 }

@@ -3,6 +3,7 @@ package com.stashista.core.ui.shell
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,6 @@ import com.stashista.core.ui.R
  *
  * @param maxHeight [Sizes.SHEET_HEIGHT], or [Sizes.ADD_SHEET_HEIGHT] for Add.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSheet(
     title: String,
@@ -54,6 +54,19 @@ fun AppSheet(
     modifier: Modifier = Modifier,
     maxHeight: Float = Sizes.SHEET_HEIGHT,
     content: @Composable ColumnScope.() -> Unit,
+) = PlainSheet(onDismiss, modifier, maxHeight) { SheetPanel(title, onDismiss, content = content) }
+
+/**
+ * The sheet's window alone, for content that brings its own heading and scrolling, such as
+ * [com.stashista.core.ui.filter.FilterChoices].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlainSheet(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    maxHeight: Float = Sizes.SHEET_HEIGHT,
+    content: @Composable () -> Unit,
 ) {
     // Read out here: inside the sheet's window the size is the sheet's own.
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
@@ -68,7 +81,7 @@ fun AppSheet(
         scrimColor = ThevaFixed.scrim,
         dragHandle = null,
     ) {
-        ScaledText { SheetPanel(title, onDismiss, Modifier.heightIn(max = window * maxHeight), content) }
+        ScaledText { Box(Modifier.heightIn(max = window * maxHeight)) { content() } }
     }
 }
 

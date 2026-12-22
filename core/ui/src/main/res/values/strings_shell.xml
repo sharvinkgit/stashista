@@ -7,6 +7,10 @@
     <string name="shell_refresh">Refresh</string>
     <string name="shell_refreshing">Refreshing</string>
     <string name="shell_profile">Your profile</string>
+    <plurals name="shell_cart">
+        <item quantity="one">Cart, %d item</item>
+        <item quantity="other">Cart, %d items</item>
+    </plurals>
     <string name="shell_back">Back</string>
     <string name="shell_close">Close</string>
     <string name="shell_clear_search">Clear search</string>
