@@ -80,29 +80,27 @@ One earlier session with the software GPU (SwiftShader) gave a 30-36 ms median o
 **Not fixed, for P6-03 on a real phone:** Home and the folder page have the worst slow tail (P90 over the budget). The grid itself is correct (stable keys, filtering off the main thread). Cheap candidates, none proved: `LinkTile` and `LinkImage` each call `SiteNames.nameOf` per tile, and `LinkImage` builds a new `ImageRequest` on every recomposition. The seed has no pictures, so Coil's real cost is not in these numbers. Needs a Perfetto trace on a phone first.
 **Not measured:** time until the list is on screen (the app does not call `reportFullyDrawn`), warm start, memory, a real phone, pictures.
 
-## T6-19 speed with a large library (22 Dec 2026)
-**Android 16 emulator numbers again (`medium_phone`, x86_64, 4 cores, 2 GB, host GPU), not a phone.** The PC also ran a second builder's emulator and builds for most of the session (CPU often 100%, under 1 GB free), so only large differences mean anything.
+## T6-19 speed with a large library (22-23 Dec 2026)
+**Android 16 emulator numbers again (`medium_phone`, x86_64, 4 cores, 2 GB, host GPU), not a phone.**
 
-- **Build:** `benchmarkRelease` (minified). The seed now gives every link one of 200 pictures (1080 x 1080 JPEG files on the phone itself, so nothing is fetched). Screens were driven with `adb` and read with `dumpsys gfxinfo`, not with Macrobenchmark, so these frame times cannot be compared with the P2-18 table (they include waiting for the emulated GPU).
-- **Bringing in 5,000 links from a bookmarks file (empty library):** before, 2,493 of 5,000 after 522 s (not finished, and slowing as the queue grew); after, all 5,000 in 96 s. The test addresses do not exist, so every row stayed in the queue: the worst case.
+- **Build:** `benchmarkRelease` (minified). The seed now gives every link one of 200 pictures (1080 x 1080 JPEG files on the phone itself, so nothing is fetched). Screens were driven with `adb` and read with `dumpsys gfxinfo`, not with Macrobenchmark, so frame times cannot be compared with the P2-18 table.
+- **Old and new:** "old" is phase/final before this task; "new" is this task merged with the newest phase/final (app lock, security, accessibility). Both were run one after the other on a quiet PC.
+
+| Step | Old | New |
+|---|---|---|
+| Cold start, 5,000 links with pictures (median of 10) | 731 ms | 609 ms |
+| Home scroll, late frames (3 runs) | 9 to 10% | 4 to 5% |
+| Home scroll, frame P50 / P90 / P99 ms | 17-21 / 32-34 / 121-150 | 17 / 24-30 / 65-85 |
+| Bringing in 5,000 bookmarks, empty library | 506 s | 28 s |
+
+The import addresses do not exist, so every row stayed in the queue: the worst case. Screen code was not changed by this task, so do not credit it with the scroll and start differences.
+
 - **Cause and fix:** the waiting queue was read whole up to three times per link (duplicate check, progress count, "is the row still there"). Now `PendingRepository.hasKey` and `get` (new, with defaults) answer it: `SqlitePendingRepository` keeps the keys it has read in memory, reads only newer rows (ids are never used twice, so rows from a restore are found too) and confirms every hit in the table. No schema change. The progress total uses `observeCount`.
 - **Also fixed:** `pending.next` passed one `?` per finished row. SQLite before 3.32 (Android 11 and older) allows 999 by default, so a long queue would have stopped there. Not reproduced on an old device.
 
-| Screen or step (5,000 links with pictures) | Old build | New build |
-|---|---|---|
-| Cold start, 0 links (median of 10) | 667 ms | 586 ms |
-| Cold start, 5,000 links (median of 10) | 785 ms | 831 ms |
-| Home scroll, frame P50 / P90 / P99 ms | 48 / 105 / 300 | 44 / 105 / 350 |
-| Shopping scroll | 48 / 121 / 300 | 46 / 113 / 200 |
-| Filter sheet, open and close 5 times | 53 / 150 / 400 | 32 / 77 / 250 |
-| 12 tab changes | 34 / 89 / 150 | 34 / 61 / 250 |
-| Typing 10 letters in search | 65 / 121 / 350 | 32 / 113 / 250 |
-| App memory (PSS) after scrolling pictures | 101 to 146 MB | 134 to 136 MB |
-| Preview of a 20,000-link collection file | about 13 s | about 10 s |
+Measured once, earlier, on the new code before the merge and while the PC was busy (CPU often 100%), so treat as rough only: cold start with 0 links 586 ms; app memory after scrolling pictures about 135 MB; preview of a 20,000-link collection file 10 to 13 s. Scrolling Shopping, the filter sheet, tab changes and typing in search gave 50 to 90% late frames on that busy PC; the same PC gave Home 47 to 72% then and 4 to 5% when quiet, so those runs say nothing about the app.
 
-Screen code did not change: the differences in the table are the busy PC, not the app. Scrolling is well over 16.7 ms here at the median too; P2-18 found about 8 ms of processor time per frame, so check on a phone before changing any screen.
-
-**Not measured:** a real phone, Android 8 to 11, pictures fetched from the network, an import whose pages really load, scrolling while an import runs (every saved page reloads the whole library for the screen that is open).
+**Not measured:** Shopping, filter sheet, tabs and search on a quiet PC; a real phone; Android 8 to 11; pictures fetched from the network; an import whose pages really load; scrolling while an import runs (every saved page reloads the whole library for the screen that is open).
 
 ## Hardening follow-ups (security review of P2-15)
 - Fill preview shows personal values: hide from recents/screenshots (`FLAG_SECURE`) as SECURITY_PLAN asks.
