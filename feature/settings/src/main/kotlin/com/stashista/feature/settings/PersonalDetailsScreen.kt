@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,6 +59,7 @@ import com.stashista.core.ui.SecureWindow
 import com.stashista.core.ui.EmptyState
 import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.failureText
+import com.stashista.core.ui.shell.TitleBar
 
 /**
  * The editor is drawn in the page, not in a dialog, so it can be tested and shown without a window. Drafts live in
@@ -88,18 +88,7 @@ internal fun PersonalDetailsPage(
     BackHandler { if (editing != null) editing = null else onBack() }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = Spacing.xs, end = Spacing.screenEdge),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onBack, Modifier.defaultMinSize(Spacing.touchTarget, Spacing.touchTarget)) {
-                Icon(StashistaIcons.Back, stringResource(R.string.personal_back), tint = colors.text)
-            }
-            Text(
-                stringResource(R.string.personal_title), Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall, color = colors.text,
-            )
-        }
+        TitleBar(stringResource(R.string.personal_title), onBack)
         LoadContent(
             details, actions::retry, stringResource(R.string.personal_error),
             isEmpty = { it.fields.isEmpty() && it.unreadable == 0 && editing == null },
@@ -153,16 +142,14 @@ internal fun PersonalDetailsPage(
     }
 
     deleting?.let { field ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.personal_delete_title, field.label)) },
-            text = { Text(stringResource(R.string.personal_delete_body)) },
-            confirmButton = {
-                TextButton({ actions.delete(field.id); shown = shown - field.id; deleting = null }) {
-                    Text(stringResource(R.string.personal_delete), color = StashistaTheme.colors.error)
-                }
-            },
-            dismissButton = { TextButton({ deleting = null }) { Text(stringResource(R.string.personal_cancel)) } },
+        ConfirmDialog(
+            title = stringResource(R.string.personal_delete_title, field.label),
+            body = stringResource(R.string.personal_delete_body),
+            yes = stringResource(R.string.personal_delete),
+            no = stringResource(R.string.personal_cancel),
+            onYes = { actions.delete(field.id); shown = shown - field.id; deleting = null },
+            onNo = { deleting = null },
+            danger = true,
         )
     }
 }

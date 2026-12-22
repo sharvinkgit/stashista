@@ -8,6 +8,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AiJob
+import com.stashista.core.model.AiKeyChoice
+import com.stashista.core.model.AiReach
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import com.stashista.core.model.AiKeyInfo
 import com.stashista.core.model.AiSettingsState
 import com.stashista.core.model.AiStop
@@ -35,8 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The text field itself is not driven here: a text field in Robolectric never goes idle. The key paths are tested at ViewModel
- * level, and the page is tested with state fed in (no typing).
+ * The key paths are tested at ViewModel level, and the pages with state fed in.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h2400dp")
@@ -345,8 +351,9 @@ class AiSettingsTest {
         override fun setAiOn(on: Boolean) { calls += "on:$on" }
         override fun setAutoSort(on: Boolean) { calls += "auto:$on" }
         override fun setSortReels(on: Boolean) { calls += "reels:$on" }
-        override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit) { calls += "add" }
-        override fun testSecret(secret: String) { calls += "testSecret" }
+        override fun allowCompanies(companies: Collection<String>, allowed: Boolean) { calls += "allow:$companies:$allowed" }
+        override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, provider: String, replaces: Long?, onAdded: () -> Unit) { calls += "add:$provider" }
+        override fun testSecret(secret: String, company: String) { calls += "testSecret:$company" }
         override fun setKeyEnabled(id: Long, enabled: Boolean) { calls += "enable:$id:$enabled" }
         override fun move(id: Long, up: Boolean) { calls += "move:$id:$up" }
         override fun askDelete(id: Long?) { calls += "ask:$id" }
@@ -371,15 +378,14 @@ class AiSettingsTest {
             usedToday = 7,
             testResult = KeyTest.Works("llama", "OK"),
         )
-        rule.setContent { StashistaTheme { AiSettingsContent(AiSettingsUi(state, testedKey = 1), now = 1_000L, notice = null, actions = recorder, onBack = {}) } }
-        rule.onNodeWithText("Ends in 6789").assertIsDisplayed()
+        rule.setContent { StashistaTheme { KeysContent(AiSettingsUi(state, testedKey = 1), now = 1_000L, notice = null, actions = recorder, onBack = {}) } }
+        assertEquals(0, rule.onAllNodesWithTextCount("6789")) // nothing of a key is shown
+        assertEquals(4, rule.onAllNodesWithTextCount("key · saved"))
         rule.onNodeWithText("Working").assertIsDisplayed()
         rule.onNodeWithText("Resting until", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Not working", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Can't be read", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Connected. Model llama replied: OK").assertIsDisplayed()
-        rule.onNodeWithText("AI is on. 7 of 100 requests used today.").assertIsDisplayed()
-        rule.onNodeWithText("AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to Groq.").assertIsDisplayed()
         rule.onNodeWithContentDescription("Remove Main").performClick()
         rule.onNodeWithContentDescription("Move Spare up").performClick()
         rule.onNodeWithText("Model choice").performClick()
@@ -388,7 +394,7 @@ class AiSettingsTest {
 
     @Test fun aRestThatHasEndedIsNotShown() {
         val state = AiSettingsState(keys = listOf(AiKeyInfo(2, "groq", "Spare", "1111", true, KeyState.OK, 5_000L)), settings = AppSettings(aiOn = true))
-        rule.setContent { StashistaTheme { AiSettingsContent(AiSettingsUi(state), now = 9_000L, notice = null, actions = Recorder(), onBack = {}) } }
+        rule.setContent { StashistaTheme { KeysContent(AiSettingsUi(state), now = 9_000L, notice = null, actions = Recorder(), onBack = {}) } }
         rule.onNodeWithText("Working").assertIsDisplayed()
         assertTrue(rule.onAllNodesWithTextCount("Resting until") == 0)
     }
@@ -398,8 +404,80 @@ class AiSettingsTest {
 
     @Test fun anUnusedModelListShowsTheAutomaticChoice() {
         val state = AiSettingsState(modelsOpen = true, models = ModelList(listOf("a"), 0))
-        rule.setContent { StashistaTheme { AiSettingsContent(AiSettingsUi(state), now = 0, notice = null, actions = Recorder(), onBack = {}) } }
+        rule.setContent { StashistaTheme { KeysContent(AiSettingsUi(state), now = 0, notice = null, actions = Recorder(), onBack = {}) } }
         rule.onNodeWithText("Sorting: Automatic").assertIsDisplayed()
         rule.onNodeWithText("Prices: Automatic").assertIsDisplayed()
+    }
+
+    private val choices = listOf(
+        AiKeyChoice("groq", "Groq", "https://console.groq.com/keys", keyPrefix = "gsk_"),
+        AiKeyChoice("cloudflare", "Cloudflare", "https://dash.cloudflare.com", needsAccount = true),
+        AiKeyChoice("openrouter", "OpenRouter", "https://openrouter.ai", keyPrefix = "sk-or-v1-", companies = listOf("OpenRouter", "Decart")),
+    )
+
+    @Test fun aKnownKeyShapeNamesItsCompany_otherwiseThePageAsks() {
+        val recorder = Recorder()
+        rule.setContent { StashistaTheme { KeysContent(AiSettingsUi(choices = choices), now = 0, notice = null, actions = recorder, onBack = {}) } }
+        val field = rule.onNode(hasSetTextAction() and hasText("API key"))
+        rule.onNodeWithText("Which company is this key from?").assertExists()
+        field.performTextInput("gsk_fake")
+        rule.onNodeWithText("This is a Groq key.").assertExists()
+        rule.onNodeWithText("Which company is this key from?").assertDoesNotExist()
+        field.performTextClearance()
+        field.performTextInput("fake-unknown-key")
+        rule.onNodeWithText("Test").performScrollTo().performClick() // no company chosen: nothing is sent
+        rule.onNodeWithText("Choose the company").assertExists()
+        assertTrue(recorder.calls.isEmpty())
+        rule.onNodeWithText("Cloudflare").performScrollTo().performClick()
+        rule.onNodeWithText("Account ID").assertExists()
+    }
+
+    @Test fun savingAKeyOfAnotherCompanyAsksFirstWithItsNames() {
+        val recorder = Recorder()
+        rule.setContent { StashistaTheme { KeysContent(AiSettingsUi(choices = choices), now = 0, notice = null, actions = recorder, onBack = {}) } }
+        rule.onNode(hasSetTextAction() and hasText("API key")).performTextInput("sk-or-v1-fake-key")
+        rule.onNodeWithText("Save key").performScrollTo().performClick()
+        rule.onNodeWithText("Send links to OpenRouter", substring = true).assertExists()
+        assertTrue(recorder.calls.isEmpty()) // not saved before the yes
+        rule.onNodeWithText("Allow").performClick()
+        assertEquals(listOf("allow:[OpenRouter, Decart]:true", "add:openrouter"), recorder.calls)
+    }
+
+    @Test fun aiSwitchedOnEarlierIsAskedAgainBeforeOtherCompanies() {
+        val recorder = Recorder()
+        val ui = AiSettingsUi(AiSettingsState(settings = AppSettings(aiOn = true), usedToday = 7), reach = AiReach(listOf("Groq", "Cloudflare"), 20))
+        rule.setContent { StashistaTheme { AiSettingsContent(ui, now = 0, notice = null, actions = recorder, onBack = {}) } }
+        rule.onNodeWithText("Use more AI companies?").assertExists()
+        rule.onNodeWithText("AI can also use Cloudflare.", substring = true).assertExists()
+        rule.onNodeWithText("Not now").performClick()
+        rule.onNodeWithText("Use more AI companies?").assertDoesNotExist()
+        rule.onNodeWithText("AI is on. 7 of 100 requests used today.").assertExists()
+        rule.onNodeWithText("names of your folders to Groq.", substring = true).assertExists()
+        assertTrue(recorder.calls.isEmpty())
+    }
+
+    @Test fun sevenQuickTapsOpenTheKeyPage_andAPauseStartsAgain() {
+        val counter = TapCounter()
+        assertEquals(listOf(6, 5, 4, 3, 2, 1, 0), (1..7).map { counter.tap(it * 200L) })
+        assertEquals(6, counter.tap(1_600)) // it starts again after opening
+        counter.tap(1_800)
+        assertEquals(6, counter.tap(3_000)) // too slow
+    }
+
+    @Test fun aCompanyAddedLaterIsAskedAboutByItself_withItsExtraLine() {
+        val recorder = Recorder()
+        val note = "This company may read the text."
+        val later = choices + AiKeyChoice("later", "Later", "https://example.invalid", consentNote = note)
+        val ui = AiSettingsUi(
+            AiSettingsState(settings = AppSettings(aiOn = true, aiCompanies = setOf("Cloudflare"))),
+            reach = AiReach(listOf("Groq", "Cloudflare", "Later")), choices = later,
+        )
+        rule.setContent { StashistaTheme { AiSettingsContent(ui, now = 0, notice = null, actions = recorder, onBack = {}) } }
+        rule.onNodeWithText("AI can also use Later.", substring = true).assertExists()
+        rule.onNodeWithText(note, substring = true).assertExists()
+        rule.onNodeWithText("Allow").performClick()
+        assertEquals(listOf("allow:[Later]:true"), recorder.calls)
+        rule.onNodeWithText("Also use Cloudflare").assertExists()
+        rule.onNodeWithText("Also use Later").assertExists()
     }
 }

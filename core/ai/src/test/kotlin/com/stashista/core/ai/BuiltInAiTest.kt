@@ -1,5 +1,6 @@
 package com.stashista.core.ai
 
+import kotlinx.coroutines.runBlocking
 import com.stashista.core.model.AiStop
 import com.stashista.core.model.AppSettings
 import com.stashista.core.model.KeyTest
@@ -70,8 +71,11 @@ class BuiltInAiTest {
 
     private fun provider(service: AiService) = OpenAiCompatibleProvider(client, service, all.getValue(service).server.url("/v1").toString(), now = { time })
 
+    private val everyCompany = AiService.entries.flatMap { it.companies }.toSet()
+    private val settings = FakeSettingsRepository(AppSettings(aiOn = true, aiDailyLimit = 100, aiCompanies = everyCompany))
+
     private val jobs = DefaultAiJobs(
-        provider(AiService.GROQ), own, store, FakeSettingsRepository(AppSettings(aiOn = true, aiDailyLimit = 100)),
+        provider(AiService.GROQ), own, store, settings,
         now = { time }, today = { day }, pause = {},
         builtInKeys = secrets.map { (s, key) -> CompanyKey(s, key, "acc1") }, notes = notes, random = Random(7),
         providerOf = { provider(it.service) },
@@ -84,6 +88,27 @@ class BuiltInAiTest {
     private var nextId = 0L
 
     private suspend fun run(links: Int = 1) = jobs.run(com.stashista.core.model.AiJob.SORT, List(links) { item(++nextId) }, emptyList(), false)
+
+    @Test
+    fun linksGoOnlyToGroqUntilTheOtherCompaniesAreAllowed() = runBlocking {
+        settings.update { it.copy(aiCompanies = emptySet()) } // AI switched on in 1.1.0: only Groq was named
+        own.add("openrouter", "mine", "fake-own-secret-key")
+        val others = all.values.filter { it.service != AiService.GROQ }
+        all.getValue(AiService.GROQ).fail(429, headers = arrayOf("retry-after" to "600"))
+        run()
+        assertTrue(others.all { it.server.requestCount == 0 }) // neither the own key nor a built-in one
+        assertTrue(all.getValue(AiService.GROQ).server.requestCount > 0)
+
+        settings.update { it.copy(aiCompanies = setOf("OpenRouter")) } // half of a pair is not enough
+        time += 1_000
+        run()
+        assertTrue(others.all { it.server.requestCount == 0 })
+
+        settings.update { it.copy(aiCompanies = everyCompany) }
+        time += 1_000
+        assertEquals(1, run().answers.size)
+        assertEquals(1, all.getValue(AiService.OPENROUTER).server.requestCount)
+    }
 
     @After
     fun close() = all.values.forEach { it.server.close() }

@@ -93,7 +93,15 @@ data class AiReach(val companies: List<String>, val builtInLinksADay: Int? = nul
  * A company a person's own key can belong to, for the page that adds keys. [id] goes into `AiKeyRepository.add` as the provider and
  * [secret] as the secret. [keyPrefix] is set only where it proves the company; otherwise the page asks.
  */
-data class AiKeyChoice(val id: String, val name: String, val keyPageUrl: String, val needsAccount: Boolean = false, val keyPrefix: String? = null) {
+data class AiKeyChoice(
+    val id: String,
+    val name: String,
+    val keyPageUrl: String,
+    val needsAccount: Boolean = false,
+    val keyPrefix: String? = null,
+    val companies: List<String> = listOf(name), // everyone who receives the text sent with this key
+    val consentNote: String? = null, // one more line the person must read before saying yes
+) {
     /** What is tested and saved: the account id is kept sealed together with the key, so the database needs no column for it. */
     fun secret(key: String, account: String = ""): String = if (needsAccount) "${account.trim()}:${key.trim()}" else key.trim()
 }

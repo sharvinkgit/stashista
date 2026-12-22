@@ -8,9 +8,12 @@ import com.stashista.core.model.AppServices
 import kotlinx.serialization.Serializable
 
 @Serializable
-/** [personal] opens the personal-details page first (`AppNavigator.openSettings(PERSONAL_DETAILS)`). */
-data class SettingsRoute(val personal: Boolean = false)
+/** [personal] opens the personal-details page first, [howToSave] the How to save page (`AppNavigator.openHowToSave`). */
+data class SettingsRoute(val personal: Boolean = false, val howToSave: Boolean = false)
 
 fun NavGraphBuilder.settingsGraph(services: AppServices, nav: AppNavigator) {
-    composable<SettingsRoute> { SettingsScreen(services, nav, it.toRoute<SettingsRoute>().personal) }
+    composable<SettingsRoute> {
+        val route = it.toRoute<SettingsRoute>()
+        SettingsScreen(services, nav, route.personal, route.howToSave)
+    }
 }

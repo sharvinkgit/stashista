@@ -36,7 +36,14 @@ data class AppSettings(
     val videoApps: Set<String> = emptySet(), // favourite apps, first among the source chips
     val videoSort: ShelfSort = ShelfSort.NEWEST,
     val language: String? = null, // language tag; null = same as the phone
+    val aiCompanies: Set<String> = emptySet(), // AI companies the person said yes to by name
 )
+
+/**
+ * May links be sent to these companies? Groq is what switching AI on agreed to (version 1.1.0); any other company
+ * needs its own yes.
+ */
+fun AppSettings.mayUseAi(companies: Collection<String>): Boolean = companies.all { it == "Groq" || it in aiCompanies }
 
 interface SettingsRepository {
     val settings: StateFlow<AppSettings?> // null until the first read; the splash screen waits for it

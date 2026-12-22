@@ -44,6 +44,8 @@ internal class BuiltInAi(
     val available get() = companies.isNotEmpty()
     val names get() = companies.flatMap { it.key.service.companies }
 
+    fun any(allowed: (AiService) -> Boolean) = companies.any { allowed(it.key.service) }
+
     /** This phone's order. It stays the same between starts; a new one is drawn only when the app's data is cleared. */
     internal fun order(): List<AiService> {
         var seed = notes.get("seed")
@@ -55,7 +57,14 @@ internal class BuiltInAi(
     }
 
     /** Sends at most what fair use allows of [items]. [count] = the person's own daily limit; it is asked before every send. */
-    suspend fun ask(job: AiJob, items: List<AiItem>, folders: List<String>, count: suspend (AiProvider) -> Boolean, used: suspend (AiProvider, Int) -> Unit): Asked =
+    suspend fun ask(
+        job: AiJob,
+        items: List<AiItem>,
+        folders: List<String>,
+        allowed: (AiService) -> Boolean, // companies the person agreed to
+        count: suspend (AiProvider) -> Boolean,
+        used: suspend (AiProvider, Int) -> Unit,
+    ): Asked =
         lock.withLock {
             fairUseStop()?.let { return Asked(emptyMap(), null, it) }
             val part = items.take(linksFree())
@@ -64,7 +73,7 @@ internal class BuiltInAi(
             var earliest: Long? = null
             var offline = false
             var answered = false
-            for (company in order().map { s -> companies.first { it.key.service == s } }) {
+            for (company in order().filter(allowed).map { s -> companies.first { it.key.service == s } }) {
                 val id = company.key.service.id
                 for (model in company.key.service.models) {
                     val place = "$id/$model"

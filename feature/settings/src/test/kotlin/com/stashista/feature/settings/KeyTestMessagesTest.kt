@@ -20,7 +20,7 @@ class KeyTestMessagesTest {
         assertEquals("Connected. Model llama-3 replied: OK", msg(KeyTest.Works("llama-3", "OK")))
 
     @Test fun aRejectedKeyIsToldApartFromOtherProblems() {
-        assertEquals("The key was not accepted. Check that the whole gsk_ key was pasted.", msg(KeyTest.Failed(null)))
+        assertEquals("The key was not accepted. Check that the whole key was pasted and that the company is right.", msg(KeyTest.Failed(null)))
     }
 
     @Test fun eachStopHasItsOwnSentence() {

@@ -36,15 +36,15 @@ class SettingsRepositoryTest {
             aiOn = true, aiAutoSort = false, aiSortReels = false, aiProvider = "groq", aiDailyLimit = 7,
             aiModels = mapOf(AiJob.SORT to "m1", AiJob.PRICE to "m2"), openLinksInApps = false, appLock = true, hideInRecents = true,
             itemsPerRow = 2, startTab = MainTab.VIDEOS, askBeforeRemoving = false, videoApps = setOf("YouTube", "X"),
-            videoSort = ShelfSort.LONGEST, language = "hi",
+            videoSort = ShelfSort.LONGEST, language = "hi", aiCompanies = setOf("Cloudflare", "Decart"),
         )
         e.settings.update { all }
         assertEquals(all, e.settings.settings.first { it?.username == "Sam" })
-        assertEquals(22L, e.count("settings"))
+        assertEquals(23L, e.count("settings"))
         e.settings.update { it.copy(username = null, language = null, aiModels = mapOf(AiJob.PRICE to "m2")) }
         val back = e.settings.settings.first { it != null && it.username == null && it.language == null }!!
         assertEquals(mapOf(AiJob.PRICE to "m2"), back.aiModels)
-        assertEquals(19L, e.count("settings"))
+        assertEquals(20L, e.count("settings"))
     }
 
     @Test

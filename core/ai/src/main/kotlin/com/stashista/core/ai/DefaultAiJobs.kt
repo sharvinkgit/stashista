@@ -22,6 +22,7 @@ import com.stashista.core.model.ModelList
 import com.stashista.core.model.Outcome
 import com.stashista.core.model.SettingsRepository
 import com.stashista.core.model.aiDay
+import com.stashista.core.model.mayUseAi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,8 @@ import kotlin.random.Random
 /**
  * The only caller of an [AiProvider]. It alone checks the switch, the keys, the daily limit and the cache (PLAN 4.5).
  * Nothing here runs by itself: the caller decides when to ask, and never at start-up or when a screen opens.
+ *
+ * No link goes to a company the person has not agreed to ([mayUseAi]), whichever key it would be.
  *
  * The person's own keys go first, company by company in the order of the keys. Only when they give no answer, or there are none,
  * [builtIn] is asked. [provider] is Groq, the only company whose list of models is read; [providerOf] makes the client of any key.
@@ -62,7 +65,7 @@ class DefaultAiJobs(
     private val paces = AiService.entries.associateWith { Pace(it, now) }
     private val builtIn = BuiltInAi(builtInKeys, notes, now, today, random, providerOf)
 
-    override val keyChoices = AiService.entries.map { AiKeyChoice(it.id, it.companies.first(), it.keyPageUrl, it.needsAccount, it.keyPrefix) }
+    override val keyChoices = AiService.entries.map { AiKeyChoice(it.id, it.companies.first(), it.keyPageUrl, it.needsAccount, it.keyPrefix, it.companies, it.consentNote) }
 
     /** Groq is always named; the others when this build or this phone has a key for them. Switched-off keys count: they can come back. */
     override val reach: Flow<AiReach> = keys.observeAll().map { list ->
@@ -71,8 +74,9 @@ class DefaultAiJobs(
     }.distinctUntilChanged()
 
     override val ready: Flow<Boolean> =
-        combine(settings.settings, keys.observeAll()) { s, list -> s?.aiOn == true && (builtIn.available || ownServices(list).isNotEmpty()) }
-            .distinctUntilChanged()
+        combine(settings.settings, keys.observeAll()) { s, list ->
+            s?.aiOn == true && (builtIn.any { s.mayUseAi(it.companies) } || ownServices(list).any { s.mayUseAi(it.companies) })
+        }.distinctUntilChanged()
 
     /** Companies with a key that may be tried, in the person's order. */
     private fun ownServices(list: List<AiKeyInfo>) =
@@ -84,8 +88,11 @@ class DefaultAiJobs(
         if (!s.aiOn) return AiBatch(emptyMap(), AiStop.SwitchedOff)
         val batch = items.take(AiPrompts.MAX_ITEMS)
         if (batch.isEmpty()) return AiBatch(emptyMap())
-        val own = ownServices(keys.observeAll().first())
-        if (own.isEmpty() && !builtIn.available) return AiBatch(emptyMap(), AiStop.NoKey)
+        // The only place where links are sent from: companies without a yes are dropped here.
+        val allowed = { service: AiService -> s.mayUseAi(service.companies) }
+        val own = ownServices(keys.observeAll().first()).filter(allowed)
+        val shared = builtIn.any(allowed)
+        if (own.isEmpty() && !shared) return AiBatch(emptyMap(), AiStop.NoKey)
 
         // A price is read from the page as it is today, so only sorting answers are cached.
         val useCache = job == AiJob.SORT
@@ -112,8 +119,8 @@ class DefaultAiJobs(
             val models = if (service == AiService.GROQ) modelsFor(job, s, refresh = true) else service.models
             ask = ask.then(ask(service, job, todo, knownFolders, models, s))
         }
-        if (builtIn.available && ask.goOn) {
-            ask = ask.then(builtIn.ask(job, todo, knownFolders, { count(s, it) }) { p, tokens -> store.addTokens(today(), p.id, tokens) })
+        if (shared && ask.goOn) {
+            ask = ask.then(builtIn.ask(job, todo, knownFolders, allowed, { count(s, it) }) { p, tokens -> store.addTokens(today(), p.id, tokens) })
         }
         ask.checked.forEach { (n, checked) ->
             val item = todo[n - 1]

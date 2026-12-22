@@ -17,7 +17,7 @@ class SettingsViewModelTest {
     @Test fun settingsNullBeforeFirstReadMeansSystemTheme() = runBlocking {
         val vm = SettingsViewModel(FakeAppServices(settings = FakeSettingsRepository(null)))
         val job = launch { vm.state.collect {} }
-        assertEquals(ThemeMode.SYSTEM, vm.state.value.themeMode)
+        assertEquals(ThemeMode.SYSTEM, vm.state.value.settings.themeMode)
         job.cancel()
     }
 
