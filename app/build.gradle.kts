@@ -32,6 +32,9 @@ val aiKeys = AiKeyFile(
     warn = { logger.warn(it) },
 )
 
+// The only secrets a release APK may hold.
+tasks.withType<CheckReleaseApk>().configureEach { knownSecrets.addAll(aiKeys.values.values.flatMap { it.split(',') }) }
+
 android {
     buildFeatures.buildConfig = true
     defaultConfig {

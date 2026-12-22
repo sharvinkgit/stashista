@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.core)
+    implementation(libs.webkit)
 
     testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.robolectric)
@@ -26,4 +27,8 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     debugImplementation(libs.compose.ui.test.manifest)
+
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

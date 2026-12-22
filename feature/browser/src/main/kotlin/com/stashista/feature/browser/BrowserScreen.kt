@@ -12,7 +12,6 @@ import android.net.Uri
 import android.view.View
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
-import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -117,25 +116,10 @@ import com.stashista.core.ui.shell.RowBox
 import com.stashista.core.ui.shell.SectionLabel
 import com.stashista.core.ui.shell.ToastHost
 import com.stashista.core.ui.shell.ToastMessage
-import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
-
-/** How long Fill waits for a page script before it gives up. A busy page must not keep Fill spinning. */
-private const val SCRIPT_TIMEOUT_MILLIS = 10_000L
 
 private val BOTTOM_BAR = 56.dp
-
-/** [FillPage] over the real WebView. The address comes from the WebView, never from the page's own script. */
-private class WebViewFillPage(private val webView: WebView, private val state: BrowserPageState) : FillPage {
-    override val url: String? get() = webView.url
-    override val generation: Long get() = state.generation
-    override suspend fun run(script: String): String? = withTimeoutOrNull(SCRIPT_TIMEOUT_MILLIS) {
-        suspendCancellableCoroutine { cont -> webView.evaluateJavascript(script) { if (cont.isActive) cont.resume(it) } }
-    }
-}
 
 private fun Context.findActivity(): Activity? {
     var current: Context? = this
@@ -193,12 +177,13 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
     // <input type="file">: the WebView's callback is answered with the picker's result.
     val pending = remember { arrayOfNulls<ValueCallback<Array<Uri>>>(1) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        pending[0]?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        pending[0]?.onReceiveValue(filesForPage(context, WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)))
         pending[0] = null
     }
 
-    val webView = remember(crashes) {
-        createBrowserWebView(context).also { view ->
+    val page = remember(crashes) {
+        WebViewFillPage(createBrowserWebView(context), state).also {
+            val view = it.webView
             view.webViewClient = BrowserWebClient(
                 state, context.packageName,
                 onPageLoaded = vm::pageLoaded,
@@ -227,6 +212,7 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
             if (crashes == 0) vm.startUrl?.let(view::loadUrl)
         }
     }
+    val webView = page.webView
     // A preview or an app question belongs to the page it was made on.
     LaunchedEffect(state) {
         snapshotFlow { state.generation }.distinctUntilChanged().drop(1).collect { vm.pageChanged() }
@@ -259,7 +245,7 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
         vm.show(BrowserNotice.LinkCopied)
     }
 
-    fun startFill() = vm.startFill(WebViewFillPage(webView, state), state.hasPage)
+    fun startFill() = vm.startFill(page, state.hasPage)
 
     BackHandler {
         when {
@@ -344,7 +330,7 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
     }
 
     (fill as? FillUi.Preview)?.let { ui ->
-        FillPreviewDialog(ui.preview, vm::setTicked, onFill = { vm.confirmFill(WebViewFillPage(webView, state)) }, onCancel = vm::cancelFill)
+        FillPreviewDialog(ui.preview, vm::setTicked, onFill = { vm.confirmFill(page) }, onCancel = vm::cancelFill)
     }
     external?.let { target ->
         val label = remember(target) { appLabel(context, target) }

@@ -8,8 +8,9 @@ package com.stashista.feature.browser
  *   replace). It first checks that `location.origin` and `location.href` are still the ones shown, then for each field
  *   that the element at that position has the same tag, type, name and id, and is still visible and empty.
  *
- * Both run in the page's own JavaScript world, so a hostile page can change what they see. That is why the answer of
- * [SCAN] is read as untrusted data and checked again in Kotlin, and why only ticked values ever reach the page.
+ * They run in a world of their own where the WebView can do that ([WebViewFillPage]), else in the page's own, where a hostile page
+ * can change what they see. The page can also change its fields at any time. That is why the answer of [SCAN] is read as untrusted
+ * data and checked again in Kotlin, and why only ticked values ever reach the page.
  */
 internal object FillScripts {
 
