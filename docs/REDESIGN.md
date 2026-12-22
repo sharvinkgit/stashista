@@ -494,6 +494,18 @@ screen (S). When a screen is replaced, its old screen tests and pictures are del
 
 Longest chain: T5-01 → T5-05b → T5-06 → T5-25 → T5-26 → T5-28. Up to 9 builders in wave 3 without a shared file (T5-22 starts after T5-16).
 
+**What T5-25 must connect** (from the builders' reports, 22 Dec 2026)
+
+- Navigator members still `TODO("T5-25")` and called by finished screens: `openProfilePage`, `openHowToSave` (= `SettingsRoute(howToSave = true)`), `editItem`, `openRemoved`, `openAdd`, `openShelf`.
+- Videos: `videosGraph(services, nav)`, tab `VideosRoute()`, `openCreators(platform)` = `VideosRoute(creatorsApp = platform)` without restoring saved tab state, `openCreator(id)` = `VideoCreatorRoute(id)`. The route has no way yet to carry the filter of `openShelf(VIDEOS, filter)`.
+- Add and Edit: `AddSheet(services, nav, text, onClose)` and `EditSheet(services, id, onClose)` outside the NavHost; empty `AddRoute`/`addGraph()` go. The new-item glow needs an id on the Home route.
+- Settings is no tab: the gear opens `SettingsRoute`; `BaselineProfileGenerator` still taps the old tab. Apply `startTab`. Check that favourite video apps and "Ask before removing" are honoured.
+- Tapping the open tab goes to the top. Header picture in every tab.
+- Creator profile: show the handle (kept v1.2 detail that the new page lost).
+- `AiOrganizerWiredTest` leaks "WorkManager is not initialized" into later tests.
+
+First start (T5-20) asks about AI: companies named one by one, with `consentNote`; otherwise people who never open the AI page use Groq only. The Profile page needs Cart, Orders, Folders and Browser, which left Settings. Fixed English `consentNote` texts and core labels are translated in T6-15.
+
 ### 6.2 Phase 6: share, protect, release
 
 | ID | Module | Work | Needs | Builder | Tests |
