@@ -54,4 +54,6 @@ enum class OpenWith { AUTO, EXTERNAL_BROWSER }
 interface LinkOpener { // refuses anything UrlSafety does not accept
     fun open(url: String, with: OpenWith = OpenWith.AUTO): Outcome<Unit>
     fun sharePlain(url: String, title: String?): Outcome<Unit>
+    /** Page, map, dialler (never calls by itself), email or file, by [LinkItem.kind]. */
+    fun openItem(link: LinkItem): Outcome<Unit> = TODO("T5-07")
 }

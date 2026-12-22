@@ -198,7 +198,7 @@ internal class WebsitesViewModel(
     fun add(url: String, title: String?) {
         viewModelScope.launch {
             noticeFlow.value = when (val r = services.pipeline.submit(SaveRequest(url, SaveSource.ADD_DIALOG, title))) {
-                SaveResult.Queued -> Notice.Saved
+                SaveResult.Queued, is SaveResult.Saved -> Notice.Saved
                 is SaveResult.AlreadySaved -> Notice.AlreadySaved(r.title)
                 SaveResult.AlreadyWaiting -> Notice.Saved
                 SaveResult.NotALink -> Notice.Problem(Failure.INVALID_LINK)

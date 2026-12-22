@@ -349,4 +349,36 @@ class LinkMergeTest {
         assertEquals(listOf("A"), link(folderPath = "A").allFolderPaths)
         assertEquals(emptyList(), link(folderPath = "").allFolderPaths)
     }
+
+    // ---- fields of database version 2 ----
+
+    @Test
+    fun newFieldsKeepWhatChangedMeanwhile() {
+        val base = link()
+        val ours = base.copy(kind = LinkKind.MAP, detail = "page", durationSec = 68, brand = "Page brand", creatorName = "Page name")
+        val untouched = LinkMerge.threeWay(base, ours, base)
+        assertEquals(ours, untouched) // the job's values apply
+        val theirs = base.copy(detail = "mine", favourite = true, brand = "My brand", creatorName = "My name")
+        val merged = LinkMerge.threeWay(base, ours, theirs)
+        assertEquals(theirs.copy(kind = LinkKind.MAP, durationSec = 68), merged)
+    }
+
+    @Test
+    fun seenMergesAsTheLaterTimeButNotWatchedMeanwhileWins() {
+        val base = link().copy(seenAt = 10)
+        assertEquals(30, LinkMerge.threeWay(base, base.copy(seenAt = 20), base.copy(seenAt = 30)).seenAt)
+        assertEquals(30, LinkMerge.threeWay(base, base.copy(seenAt = 30), base.copy(seenAt = 20)).seenAt)
+        assertNull(LinkMerge.threeWay(base, base, base.copy(seenAt = null)).seenAt)
+    }
+
+    @Test
+    fun joiningDuplicatesKeepsTheNewFields() {
+        val keep = link(id = 1, createdAt = 1).copy(brand = "Kept", seenAt = 5)
+        val copy = link(id = 2, createdAt = 2).copy(
+            kind = LinkKind.MAP, detail = "1 Test Street", favourite = true, seenAt = 9, durationSec = 68, brand = "Other", creatorName = "Name",
+        )
+        val merged = LinkMerge.mergeDuplicates(keep, listOf(copy))
+        val expected = copy.copy(id = 1, createdAt = 1, brand = "Kept")
+        assertEquals(expected, merged)
+    }
 }

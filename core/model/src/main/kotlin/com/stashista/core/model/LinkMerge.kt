@@ -57,6 +57,14 @@ object LinkMerge {
             creatorId = pick { it.creatorId },
             aiSortedAt = pick { it.aiSortedAt },
             tags = theirs.tags,
+            kind = pick { it.kind },
+            detail = pick { it.detail },
+            favourite = pick { it.favourite },
+            // The later time wins, except when the user marked the link as not watched meanwhile.
+            seenAt = if (base.seenAt != null && theirs.seenAt == null) null else listOfNotNull(ours.seenAt, theirs.seenAt).maxOrNull(),
+            durationSec = pick { it.durationSec },
+            brand = pick { it.brand },
+            creatorName = pick { it.creatorName },
         )
     }
 
@@ -120,6 +128,13 @@ object LinkMerge {
             aiSortedAt = all.mapNotNull { it.aiSortedAt }.maxOrNull(),
             categoryLocked = all.any { it.categoryLocked },
             canonicalKey = keep.canonicalKey.ifBlank { CanonicalKeys.keyOf(keep.url) },
+            kind = all.firstOrNull { it.kind != LinkKind.LINK }?.kind ?: LinkKind.LINK, // a map link saved before kinds existed is LINK
+            detail = keep.detail.ifBlank { others.firstOrNull { it.detail.isNotBlank() }?.detail.orEmpty() },
+            favourite = all.any { it.favourite },
+            seenAt = all.mapNotNull { it.seenAt }.maxOrNull(),
+            durationSec = keep.durationSec ?: others.firstNotNullOfOrNull { it.durationSec },
+            brand = keep.brand ?: others.firstNotNullOfOrNull { it.brand },
+            creatorName = keep.creatorName ?: others.firstNotNullOfOrNull { it.creatorName },
         )
         return merged.copy(tags = merged.tags + newTags(merged, others))
     }

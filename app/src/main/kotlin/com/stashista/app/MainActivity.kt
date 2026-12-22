@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun text(result: SaveResult): String = when (result) {
-        SaveResult.Queued -> getString(R.string.incoming_saving)
+        SaveResult.Queued, is SaveResult.Saved -> getString(R.string.incoming_saving)
         is SaveResult.AlreadySaved -> getString(R.string.incoming_already_saved, result.title)
         SaveResult.AlreadyWaiting -> getString(R.string.incoming_already_waiting)
         SaveResult.NotALink -> getString(R.string.incoming_no_link)
