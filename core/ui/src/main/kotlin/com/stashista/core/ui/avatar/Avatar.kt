@@ -21,7 +21,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.stashista.core.designsystem.StashistaTheme
@@ -59,7 +60,11 @@ fun UserAvatar(photoFile: String?, recipe: AvatarRecipe?, name: String, size: Dp
             Text(
                 name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?",
                 Modifier.clearAndSetSemantics {},
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = initialSize(size.value)),
+                // In dp, so large text cannot push the letter out of its circle.
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = with(LocalDensity.current) { initialSize(size.value).dp.toSp() },
+                    lineHeight = TextUnit.Unspecified,
+                ),
                 color = colors.onContainer,
             )
         }
@@ -74,4 +79,4 @@ fun UserAvatar(photoFile: String?, recipe: AvatarRecipe?, name: String, size: Dp
     }
 }
 
-private fun initialSize(dp: Float): TextUnit = (dp * 0.42f).coerceAtLeast(12f).sp
+private fun initialSize(dp: Float): Float = (dp * 0.42f).coerceAtLeast(12f)

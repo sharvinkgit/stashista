@@ -2,6 +2,9 @@ package com.stashista.core.ui
 
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
+import com.stashista.core.designsystem.Motion
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +66,8 @@ fun LoadingBlocks(modifier: Modifier = Modifier, delayMillis: Long = 150) {
     }
     val colors = StashistaTheme.colors
     val loading = stringResource(R.string.state_loading)
-    AnimatedVisibility(shown, modifier) {
+    // Not the default, which also grows the box and ignores the in-app "Less motion".
+    AnimatedVisibility(shown, modifier, enter = fadeIn(Motion.spec(Motion.TAB)), exit = fadeOut(Motion.spec(Motion.TAB))) {
         Column(
             Modifier.fillMaxWidth().padding(Spacing.screenEdge).semantics { contentDescription = loading },
             verticalArrangement = Arrangement.spacedBy(Spacing.gridGap),

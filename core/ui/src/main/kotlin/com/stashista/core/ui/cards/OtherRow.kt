@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.Sizes
 import com.stashista.core.designsystem.StashistaIcons
@@ -130,7 +132,15 @@ private fun OtherTile(link: LinkItem, selected: Boolean) {
             if (icon != null) {
                 Icon(icon, null, Modifier.size(22.dp), tint = colors.primary)
             } else {
-                Text(firstLetter(link.domain), style = MaterialTheme.typography.headlineSmall, color = colors.primary)
+                // In dp, so large text cannot cut the letter off in its tile.
+                Text(
+                    firstLetter(link.domain),
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontSize = with(LocalDensity.current) { 20.dp.toSp() },
+                        lineHeight = TextUnit.Unspecified,
+                    ),
+                    color = colors.primary,
+                )
             }
         }
     }

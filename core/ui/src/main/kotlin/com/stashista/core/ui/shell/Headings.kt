@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -111,4 +114,13 @@ fun IconTouch(
     ) {
         Icon(icon, label, Modifier.size(Sizes.rowIcon), tint = StashistaTheme.colors.text)
     }
+}
+
+/** A phone on its side: too little height to keep anything pinned above a list or under a sheet's content. */
+@Composable
+fun shortWindow(): Boolean = LocalConfiguration.current.screenHeightDp < 480
+
+/** Search, switch and chips above a list: they stay while it scrolls, unless the window is [short]. */
+fun LazyListScope.controlsHeader(short: Boolean, content: @Composable LazyItemScope.() -> Unit) {
+    if (short) item(key = "controls", content = content) else stickyHeader(key = "controls", content = { content() })
 }

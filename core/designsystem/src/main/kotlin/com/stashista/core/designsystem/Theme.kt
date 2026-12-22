@@ -30,10 +30,12 @@ fun StashistaTheme(
     val colors = if (darkTheme) ThevaDark else ThevaLight
     val scheme = remember(colors) { colors.toColorScheme() }
     val materialShapes = remember { ThevaShapes.material() }
+    // Cards widen with the text, the phone's own size included; past 1.8 a phone would be left with one column.
+    val gridScale = (LocalDensity.current.fontScale * textScale).coerceIn(1f, MAX_GRID_SCALE)
     CompositionLocalProvider(
         LocalColors provides colors,
         LocalShapes provides ThevaShapes,
-        LocalGrid provides remember(itemsPerRow, textScale) { GridSpec(itemsPerRow, textScale) },
+        LocalGrid provides remember(itemsPerRow, gridScale) { GridSpec(itemsPerRow, gridScale) },
         LocalTextScale provides textScale,
         LocalReduceMotion provides (reduceMotion || systemAnimationsOff()),
     ) {
@@ -58,6 +60,7 @@ fun ScaledText(content: @Composable () -> Unit) {
 }
 
 private const val MAX_FONT_SCALE = 2f
+private const val MAX_GRID_SCALE = 1.8f
 
 /** Tokens of the current theme, for what Material's own theme does not carry. */
 object StashistaTheme {

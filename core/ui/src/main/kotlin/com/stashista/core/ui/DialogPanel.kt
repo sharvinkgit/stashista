@@ -27,11 +27,20 @@ import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
+import android.view.WindowManager
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import com.stashista.core.ui.shell.shortWindow
 
 /** A dialog window around [content]. The panels below are separate so screenshots can draw them without a window. */
 @Composable
 internal fun StashistaDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+        // Without this the window only slides up for the keyboard, which hides the buttons on a phone on its side.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        @Suppress("DEPRECATION") // the replacement needs the window to handle every inset itself
+        SideEffect { window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
         ScaledText { Box(Modifier.padding(horizontal = Spacing.xl)) { content() } }
     }
 }
@@ -53,16 +62,25 @@ internal fun DialogPanel(
 ) {
     val colors = StashistaTheme.colors
     Surface(
-        modifier.fillMaxWidth().widthIn(max = Sizes.sheetMaxWidth),
+        modifier.widthIn(max = Sizes.sheetMaxWidth).fillMaxWidth(),
         shape = StashistaTheme.shapes.box,
         color = colors.background,
         contentColor = colors.text,
         shadowElevation = Elevation.floating,
     ) {
-        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        // A short window scrolls the whole panel, buttons included; otherwise only the body scrolls.
+        val short = scroll && shortWindow()
+        Column(
+            (if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(Spacing.l),
+            verticalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Column(
-                Modifier.weight(1f, fill = false).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                when {
+                    short -> Modifier
+                    scroll -> Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    else -> Modifier.weight(1f, fill = false)
+                },
                 verticalArrangement = Arrangement.spacedBy(Spacing.m),
                 content = body,
             )
