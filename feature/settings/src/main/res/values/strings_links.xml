@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="links_title">Import or export links</string>
+    <string name="links_words">bookmarks browser Chrome Firefox table spreadsheet CSV HTML file new phone</string>
+
+    <string name="links_export">Export</string>
+    <string name="links_export_warning">The file is not protected. Anyone who has it can read your links.</string>
+    <plurals name="links_export_count">
+        <item quantity="one">%d web link will be in the file, with its name and tags.</item>
+        <item quantity="other">%d web links will be in the file, with their names and tags.</item>
+    </plurals>
+    <plurals name="links_left_out">
+        <item quantity="one">%d thing is left out because it is not a web link.</item>
+        <item quantity="other">%d things are left out because they are not web links.</item>
+    </plurals>
+    <plurals name="links_private">
+        <item quantity="one">%d address may hold a private code. Do not share the file with others:</item>
+        <item quantity="other">%d addresses may hold a private code. Do not share the file with others:</item>
+    </plurals>
+    <string name="links_more">and %d more</string>
+    <string name="links_save_html">Save as bookmarks file</string>
+    <string name="links_save_csv">Save as table (CSV)</string>
+    <string name="links_file_name">my-links</string>
+    <string name="links_saved">File saved</string>
+    <string name="links_save_failed">The file could not be saved. Try another place.</string>
+
+    <string name="links_import">Import</string>
+    <string name="links_import_hint">Choose a bookmarks file from your browser, or a table (CSV). Up to 5 MB and 5,000 links. You will see what is in it before anything is added.</string>
+    <string name="links_choose">Choose a file</string>
+    <string name="links_reading">Reading the file…</string>
+    <string name="links_nothing_yet">Nothing is added yet. This is what the file holds.</string>
+    <string name="links_new">New links: %d</string>
+    <string name="links_already">Already saved or listed twice: %d</string>
+    <string name="links_refused">Refused, not web links: %d</string>
+    <string name="links_add">Add new links</string>
+    <string name="links_adding">Adding links: %1$d of %2$d</string>
+    <string name="links_adding_hint">You can leave this page. Keep the app open until this ends.</string>
+    <string name="links_done">Added: %d. Their pages are read one by one, so names and pictures may take a while.</string>
+    <string name="links_failed">Could not be added: %d</string>
+    <string name="links_error_large">This file is too large. The limit is 5 MB and 5,000 links.</string>
+    <string name="links_error_damaged">This file is damaged.</string>
+    <string name="links_error_nothing">No links were found in this file.</string>
+    <string name="links_error_read">The file could not be read.</string>
+</resources>

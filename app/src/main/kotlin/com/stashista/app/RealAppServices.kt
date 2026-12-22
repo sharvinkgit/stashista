@@ -19,6 +19,7 @@ import com.stashista.core.model.LinkTools
 import com.stashista.core.model.PendingRepository
 import com.stashista.core.model.PersonalDetailsRepository
 import com.stashista.core.model.PhotoSanitizer
+import com.stashista.core.model.PlainLinks
 import com.stashista.core.model.PriceService
 import com.stashista.core.model.ProfileRepository
 import com.stashista.core.model.SavePipeline
@@ -56,4 +57,5 @@ class RealAppServices(
     override val shred: ShredService,
     override val photos: PhotoSanitizer,
     override val sender: ShareSender,
+    override val plainLinks: PlainLinks,
 ) : AppServices

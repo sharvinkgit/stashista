@@ -60,4 +60,5 @@ interface AppServices {
     val shred: ShredService
     val photos: PhotoSanitizer
     val sender: ShareSender
+    val plainLinks: PlainLinks
 }

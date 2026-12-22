@@ -22,6 +22,7 @@ import com.stashista.core.model.MainTab
 import com.stashista.core.model.PendingRepository
 import com.stashista.core.model.PersonalDetailsRepository
 import com.stashista.core.model.PhotoSanitizer
+import com.stashista.core.model.PlainLinks
 import com.stashista.core.model.PriceService
 import com.stashista.core.model.ProfileRepository
 import com.stashista.core.model.SavePipeline
@@ -66,6 +67,7 @@ class FakeAppServices(
     override val shred: ShredService = FakeShredService(),
     override val photos: PhotoSanitizer = FakePhotoSanitizer(),
     override val sender: ShareSender = FakeShareSender(),
+    override val plainLinks: PlainLinks = FakePlainLinks(),
 ) : AppServices
 
 /** Records every navigation call as text, for example `openCreator(instagram:ana)`. */
