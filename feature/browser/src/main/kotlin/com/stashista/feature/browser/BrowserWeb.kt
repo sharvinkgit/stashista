@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Message
+import android.os.StrictMode
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
@@ -25,7 +26,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stashista.core.model.ShredPart
+import com.stashista.core.model.ShredTarget
 import com.stashista.core.model.TextSafety
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import java.io.File
 
 /** What the page shows, written by the WebView clients (v1.2 `BrowserPageState`, PLAN 4.9). */
 @Stable
@@ -196,14 +204,53 @@ internal fun destroyWebView(view: WebView) {
 
 /**
  * Clear history also removes what websites stored here (SECURITY_PLAN 12, 6.4): cookies, site storage, cache, saved
- * HTTP logins and location answers. This signs the user out of websites; the question says so.
+ * HTTP logins and location answers. This signs the user out of websites; the question says so. Call it on the main thread.
  */
 internal fun clearWebData(context: Context, webView: WebView?) {
     CookieManager.getInstance().removeAllCookies(null)
     CookieManager.getInstance().flush()
     WebStorage.getInstance().deleteAllData()
-    WebViewDatabase.getInstance(context).clearHttpAuthUsernamePassword()
     GeolocationPermissions.getInstance().clearAll()
     webView?.clearCache(true)
     webView?.clearFormData()
+    val rules = StrictMode.allowThreadDiskWrites() // one small table; Android clears it on this thread, whoever asks
+    WebViewDatabase.getInstance(context).clearHttpAuthUsernamePassword()
+    StrictMode.setThreadPolicy(rules)
+}
+
+/**
+ * Website data, for a shred (SECURITY_PLAN 6.4). A running WebView cannot let go of its files, so they go in two steps:
+ * [erase] clears through its own functions, and [deleteLeftovers] removes the files at the next start.
+ */
+class WebShredTarget(context: Context) : ShredTarget {
+    private val app = context.applicationContext
+    override val parts = setOf(ShredPart.HISTORY)
+
+    override suspend fun stop() = Unit
+
+    override suspend fun erase(parts: Set<ShredPart>) {
+        val used = withContext(Dispatchers.IO) { folders().isNotEmpty().also { if (it) marker().createNewFile() } }
+        if (!used) return // asking for the cookies alone would load a WebView
+        withContext(Dispatchers.Main) {
+            val cookiesGone = CompletableDeferred<Unit>()
+            CookieManager.getInstance().removeAllCookies { cookiesGone.complete(Unit) }
+            withTimeout(5_000) { cookiesGone.await() } // the start of the app may be waiting for this
+            val view = WebView(app) // the cache of all WebViews can only be cleared through one
+            clearWebData(app, view)
+            view.destroy()
+        }
+    }
+
+    override suspend fun resume() = Unit
+
+    /** At start, before any WebView. */
+    suspend fun deleteLeftovers() = withContext(Dispatchers.IO) {
+        if (marker().exists() && folders().count { !it.deleteRecursively() } == 0) marker().delete()
+    }
+
+    private fun marker() = File(app.noBackupFilesDir, "web.leftovers")
+
+    private fun folders(): List<File> =
+        app.dataDir.listFiles { f -> f.name.startsWith("app_webview") }.orEmpty().toList() +
+            app.cacheDir.listFiles { f -> f.name == "WebView" || f.name == "org.chromium.android_webview" }.orEmpty()
 }

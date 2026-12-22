@@ -38,8 +38,15 @@ abstract class CheckModuleRules : DefaultTask() {
     @get:Input
     abstract val usedModules: SetProperty<String>
 
+    /** Modules whose test fixtures (the fakes) are used outside tests, and so would ship. */
+    @get:Input
+    abstract val shippedFixtures: SetProperty<String>
+
     @TaskAction
     fun check() {
+        if (shippedFixtures.get().isNotEmpty()) {
+            throw GradleException("`${module.get()}` ships the test fixtures of ${shippedFixtures.get()}. Fakes are for tests only.")
+        }
         val forbidden = usedModules.get().sorted().filterNot { ModuleRules.isAllowed(module.get(), it) }
         if (forbidden.isNotEmpty()) {
             throw GradleException(

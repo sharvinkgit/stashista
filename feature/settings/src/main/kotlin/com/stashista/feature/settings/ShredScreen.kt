@@ -5,12 +5,14 @@ import android.app.KeyguardManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -39,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stashista.core.designsystem.Sizes
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
@@ -57,8 +62,8 @@ import kotlinx.coroutines.launch
 
 internal data class ShredUi(val busy: Boolean = false, val result: ShredResult? = null)
 
-internal class ShredViewModel(private val services: AppServices) : ViewModel() {
-    val ui = MutableStateFlow(ShredUi())
+internal class ShredViewModel(private val services: AppServices, start: ShredUi = ShredUi()) : ViewModel() {
+    val ui = MutableStateFlow(start)
 
     fun delete(parts: Set<ShredPart>) {
         if (ui.value.busy || parts.isEmpty()) return
@@ -131,6 +136,17 @@ internal fun ShredPage(vm: ShredViewModel, everything: Boolean, onBack: () -> Un
                 PrimaryButton(stringResource(R.string.shred_keep), leave, Modifier.fillMaxWidth().padding(top = Spacing.m))
             }
         }
+    }
+}
+
+/** At the start of the app: an erase that was cut off could not remove [left]. "Try again" or go on. */
+@Composable
+fun ShredUnfinishedScreen(services: AppServices, left: Set<ShredPart>, onDone: () -> Unit) {
+    val vm: ShredViewModel = viewModel(
+        factory = viewModelFactory { initializer { ShredViewModel(services, ShredUi(result = ShredResult.Incomplete(left))) } },
+    )
+    Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background)) {
+        ShredPage(vm, everything = false, onBack = onDone, onKeepCopy = {})
     }
 }
 

@@ -22,7 +22,7 @@ private const val RETRY = "save-retry"
 class SaveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val app = applicationContext as StashistaApplication
-        if (!app.newerData) app.container.pendingWorker.run() // the next start of the updated app resumes the queue
+        if (!app.newerData) app.container.runQueue() // the next start of the updated app resumes the queue
         return Result.success() // a failed row stays in the queue; the retry schedule is the pipeline's
     }
 }

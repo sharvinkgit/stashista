@@ -399,6 +399,11 @@ target owns, or whose owner fails or does not stop within 5 s, is reported as no
 never erases what was saved since. If Android refuses `clearApplicationUserData()`, or a shred of everything was cut off, every file
 of the app is deleted by hand and the app closes.
 
+As built (T6-10b): at every start the database answers nobody until `finishInterrupted()` is over, so no screen, job, worker or shared
+link can get in between. A link shared during an erase waits and is saved after it; after a shred of everything it goes into the new,
+empty database before the app closes. If something is still left, the first screen lists it with "Try again"; links that
+arrived meanwhile are saved again when that page closes, because "Try again" may have erased them.
+
 | Choice | Deletes |
 |---|---|
 | Links and folders | Links, tags, folders, cart, orders, pending queue, duplicate keys, creators and joined people, shop prices, AI cache, image cache, share and import files. My profiles stay but become empty: say so |
@@ -598,7 +603,7 @@ Photos are off by default in each share.
 | `BackupShredRestoreTest` (the real parts together, 5,000 links) | `:app` | 5 |
 | `ShredSelectedTest` (search all files, `-wal` and free pages for markers) | `:core:data` | 5 |
 | `ShredCrashResumeTest` (stop at each step), `WipeAppFoldersTest`, `ShredKeystoreTest` (phone) | `:core:security` | 5 |
-| `ShredWebViewTest` | `:app` | 5 |
+| `ShredWebViewTest`; `EraseWiredTest` (every owner is asked, start order after a cut-off erase) | `:app` | 5 |
 | `ShareCardTest` (forged extras, wrong type, huge text, second share, rotation, no result, lock hides name and tags) | `:app` | 5 |
 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest` | `:app` | 5 |
 | `ReleaseApkScanTest` (not debuggable, no key patterns, no debug certificate) | CI | 6 |

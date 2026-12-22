@@ -13,6 +13,13 @@ subprojects {
                 .map { it.path }
                 .toSet()
         }
+        shippedFixtures = project.provider {
+            project.configurations.filterNot { it.name.contains("test", ignoreCase = true) }
+                .flatMap { it.dependencies.withType<ProjectDependency>() }
+                .filter { it.capabilitySelectors.any { c -> c.displayName.contains("test-fixtures") } }
+                .map { it.path }
+                .toSet()
+        }
     }
     val checkUnsafeCalls = tasks.register<CheckUnsafeCalls>("checkUnsafeCalls") {
         group = "verification"
