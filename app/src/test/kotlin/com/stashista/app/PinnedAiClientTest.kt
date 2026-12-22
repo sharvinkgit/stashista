@@ -30,11 +30,12 @@ class PinnedAiClientTest {
         assertTrue(passes("https://api.groq.com:443/openai/v1/models"))
         assertTrue(passes("https://api.cloudflare.com/client/v4/accounts/a/ai/v1/chat/completions"))
         assertTrue(passes("https://openrouter.ai/api/v1/chat/completions"))
+        assertTrue(passes("https://generativelanguage.googleapis.com/v1beta/models/m:generateContent"))
     }
 
     @Test fun otherHostSchemeOrPortIsRefused() {
         for (u in listOf(
-            "https://evil.example/openai/v1/models", "https://api.groq.com.evil.example/x", "https://groq.com/x", "https://eu.openrouter.ai/x", "https://generativelanguage.googleapis.com/x", "http://openrouter.ai/x",
+            "https://evil.example/openai/v1/models", "https://api.groq.com.evil.example/x", "https://groq.com/x", "https://eu.openrouter.ai/x", "https://www.googleapis.com/x", "http://generativelanguage.googleapis.com/x", "http://openrouter.ai/x",
             "http://api.groq.com/x", "http://api.groq.com:80/x", "https://api.groq.com:8443/x", "https://user@evil.example/x",
         )) assertFalse(u, passes(u))
     }

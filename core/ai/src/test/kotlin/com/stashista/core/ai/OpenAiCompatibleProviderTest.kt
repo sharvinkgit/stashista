@@ -227,10 +227,10 @@ class OpenAiCompatibleProviderTest {
     }
 
     @Test
-    fun aForbiddenThatIsNotAboutTheKeyIsAProviderProblem() = runTest {
+    fun aForbiddenThatDoesNotNameTheKeyIsNotCalledARejectedKey() = runTest {
         s.reply(403, s.error("forbidden", "Access denied from your region"))
-        assertEquals(AiReply.ServerError, s.provider.complete("k", req()))
+        assertEquals(AiReply.Forbidden, s.provider.complete("k", req()))
         s.reply(403, "<html>blocked</html>")
-        assertEquals(AiReply.ServerError, s.provider.listModels("k"))
+        assertEquals(AiReply.Forbidden, s.provider.listModels("k"))
     }
 }

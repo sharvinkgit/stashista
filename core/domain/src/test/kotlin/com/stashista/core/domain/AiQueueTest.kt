@@ -178,6 +178,24 @@ class AiQueueTest {
     }
 
     @Test
+    fun aBadGroupOfFiveCostsTheOtherWaitingLinksNothing() = runTest {
+        val ids = queue(20)
+        val bad = ids.take(5).toSet()
+        val sent = mutableListOf<Set<Long>>()
+        val fives = object : com.stashista.core.model.AiJobs by ai { // like the built-in keys: five links a request
+            override suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean): com.stashista.core.model.AiBatch {
+                val part = items.take(5).map { it.linkId }.toSet().also { sent += it }
+                val answers = (part - bad).associateWith { AiAnswer() }
+                return com.stashista.core.model.AiBatch(answers, notSent = items.map { it.linkId }.toSet() - part)
+            }
+        }
+        AiQueueWorker(store, fives, env.links, env.folders, env.now).drain()
+        assertEquals(ids.chunked(5).map { it.toSet() }, sent.distinct())
+        assertEquals(bad, waiting().map { it.item.linkId }.toSet())
+        assertTrue(waiting().all { it.attempts == 1 })
+    }
+
+    @Test
     fun theRequestAsksForNoShopRangeOrCreatorYet() = runTest {
         queue(1)
         worker.drain()

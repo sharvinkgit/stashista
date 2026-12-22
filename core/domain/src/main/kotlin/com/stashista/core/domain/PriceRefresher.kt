@@ -4,6 +4,7 @@ import com.stashista.core.model.AiItem
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AiJobs
 import com.stashista.core.model.LinkCategory
+import com.stashista.core.model.LinkItem
 import com.stashista.core.model.LinkRepository
 import com.stashista.core.model.PriceService
 import com.stashista.core.model.PriceText
@@ -23,7 +24,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Re-reads the price, original price and stock of products (PARITY G11): the scraper first, then, only when the
- * caller supplied [ai] and AI is ready, the PRICE job on the page text. One run at a time, [pauseMillis] between pages,
+ * caller supplied [ai] and AI is ready, the PRICE job on the page text, [AI_GROUP] products per request. When AI has to wait
+ * (a limit, no key, offline) this run asks it no more; the pages are still read. One run at a time, [pauseMillis] between pages,
  * and a known price is never cleared when nothing new is found. Pages go through [HostThrottle]; a host that answered
  * 429 or 403 rests, so the rest of its products fail quickly instead of hammering it.
  *
@@ -60,22 +62,49 @@ class PriceRefresher(
 
     private suspend fun run(ids: List<Long>) {
         _state.value = RefreshState(running = true, total = ids.size)
+        val changed = HashSet<Long>()
+        val forAi = ArrayList<Asking>()
+        var aiMayBeAsked = ai != null
         for ((index, id) in ids.withIndex()) {
             if (index > 0) delay(pauseMillis)
-            val changed = try {
-                refreshOne(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                SafeLog.w("prices", "price check failed")
-                false
+            quietly { if (refreshOne(id) { if (aiMayBeAsked) forAi += it }) changed += id }
+            if (forAi.size == AI_GROUP || (index == ids.lastIndex && forAi.isNotEmpty())) {
+                val group = forAi.toList()
+                forAi.clear()
+                quietly { aiMayBeAsked = askAi(group, changed) }
             }
-            _state.update { it.copy(done = index + 1, updated = it.updated + if (changed) 1 else 0) }
+            _state.update { it.copy(done = index + 1, updated = changed.size) }
         }
     }
 
+    /** One product or group that fails never stops the run. */
+    private suspend fun quietly(step: suspend () -> Unit) = try {
+        step()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        SafeLog.w("prices", "price check failed")
+    }
+
+    /** A product whose page showed no price to the rules, and the price it had when the page was read. */
+    private class Asking(val item: AiItem, val oldPrice: String?)
+
+    /** One request for the [group]. False when AI must not be asked again in this run. */
+    private suspend fun askAi(group: List<Asking>, changed: MutableSet<Long>): Boolean {
+        if (ai == null || !ai.ready.first()) return false
+        val batch = ai.run(AiJob.PRICE, group.map { it.item }, emptyList())
+        for (asked in group) {
+            val answer = batch.answers[asked.item.linkId] ?: continue
+            val price = answer.price?.let { PriceText.parse(it) } ?: continue // an answer is untrusted text until it parses as a price
+            val original = answer.originalPrice?.let { PriceText.parse(it) }
+            // A price typed by the user while the group was filling wins over the guess.
+            if (store(asked.item.linkId, price, original, answer.soldOut, answer.priceApprox) { it.price == asked.oldPrice }) changed += asked.item.linkId
+        }
+        return batch.stop == null
+    }
+
     /** True when the stored row changed. Links that are gone, or cannot be products, count as not changed. */
-    private suspend fun refreshOne(id: Long): Boolean {
+    private suspend fun refreshOne(id: Long, askAi: (Asking) -> Unit): Boolean {
         val link = links.get(id) ?: return false
         if (!link.mayBeRead() || link.category != LinkCategory.PRODUCT || !Classifier.canBeProduct(link.url)) return false
         val host = UrlUtils.hostOf(link.url) ?: return false
@@ -91,35 +120,31 @@ class PriceRefresher(
                 out.result
             }
         }
-        var price = read.price
-        var original = read.originalPrice
-        var soldOut: Boolean? = if (read.price != null || read.soldOut) read.soldOut else null
-        var approx = false
-        if (price == null && ai != null && !read.pageText.isNullOrBlank() && ai.ready.first()) {
-            val item = AiItem(
-                linkId = id, canonicalKey = link.canonicalKey, url = link.url.substringBefore('#').substringBefore('?'),
-                title = read.title ?: link.title, description = read.description.orEmpty(), text = read.pageText.orEmpty(),
-                category = link.category, folders = listOf(link.folderPath),
+        if (read.price == null && !read.pageText.isNullOrBlank()) {
+            askAi(
+                Asking(
+                    AiItem(
+                        linkId = id, canonicalKey = link.canonicalKey, url = link.url.substringBefore('#').substringBefore('?'),
+                        title = read.title ?: link.title, description = read.description.orEmpty(), text = read.pageText.orEmpty(),
+                        category = link.category, folders = listOf(link.folderPath),
+                    ),
+                    link.price,
+                ),
             )
-            val answer = ai.run(AiJob.PRICE, listOf(item), emptyList()).answers[id]
-            price = answer?.price?.let { PriceText.parse(it) } // an answer is untrusted text until it parses as a price
-            if (price != null) {
-                original = answer?.originalPrice?.let { PriceText.parse(it) }
-                soldOut = answer?.soldOut
-                approx = answer?.priceApprox == true
-            }
         }
-        val found = price
-        val foundOriginal = original
-        val foundSold = soldOut
-        val foundApprox = approx
+        return store(id, read.price, read.originalPrice, if (read.price != null || read.soldOut) read.soldOut else null, approx = false)
+    }
+
+    /** Null values keep what is stored. The row is left alone when [onlyIf] says no. */
+    private suspend fun store(id: Long, price: String?, original: String?, soldOut: Boolean?, approx: Boolean, onlyIf: (LinkItem) -> Boolean = { true }): Boolean {
         var changed = false
         links.mutate(id) { cur ->
-            val newPrice = found ?: cur.price
-            val newOriginal = if (found != null) foundOriginal?.takeIf { PriceText.isHigher(it, found) } else cur.originalPrice
-            val newSold = foundSold ?: cur.soldOut
-            val newApprox = if (found != null) foundApprox else cur.priceApprox
-            changed = newPrice != cur.price || newOriginal != cur.originalPrice || newSold != cur.soldOut || newApprox != cur.priceApprox
+            val newPrice = price ?: cur.price
+            val newOriginal = if (price != null) original?.takeIf { PriceText.isHigher(it, price) } else cur.originalPrice
+            val newSold = soldOut ?: cur.soldOut
+            val newApprox = if (price != null) approx else cur.priceApprox
+            changed = onlyIf(cur) &&
+                (newPrice != cur.price || newOriginal != cur.originalPrice || newSold != cur.soldOut || newApprox != cur.priceApprox)
             if (changed) cur.copy(price = newPrice, originalPrice = newOriginal, soldOut = newSold, priceApprox = newApprox) else null
         }
         return changed
@@ -128,6 +153,7 @@ class PriceRefresher(
     private companion object {
         // v1.2 had no pause here (it never asked the throttle); 5 minutes is the value the save pipeline uses for the same answers.
         const val HOST_PAUSE_MS = 5 * 60_000L
+        const val AI_GROUP = 5
     }
 }
 

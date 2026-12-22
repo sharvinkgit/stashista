@@ -38,20 +38,25 @@ class BuiltInAiTest {
     private class Company(val service: AiService) {
         val seen = mutableListOf<RecordedRequest>()
         var fault: MockResponse? = null
+        var answers: (key: String) -> MockResponse? = { null } // null = the normal answer
         val server = MockWebServer().also { s ->
             s.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     synchronized(seen) { seen += request }
-                    return fault ?: MockResponse.Builder().code(200).body(answer(request.body!!.utf8())).build()
+                    return fault ?: answers(request.headers["Authorization"].orEmpty().removePrefix("Bearer ")) ?: MockResponse.Builder().code(200).body(answer(request.body!!.utf8())).build()
                 }
             }
             s.start()
         }
 
         private fun answer(body: String): String {
-            val user = JSONObject(body).getJSONArray("messages").getJSONObject(1).getString("content")
+            val gemini = service == AiService.GEMINI
+            val root = JSONObject(body)
+            val user = if (gemini) root.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0).getString("text")
+            else root.getJSONArray("messages").getJSONObject(1).getString("content")
             val items = JSONObject(user).getJSONArray("items").length()
             val text = results(*(1..items).map { """{"n":$it,"title":"Title $it"}""" }.toTypedArray())
+            if (gemini) return """{"candidates":[{"content":{"parts":[{"text":${JSONObject.quote(text)}}]}}],"usageMetadata":{"totalTokenCount":50}}"""
             return """{"choices":[{"message":{"content":${JSONObject.quote(text)}}}],"usage":{"total_tokens":50}}"""
         }
 
@@ -59,6 +64,8 @@ class BuiltInAiTest {
             fault = MockResponse.Builder().code(code).body(body).also { b -> headers.forEach { b.setHeader(it.first, it.second) } }.build()
         }
     }
+
+    private companion object { const val SPARE = "fake-groq-spare" }
 
     private var time = NOW
     private var day = DAY
@@ -68,6 +75,10 @@ class BuiltInAiTest {
     private val all = AiService.entries.map(::Company).associateBy { it.service }
     private val client = OkHttpClient.Builder().readTimeout(300, TimeUnit.MILLISECONDS).build()
     private val secrets = AiService.entries.associateWith { "fake-${it.id}-secret" }
+    private val builtInKeys = secrets.map { (s, key) -> CompanyKey(s, key, "acc1") } + CompanyKey(AiService.GROQ, SPARE)
+    private val groq = all.getValue(AiService.GROQ)
+
+    private fun Company.keysSeen() = seen.map { it.headers["Authorization"]!!.removePrefix("Bearer ") }
 
     private fun provider(service: AiService) = OpenAiCompatibleProvider(client, service, all.getValue(service).server.url("/v1").toString(), now = { time })
 
@@ -77,11 +88,11 @@ class BuiltInAiTest {
     private val jobs = DefaultAiJobs(
         provider(AiService.GROQ), own, store, settings,
         now = { time }, today = { day }, pause = {},
-        builtInKeys = secrets.map { (s, key) -> CompanyKey(s, key, "acc1") }, notes = notes, random = Random(7),
+        builtInKeys = builtInKeys, notes = notes, random = Random(7),
         providerOf = { provider(it.service) },
     )
 
-    private val order = BuiltInAi(secrets.map { (s, k) -> CompanyKey(s, k, "acc1") }, notes, { time }, { day }, Random(7)) { provider(it.service) }.order()
+    private val order = BuiltInAi(builtInKeys, notes, { time }, { day }, Random(7)) { provider(it.service) }.order()
     private val first = all.getValue(order[0])
     private val second = all.getValue(order[1])
     private val third = all.getValue(order[2])
@@ -114,11 +125,45 @@ class BuiltInAiTest {
     fun close() = all.values.forEach { it.server.close() }
 
     @Test
+    fun aRejectedKeyIsSetAsideAndTheNextKeyOfTheSameCompanyAnswers() = runTest {
+        for (code in listOf(401, 403)) {
+            val main = secrets.getValue(AiService.GROQ)
+            groq.answers = { key -> MockResponse.Builder().code(code).body("{}").build().takeIf { key == main } }
+            repeat(2) { assertEquals(1, run().answers.size) }
+            assertEquals(listOf(main, SPARE, SPARE), groq.keysSeen(), "$code")
+            assertEquals(1, all.values.sumOf { c -> c.seen.count { it.headers["Authorization"] == "Bearer $main" } })
+            groq.seen.clear()
+            time += 86_400_000L + 1
+            day = "2026-12-17"
+        }
+        assertTrue(all.values.filter { it !== groq }.all { it.seen.isEmpty() })
+    }
+
+    @Test
+    fun aLimitNeverMovesToAnotherKeyOfTheSameCompany() = runTest {
+        groq.fail(429, "{}", "retry-after" to "600")
+        repeat(3) { assertEquals(1, run().answers.size) }
+        // Groq limits each model on its own: both are asked once, with the same key, never with the spare one.
+        assertEquals(List(AiService.GROQ.models.size) { secrets.getValue(AiService.GROQ) }, groq.keysSeen())
+        assertEquals(3, second.seen.size)
+    }
+
+    @Test
+    fun theMinuteCountIsSharedByAllKeysOfACompany() = runTest {
+        val groqOnly = List(3) { CompanyKey(AiService.GROQ, "fake-key-$it") }
+        val ai = BuiltInAi(groqOnly, Notes(), { time }, { day }, Random(7)) { provider(it.service) }
+        groq.fail(400) // no answer, so fair use is not what stops it
+        repeat(25) { ai.ask(com.stashista.core.model.AiJob.TEST, listOf(item(1)), emptyList(), { true }, { true }, { _, _ -> }) }
+        assertEquals(AiService.GROQ.requestsPerMinute * AiService.GROQ.models.size, groq.seen.size)
+        assertEquals(setOf("fake-key-0"), groq.keysSeen().toSet())
+    }
+
+    @Test
     fun aUsedUpCompanyRestsUntilItsResetAndTheNextOneAnswers() = runTest {
         first.fail(429, "{}", "retry-after" to "3600")
         assertEquals(1, run().answers.size)
         val asked = first.seen.size
-        assertEquals(first.service.models.size, asked) // every model of the company has its own limit
+        assertEquals(first.service.models.size, asked)
         assertEquals(1, second.seen.size)
         run()
         assertEquals(asked, first.seen.size) // still resting
@@ -142,14 +187,17 @@ class BuiltInAiTest {
 
     @Test
     fun aRejectedKeyIsOffForADayAndNotForEver() = runTest {
-        first.fail(401)
+        second.fail(401) // a company with one key
+        groq.fail(429, "{}", "retry-after" to "86400")
         assertEquals(1, run().answers.size)
         time += 86_400_000L - 1
         run()
-        assertEquals(1, first.seen.size)
+        assertEquals(1, second.seen.size)
         time += 2
+        groq.fail(429, "{}", "retry-after" to "86400")
+        notes.values.keys.removeAll { it.startsWith("rest:groq") }
         run()
-        assertEquals(2, first.seen.size)
+        assertEquals(2, second.seen.size)
     }
 
     @Test
@@ -182,13 +230,13 @@ class BuiltInAiTest {
     }
 
     @Test
-    fun phonesStartAtDifferentCompaniesAndEachKeepsItsOrder() {
+    fun groqIsFirstAndPhonesSpreadOverTheOthersInAnOrderEachKeeps() {
         val starts = (1..300).map { phone ->
             val own = Notes()
             fun order() = BuiltInAi(secrets.map { (s, k) -> CompanyKey(s, k, "a") }, own, { NOW }, { DAY }, Random(phone)) { provider(it.service) }.order()
-            order().also { assertEquals(it, order()) }.first()
+            order().also { assertEquals(it, order()); assertEquals(AiService.GROQ, it.first()) }[1]
         }
-        AiService.entries.forEach { s -> assertTrue(starts.count { it == s } in 70..130, "$s: ${starts.count { it == s }} of 300") }
+        AiService.entries.minus(AiService.GROQ).forEach { s -> assertTrue(starts.count { it == s } in 70..130, "$s: ${starts.count { it == s }} of 300") }
     }
 
     @Test
@@ -224,7 +272,9 @@ class BuiltInAiTest {
         for ((service, secret) in secrets) {
             assertFalse(secret in shown)
             for (company in all.values) for (r in company.seen) {
-                assertEquals(company.service == service, r.headers["Authorization"] == "Bearer $secret")
+                val sent = if (company.service == AiService.GEMINI) r.headers["x-goog-api-key"] else r.headers["Authorization"]?.removePrefix("Bearer ")
+                assertEquals(company.service == service, sent == secret)
+                assertEquals(1, r.headers.count { secrets.values.any { s -> s in it.second } }) // in one header, once
                 assertFalse(secret in r.url.toString() + r.body!!.utf8())
             }
             assertEquals(service.host, okhttp3.HttpUrl.Builder().scheme("https").host(service.host).build().host)
@@ -236,11 +286,13 @@ class BuiltInAiTest {
 
     @Test
     fun everyCompanyThatReceivesLinksIsNamed() = runTest {
-        assertEquals(listOf("Groq", "Cloudflare", "OpenRouter", "Decart"), jobs.reach.first().companies)
+        assertEquals(listOf("Groq", "Cloudflare", "OpenRouter", "Decart", "Google Gemini"), jobs.reach.first().companies)
         assertEquals(20, jobs.reach.first().builtInLinksADay)
         val body = JSONObject(AiService.OPENROUTER.extraBody).getJSONObject("provider") // the pin that keeps the list true
         assertEquals("""["decart"]""", body.getJSONArray("only").toString())
         assertEquals("deny", body.getString("data_collection"))
+        val note = jobs.keyChoices.single { it.id == "gemini" }.consentNote!!
+        assertTrue("improve its products" in note && "people may read" in note)
     }
 
     @Test
@@ -262,5 +314,42 @@ class BuiltInAiTest {
         server.fail(401)
         assertEquals(KeyTest.Failed(null), jobs.testKey(own.observeAll().first().single().id))
         assertIs<Outcome.Ok<*>>(jobs.refreshModelsOf(cloudflare.id))
+    }
+
+    @Test
+    fun geminiGetsGooglesOwnFormatAndSaysWhenTheKeyIsTheProblem() = runTest {
+        val gemini = all.getValue(AiService.GEMINI)
+        val request = com.stashista.core.model.AiRequest("gemini-x", "rules", "links", 900, json = true, temperature = 0.2)
+        suspend fun reply() = provider(AiService.GEMINI).complete("fake-key", request)
+        gemini.fault = MockResponse.Builder().code(200).body(
+            """{"candidates":[{"content":{"parts":[{"text":"hidden","thought":true},{"text":"{\"a\""},{"text":":1}"}]}}],"usageMetadata":{"totalTokenCount":7}}""",
+        ).build()
+        assertEquals(com.stashista.core.model.AiText("{\"a\":1}", 7), assertIs<com.stashista.core.model.AiReply.Ok<com.stashista.core.model.AiText>>(reply()).value)
+        val sent = gemini.seen.single()
+        assertEquals("/v1/models/gemini-x:generateContent", sent.url.encodedPath)
+        assertEquals(null, sent.url.query)
+        val body = JSONObject(sent.body!!.utf8())
+        assertEquals(setOf("systemInstruction", "contents", "generationConfig"), body.keys().asSequence().toSet())
+        assertEquals("application/json", body.getJSONObject("generationConfig").getString("responseMimeType"))
+
+        fun error(status: String, message: String) = """{"error":{"code":400,"message":"$message","status":"$status"}}"""
+        gemini.fail(400, error("INVALID_ARGUMENT", "API key not valid. Please pass a valid API key."))
+        assertEquals(com.stashista.core.model.AiReply.KeyRejected, reply())
+        gemini.fail(403, error("PERMISSION_DENIED", "Your API key was reported as leaked. Please use another API key."))
+        assertEquals(com.stashista.core.model.AiReply.KeyRejected, reply())
+        gemini.fail(400, error("FAILED_PRECONDITION", "User location is not supported"))
+        assertEquals(com.stashista.core.model.AiReply.Forbidden, reply())
+        gemini.fail(400, error("INVALID_ARGUMENT", "Bad text: my api key"))
+        assertEquals(com.stashista.core.model.AiReply.BadAnswer, reply()) // text of a page cannot switch the key off
+        gemini.fault = MockResponse.Builder().code(200).body("""{"promptFeedback":{"blockReason":"SAFETY"}}""").build()
+        assertEquals(com.stashista.core.model.AiReply.BadAnswer, reply())
+    }
+
+    @Test
+    fun aBadGroupOfFiveSaysThatTheOthersWereNotSent() = runTest {
+        all.values.forEach { it.fault = MockResponse.Builder().code(200).body("{}").build() }
+        val batch = run(links = 12)
+        assertEquals(null, batch.stop) // the five sent links lose an attempt
+        assertEquals((6L..12L).toSet(), batch.notSent)
     }
 }

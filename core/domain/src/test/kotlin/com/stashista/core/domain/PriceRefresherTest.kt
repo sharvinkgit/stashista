@@ -130,6 +130,24 @@ class PriceRefresherTest {
     }
 
     @Test
+    fun aiGetsFiveProductsARequestAndIsLeftAloneAfterAStop() = runTest {
+        val ids = (1..12).map { product("/p$it") }
+        repeat(24) { sites.http.enqueue(page(noPrice)) }
+        val ai = FakeAiJobs().also { it.ready.value = true }
+        ids.forEach { ai.answers[it] = AiAnswer(price = "₹899") }
+        val r = refresher(ai)
+        r.runOn(ids)
+        assertEquals(listOf(5, 5, 2), ai.runs.map { it.second.size })
+        assertEquals(12, r.state.value.updated)
+
+        ai.runs.clear()
+        ai.stop = com.stashista.core.model.AiStop.Resting(Long.MAX_VALUE)
+        r.runOn(ids)
+        assertEquals(1, ai.runs.size)
+        assertEquals(24, sites.http.requestCount) // the pages are still read
+    }
+
+    @Test
     fun aiIsAskedOnlyWhenTheRulesFoundNoPriceAndAiIsReady() = runTest {
         val id = product("/a")
         val ai = FakeAiJobs()
