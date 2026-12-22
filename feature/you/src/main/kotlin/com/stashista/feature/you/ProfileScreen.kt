@@ -1,5 +1,6 @@
 package com.stashista.feature.you
 
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +34,7 @@ import com.stashista.core.ui.shell.BoxDivider
 import com.stashista.core.ui.shell.BoxRow
 import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.RowBox
+import java.util.Date
 
 @Composable
 fun ProfileScreen(services: AppServices, nav: AppNavigator) {
@@ -77,7 +80,9 @@ private fun ProfileContent(settings: AppSettings, counts: Counts?, nav: AppNavig
             BoxDivider()
             Entry(R.string.you_removed, StashistaIcons.Undo) { nav.openRemoved() }
             BoxDivider()
-            Entry(R.string.you_copy, StashistaIcons.Cloud) { nav.openSettings(SettingsGroup.BACKUP) }
+            val copy = settings.lastBackupAt?.let { DateFormat.getMediumDateFormat(LocalContext.current).format(Date(it)) }
+                ?: stringResource(R.string.you_copy_none)
+            Entry(R.string.you_copy, StashistaIcons.Cloud, value = copy) { nav.openSettings(SettingsGroup.BACKUP) }
             BoxDivider()
             Entry(R.string.you_settings, StashistaIcons.Settings) { nav.openSettings() }
         }
@@ -98,6 +103,12 @@ private fun ProfileContent(settings: AppSettings, counts: Counts?, nav: AppNavig
 }
 
 @Composable
-private fun Entry(title: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, count: Int? = null, onClick: () -> Unit) {
-    BoxRow(stringResource(title), onClick = onClick, icon = icon, value = count?.toString(), minHeight = Sizes.profileRow)
+private fun Entry(
+    title: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    count: Int? = null,
+    value: String? = count?.toString(),
+    onClick: () -> Unit,
+) {
+    BoxRow(stringResource(title), onClick = onClick, icon = icon, value = value, minHeight = Sizes.profileRow)
 }

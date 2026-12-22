@@ -191,6 +191,7 @@ internal fun PrivacyPage(onBack: () -> Unit) {
         Answer(stringResource(R.string.privacy_visit_q), stringResource(R.string.privacy_visit_a))
         Answer(stringResource(R.string.privacy_ai_q), stringResource(R.string.privacy_ai_a))
         Answer(stringResource(R.string.privacy_secret_q), stringResource(R.string.privacy_secret_a))
+        Answer(stringResource(R.string.privacy_copy_q), stringResource(R.string.privacy_copy_a))
         Answer(stringResource(R.string.privacy_delete_q), stringResource(R.string.privacy_delete_a))
     }
 }
