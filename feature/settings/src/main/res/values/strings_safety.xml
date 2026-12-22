@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_hint">Search</string>
+    <string name="settings_search_none">Nothing found</string>
+    <!-- Extra words that find a row in the search. -->
+    <string name="settings_words_copy">backup save export password</string>
+    <string name="settings_words_restore">restore import backup password</string>
+    <string name="settings_words_delete">erase remove clear reset shred</string>
+    <string name="settings_words_about">version licences</string>
+
+    <string name="settings_applock">App lock</string>
+    <string name="settings_applock_hint">Asks for your fingerprint or PIN when the app opens</string>
+    <string name="settings_hide_recents">Hide in recent apps</string>
+    <string name="settings_hide_recents_hint">The app is not shown in the list of open apps</string>
+    <string name="settings_delete">Delete</string>
+
+    <string name="backup_title">Keep a copy</string>
+    <string name="backup_warning">The copy opens only on this same phone, with this password. A new phone, a factory reset or a forgotten password makes it useless. Saved files are not inside the copy, only their names.</string>
+    <string name="backup_last">Last copy: %1$s</string>
+    <string name="backup_none">None made yet</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_again">Type the password again</string>
+    <string name="backup_weak">Use at least %1$d characters, not an easy one like 1234567890</string>
+    <string name="backup_strong">This password is good enough. Longer is better.</string>
+    <string name="backup_mismatch">The two passwords are not the same</string>
+    <string name="backup_choose">Choose where to keep it</string>
+    <string name="backup_file">%1$s copy.lnbackup</string>
+    <string name="backup_saving">Saving your copy. This takes a few seconds.</string>
+    <string name="backup_saved">Copy saved. In it:</string>
+
+    <string name="restore_title">Bring back a copy</string>
+    <string name="restore_hint">Choose a copy made on this phone. You need its password.</string>
+    <string name="restore_choose">Choose the file</string>
+    <string name="restore_checking">Checking the file</string>
+    <string name="restore_opening">Opening the copy. This takes a few seconds.</string>
+    <string name="restore_open">Open the copy</string>
+    <string name="restore_will_add">This will be added:</string>
+    <string name="restore_keeps">Nothing you have now is deleted.</string>
+    <string name="restore_add">Add to this phone</string>
+    <string name="restore_adding">Adding to this phone. This takes a few seconds.</string>
+    <string name="restore_added">Added to this phone:</string>
+
+    <string name="backup_error_not">This is not a %1$s copy.</string>
+    <string name="backup_error_newer">This copy was made by a newer version of the app. Update the app first.</string>
+    <string name="backup_error_damaged">This file is damaged or incomplete. Nothing was changed. Try another copy.</string>
+    <string name="backup_error_phone">This copy was made on a different phone, or before this phone was reset. It cannot be opened here.</string>
+    <string name="backup_error_password">Wrong password. Check capital letters and try again.</string>
+    <string name="backup_error_device">This phone cannot make or open copies.</string>
+    <string name="backup_error_large">There is too much for one copy.</string>
+    <string name="backup_error_save">The copy was not saved. Check the free space, then choose a place again.</string>
+    <string name="backup_error_read">The file could not be used. Nothing was changed. Choose the file again.</string>
+
+    <string name="count_nothing">Nothing</string>
+    <plurals name="count_links">
+        <item quantity="one">%d link</item>
+        <item quantity="other">%d links</item>
+    </plurals>
+    <plurals name="count_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="count_collections">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <plurals name="count_received">
+        <item quantity="one">%d received collection</item>
+        <item quantity="other">%d received collections</item>
+    </plurals>
+    <plurals name="count_details">
+        <item quantity="one">%d detail for forms</item>
+        <item quantity="other">%d details for forms</item>
+    </plurals>
+    <plurals name="count_keys">
+        <item quantity="one">%d AI key</item>
+        <item quantity="other">%d AI keys</item>
+    </plurals>
+    <plurals name="count_history">
+        <item quantity="one">%d page in history</item>
+        <item quantity="other">%d pages in history</item>
+    </plurals>
+    <plurals name="count_waiting">
+        <item quantity="one">%d link waiting to be read</item>
+        <item quantity="other">%d links waiting to be read</item>
+    </plurals>
+
+    <string name="shred_all_title">Delete everything</string>
+    <string name="shred_choose_title">Choose what to delete</string>
+    <string name="shred_all_what">Delete everything? This removes your links, folders, saved files, Recently removed, collections, AI keys, details for forms, browser history, pictures, your name and your settings.</string>
+    <string name="shred_links">Links and folders</string>
+    <string name="shred_links_what">All links and folders, saved files, Recently removed, creators, cart and orders. My collections stay but become empty.</string>
+    <string name="shred_collections">Collections</string>
+    <string name="shred_collections_what">My collections, received collections and their pictures.</string>
+    <string name="shred_keys">AI keys</string>
+    <string name="shred_keys_what">The keys you added.</string>
+    <string name="shred_details">My details for forms</string>
+    <string name="shred_details_what">Name, address, phone and the other details used by Fill.</string>
+    <string name="shred_history">Browser history</string>
+    <string name="shred_history_what">Pages you visited and website data. You will be signed out of websites.</string>
+    <string name="shred_pictures">Downloaded pictures</string>
+    <string name="shred_pictures_what">They load again from the internet.</string>
+    <string name="shred_closes">The app will close. The next time it opens, it is like new.</string>
+    <string name="shred_forever">This cannot be undone. Copies you kept and files you already sent are not removed.</string>
+    <string name="shred_copy_first">Keep a copy first</string>
+    <string name="shred_keep">Keep my things</string>
+    <string name="shred_word">DELETE</string>
+    <string name="shred_type">To confirm, type %1$s</string>
+    <string name="shred_delete">Delete</string>
+    <string name="shred_pin_title">Confirm to delete</string>
+    <string name="shred_hold">Hold for 5 seconds to delete</string>
+    <string name="shred_holding">Keep holding</string>
+    <string name="shred_working">Deleting</string>
+    <string name="shred_done">Deleted.</string>
+    <string name="shred_closing">Deleting. The app will close in a moment.</string>
+    <string name="shred_incomplete">Some things could not be deleted:</string>
+    <string name="shred_retry">Try again</string>
+
+    <string name="privacy_copy_q">What is in a copy I keep?</string>
+    <string name="privacy_copy_a">Your links, folders, settings, details for forms and AI keys, locked with your password. It stays where you put it.</string>
+</resources>

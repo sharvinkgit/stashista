@@ -15,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +50,8 @@ import com.stashista.core.ui.failureText
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.BoxDivider
 import com.stashista.core.ui.shell.BoxRow
+import com.stashista.core.ui.shell.IconTouch
+import com.stashista.core.ui.shell.SearchField
 import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.core.ui.shell.RowBox
 import com.stashista.core.ui.shell.SectionLabel
@@ -57,18 +61,32 @@ import com.stashista.core.ui.shell.ToggleRow
 import com.stashista.core.ui.R as UiR
 
 /** The pages under Settings. Only which one is open is kept across a restart, never a draft or a key. */
-internal enum class Page { MAIN, AI, KEYS, DETAILS, TIDY, VIDEO, HOW, HELP, PRIVACY, ABOUT, LICENCES }
+internal enum class Page { MAIN, AI, KEYS, DETAILS, TIDY, VIDEO, HOW, HELP, PRIVACY, ABOUT, LICENCES, BACKUP, RESTORE, DELETE_ALL, DELETE }
 
 /** Where Back goes from a page. */
 internal fun parentOf(page: Page): Page = if (page == Page.KEYS || page == Page.LICENCES) Page.ABOUT else Page.MAIN
 
 @Composable
-fun SettingsScreen(services: AppServices, nav: AppNavigator, startOnPersonal: Boolean = false, startOnHowTo: Boolean = false) {
+fun SettingsScreen(
+    services: AppServices,
+    nav: AppNavigator,
+    startOnPersonal: Boolean = false,
+    startOnHowTo: Boolean = false,
+    startOnBackup: Boolean = false,
+    appLockReady: Boolean = false,
+) {
     val vm: SettingsViewModel = viewModel(factory = viewModelFactory { initializer { SettingsViewModel(services) } })
     val state by vm.state.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
     var page by rememberSaveable {
-        mutableStateOf(if (startOnPersonal) Page.DETAILS else if (startOnHowTo) Page.HOW else Page.MAIN)
+        mutableStateOf(
+            when {
+                startOnPersonal -> Page.DETAILS
+                startOnHowTo -> Page.HOW
+                startOnBackup -> Page.BACKUP
+                else -> Page.MAIN
+            },
+        )
     }
     val back = { page = parentOf(page) }
     if (page != Page.MAIN) BackHandler(onBack = back)
@@ -82,7 +100,17 @@ fun SettingsScreen(services: AppServices, nav: AppNavigator, startOnPersonal: Bo
             onPage = { page = it },
             onRemoved = nav::openRemoved,
             onProfile = nav::openProfilePage,
+            appLockReady = appLockReady,
         )
+        Page.BACKUP, Page.RESTORE -> {
+            val backupVm: BackupViewModel = viewModel(factory = viewModelFactory { initializer { BackupViewModel(services) } })
+            if (page == Page.BACKUP) BackupPage(backupVm, state.settings.lastBackupAt, back) else RestorePage(backupVm, back)
+        }
+        Page.DELETE_ALL, Page.DELETE -> {
+            val shredVm: ShredViewModel = viewModel(factory = viewModelFactory { initializer { ShredViewModel(services) } })
+            // Keyed: the two pages keep their own ticks.
+            key(page) { ShredPage(shredVm, page == Page.DELETE_ALL, back, onKeepCopy = { page = Page.BACKUP }) }
+        }
         Page.AI, Page.KEYS -> {
             val aiVm: AiSettingsViewModel =
                 viewModel(factory = viewModelFactory { initializer { AiSettingsViewModel(services, createSavedStateHandle()) } })
@@ -109,6 +137,9 @@ fun SettingsScreen(services: AppServices, nav: AppNavigator, startOnPersonal: Bo
 
 private enum class Sheet { TEXT_SIZE, PER_ROW, START, NUMBERS }
 
+/** One row of the main list; [title] and [words] are what the search looks in. */
+private class Entry(val title: String, val words: String = "", val row: @Composable () -> Unit)
+
 /** The screen without its services, so tests and screenshots can feed it any state. */
 @Composable
 internal fun SettingsContent(
@@ -119,7 +150,11 @@ internal fun SettingsContent(
     onPage: (Page) -> Unit,
     onRemoved: () -> Unit,
     onProfile: () -> Unit,
+    appLockReady: Boolean = false,
 ) {
+    var query by rememberSaveable { mutableStateOf<String?>(null) } // null = the search is closed
+    val closeSearch = { query = null }
+    if (query != null) BackHandler(onBack = closeSearch)
     val settings = state.settings
     val stats = (state.stats as? Load.Ready)?.value
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
@@ -130,100 +165,92 @@ internal fun SettingsContent(
     }
     val appName = stringResource(UiR.string.app_name)
 
-    SettingsPage(stringResource(R.string.settings_title), onBack, toast, actions::noticeShown) {
-        val failed = state.stats as? Load.Failed
-        if (failed != null) {
-            ErrorState(stringResource(R.string.settings_error), failed.reason, actions::retry, Modifier.fillMaxWidth())
-        } else {
-            Treasure(stats) { sheet = Sheet.NUMBERS }
-        }
-
-        SectionLabel(stringResource(R.string.settings_see))
-        RowBox {
-            BoxRow(
-                stringResource(R.string.settings_text_size), onClick = { sheet = Sheet.TEXT_SIZE }, icon = StashistaIcons.TextSize,
-                value = stringResource(textSizeName(textSizeOf(settings.textScale))),
-            )
-            BoxDivider()
-            BoxRow(
-                stringResource(R.string.settings_per_row), onClick = { sheet = Sheet.PER_ROW }, icon = StashistaIcons.Columns,
-                value = settings.itemsPerRow.toString(),
-            )
-            BoxDivider()
-            ToggleRow(
-                stringResource(R.string.settings_theme_phone), settings.themeMode == ThemeMode.SYSTEM,
-                { same ->
-                    val mode = if (same) ThemeMode.SYSTEM else if (dark) ThemeMode.DARK else ThemeMode.LIGHT
-                    actions.change { it.copy(themeMode = mode) }
-                },
-                icon = StashistaIcons.Device,
-            )
-            BoxDivider()
-            ToggleRow(
-                stringResource(R.string.settings_dark), dark,
-                { on -> actions.change { it.copy(themeMode = if (on) ThemeMode.DARK else ThemeMode.LIGHT) } },
-                icon = StashistaIcons.Moon,
-            )
-            BoxDivider()
-            ToggleRow(
-                stringResource(R.string.settings_motion), settings.reduceMotion,
-                { on -> actions.change { it.copy(reduceMotion = on) } },
-                icon = StashistaIcons.PlayCircle,
-            )
-        }
-
-        SectionLabel(stringResource(R.string.settings_saving))
-        RowBox {
-            BoxRow(stringResource(R.string.settings_how), onClick = { onPage(Page.HOW) }, icon = StashistaIcons.Share)
-            BoxDivider()
-            BoxRow(
-                stringResource(R.string.settings_start, appName), onClick = { sheet = Sheet.START }, icon = StashistaIcons.Home,
-                value = stringResource(startName(settings.startTab)),
-            )
-            BoxDivider()
-            BoxRow(
-                stringResource(R.string.settings_video), onClick = { onPage(Page.VIDEO) }, icon = StashistaIcons.Tune,
-                second = stringResource(R.string.settings_video_hint),
-            )
-            BoxDivider()
-            BoxRow(
-                stringResource(R.string.settings_ai_title), onClick = { onPage(Page.AI) }, icon = StashistaIcons.Spark,
+    val start = stringResource(R.string.settings_start, appName)
+    val sections = listOf(
+        R.string.settings_see to listOf(
+            link(R.string.settings_text_size, StashistaIcons.TextSize, value = stringResource(textSizeName(textSizeOf(settings.textScale)))) {
+                sheet = Sheet.TEXT_SIZE
+            },
+            link(R.string.settings_per_row, StashistaIcons.Columns, value = settings.itemsPerRow.toString()) { sheet = Sheet.PER_ROW },
+            switch(R.string.settings_theme_phone, StashistaIcons.Device, settings.themeMode == ThemeMode.SYSTEM) { same ->
+                val mode = if (same) ThemeMode.SYSTEM else if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+                actions.change { it.copy(themeMode = mode) }
+            },
+            switch(R.string.settings_dark, StashistaIcons.Moon, dark) { on ->
+                actions.change { it.copy(themeMode = if (on) ThemeMode.DARK else ThemeMode.LIGHT) }
+            },
+            switch(R.string.settings_motion, StashistaIcons.PlayCircle, settings.reduceMotion) { on ->
+                actions.change { it.copy(reduceMotion = on) }
+            },
+        ),
+        R.string.settings_saving to listOf(
+            link(R.string.settings_how, StashistaIcons.Share) { onPage(Page.HOW) },
+            Entry(start) {
+                BoxRow(start, onClick = { sheet = Sheet.START }, icon = StashistaIcons.Home, value = stringResource(startName(settings.startTab)))
+            },
+            link(R.string.settings_video, StashistaIcons.Tune, second = stringResource(R.string.settings_video_hint)) { onPage(Page.VIDEO) },
+            link(
+                R.string.settings_ai_title, StashistaIcons.Spark,
                 second = stringResource(if (settings.aiOn) R.string.settings_ai_on else R.string.settings_ai_off),
-            )
-            BoxDivider()
-            BoxRow(
-                stringResource(R.string.settings_details), onClick = { onPage(Page.DETAILS) }, icon = StashistaIcons.Notes,
-                second = stringResource(R.string.settings_details_hint),
-            )
-            BoxDivider()
-            BoxRow(
-                stringResource(R.string.settings_tidy), onClick = { onPage(Page.TIDY) }, icon = StashistaIcons.Tidy,
-                second = stringResource(R.string.settings_tidy_hint),
-            )
-        }
+            ) { onPage(Page.AI) },
+            link(R.string.settings_details, StashistaIcons.Notes, second = stringResource(R.string.settings_details_hint)) {
+                onPage(Page.DETAILS)
+            },
+            link(R.string.settings_tidy, StashistaIcons.Tidy, second = stringResource(R.string.settings_tidy_hint)) { onPage(Page.TIDY) },
+        ),
+        R.string.settings_safe to listOfNotNull(
+            link(
+                R.string.backup_title, StashistaIcons.Cloud, second = stringResource(R.string.backup_last, lastCopyText(settings.lastBackupAt)),
+                words = R.string.settings_words_copy,
+            ) { onPage(Page.BACKUP) },
+            link(R.string.restore_title, StashistaIcons.Bring, words = R.string.settings_words_restore) { onPage(Page.RESTORE) },
+            switch(R.string.settings_ask, StashistaIcons.Warning, settings.askBeforeRemoving) { on ->
+                actions.change { it.copy(askBeforeRemoving = on) }
+            },
+            link(R.string.settings_removed, StashistaIcons.Undo, onClick = onRemoved),
+            if (!appLockReady) null else switch(
+                R.string.settings_applock, StashistaIcons.Lock, settings.appLock, stringResource(R.string.settings_applock_hint),
+            ) { on -> actions.change { it.copy(appLock = on) } },
+            if (!appLockReady) null else switch(
+                R.string.settings_hide_recents, StashistaIcons.Shield, settings.hideInRecents,
+                stringResource(R.string.settings_hide_recents_hint),
+            ) { on -> actions.change { it.copy(hideInRecents = on) } },
+        ),
+        R.string.settings_help_privacy to listOf(
+            link(R.string.settings_help, StashistaIcons.Help) { onPage(Page.HELP) },
+            link(R.string.settings_privacy, StashistaIcons.Shield) { onPage(Page.PRIVACY) },
+            link(R.string.settings_about, StashistaIcons.Info, words = R.string.settings_words_about) { onPage(Page.ABOUT) },
+        ),
+        R.string.settings_you to listOf(link(R.string.settings_profile, StashistaIcons.Person, onClick = onProfile)),
+        R.string.settings_delete to listOf(
+            link(R.string.shred_all_title, StashistaIcons.Delete, words = R.string.settings_words_delete) { onPage(Page.DELETE_ALL) },
+            link(R.string.shred_choose_title, StashistaIcons.Delete, words = R.string.settings_words_delete) { onPage(Page.DELETE) },
+        ),
+    )
+    val wanted = query?.trim().orEmpty()
+    val searchLabel = stringResource(R.string.settings_search)
 
-        SectionLabel(stringResource(R.string.settings_safe))
-        RowBox {
-            ToggleRow(
-                stringResource(R.string.settings_ask), settings.askBeforeRemoving,
-                { on -> actions.change { it.copy(askBeforeRemoving = on) } },
-                icon = StashistaIcons.Warning,
-            )
-            BoxDivider()
-            BoxRow(stringResource(R.string.settings_removed), onClick = onRemoved, icon = StashistaIcons.Undo)
+    SettingsPage(
+        stringResource(R.string.settings_title), onBack, toast, actions::noticeShown,
+        actions = { IconTouch(StashistaIcons.Search, searchLabel, { query = if (query == null) "" else null }) },
+        top = { query?.let { SearchField(it, { typed -> query = typed }, stringResource(R.string.settings_search_hint)) } },
+    ) {
+        if (wanted.isNotEmpty()) {
+            val found = sections.flatMap { it.second }
+                .filter { it.title.contains(wanted, ignoreCase = true) || it.words.contains(wanted, ignoreCase = true) }
+            if (found.isEmpty()) Note(stringResource(R.string.settings_search_none)) else Rows(found, Modifier.padding(top = Spacing.m))
+        } else {
+            val failed = state.stats as? Load.Failed
+            if (failed != null) {
+                ErrorState(stringResource(R.string.settings_error), failed.reason, actions::retry, Modifier.fillMaxWidth())
+            } else {
+                Treasure(stats) { sheet = Sheet.NUMBERS }
+            }
+            sections.forEach { (title, entries) ->
+                SectionLabel(stringResource(title))
+                Rows(entries)
+            }
         }
-
-        SectionLabel(stringResource(R.string.settings_help_privacy))
-        RowBox {
-            BoxRow(stringResource(R.string.settings_help), onClick = { onPage(Page.HELP) }, icon = StashistaIcons.Help)
-            BoxDivider()
-            BoxRow(stringResource(R.string.settings_privacy), onClick = { onPage(Page.PRIVACY) }, icon = StashistaIcons.Shield)
-            BoxDivider()
-            BoxRow(stringResource(R.string.settings_about), onClick = { onPage(Page.ABOUT) }, icon = StashistaIcons.Info)
-        }
-
-        SectionLabel(stringResource(R.string.settings_you))
-        RowBox { BoxRow(stringResource(R.string.settings_profile), onClick = onProfile, icon = StashistaIcons.Person) }
     }
 
     val close = { sheet = null }
@@ -262,6 +289,30 @@ internal fun SettingsContent(
         Sheet.NUMBERS -> AppSheet(stringResource(R.string.settings_treasure), close) { Numbers(stats ?: LibraryStats()) }
         null -> Unit
     }
+}
+
+@Composable
+private fun Rows(entries: List<Entry>, modifier: Modifier = Modifier) {
+    RowBox(modifier) {
+        entries.forEachIndexed { index, entry ->
+            if (index > 0) BoxDivider()
+            entry.row()
+        }
+    }
+}
+
+@Composable
+private fun link(title: Int, icon: ImageVector, second: String? = null, value: String? = null, words: Int? = null, onClick: () -> Unit): Entry {
+    val name = stringResource(title)
+    return Entry(name, listOfNotNull(second, words?.let { stringResource(it) }).joinToString(" ")) {
+        BoxRow(name, onClick = onClick, icon = icon, second = second, value = value)
+    }
+}
+
+@Composable
+private fun switch(title: Int, icon: ImageVector, checked: Boolean, second: String? = null, onChange: (Boolean) -> Unit): Entry {
+    val name = stringResource(title)
+    return Entry(name, second.orEmpty()) { ToggleRow(name, checked, onChange, icon = icon, second = second) }
 }
 
 /** The yellow card on top: what is saved, by kind. Tapping it shows every number. */

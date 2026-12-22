@@ -8,6 +8,7 @@
     <string name="you_unwatched">Not watched yet</string>
     <string name="you_removed">Recently removed</string>
     <string name="you_copy">Keep a copy of my links</string>
+    <string name="you_copy_none">None made yet</string>
     <string name="you_settings">Settings</string>
     <string name="you_folders">Folders</string>
     <string name="you_my_collections">My collections</string>
