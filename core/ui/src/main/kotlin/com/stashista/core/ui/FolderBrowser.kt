@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -261,8 +262,10 @@ internal fun FolderRowItem(
                     Icon(StashistaIcons.More, "Menu for ${row.name}", tint = colors.text2)
                 }
                 DropdownMenu(menu, { menu = false }, shape = StashistaTheme.shapes.menu) {
-                    FolderAction.entries.forEach { action ->
-                        MenuTextRow(action.label, action == FolderAction.DELETE) { menu = false; onAction(action, node.path) }
+                    ScaledText {
+                        FolderAction.entries.forEach { action ->
+                            MenuTextRow(action.label, action == FolderAction.DELETE) { menu = false; onAction(action, node.path) }
+                        }
                     }
                 }
             }

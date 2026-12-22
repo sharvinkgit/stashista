@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -111,7 +112,9 @@ fun SortButton(
             Text(sortLabel(sort), Modifier.padding(start = Spacing.xs), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DropdownMenu(open, { open = false }, shape = StashistaTheme.shapes.menu) {
-            SortMenuContent(sort, options) { onSort(it); open = false }
+            ScaledText {
+                SortMenuContent(sort, options) { onSort(it); open = false }
+            }
         }
     }
 }
@@ -134,7 +137,9 @@ fun CategoryButton(menu: CategoryMenu, onSelect: (CategoryOption) -> Unit, modif
             Icon(StashistaIcons.List, "Choose a list, ${menu.selectedLabel()} selected", tint = StashistaTheme.colors.text)
         }
         DropdownMenu(open, { open = false }, shape = StashistaTheme.shapes.menu) {
-            CategoryMenuContent(menu) { onSelect(it); open = false }
+            ScaledText {
+                CategoryMenuContent(menu) { onSelect(it); open = false }
+            }
         }
     }
 }

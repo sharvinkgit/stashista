@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -55,17 +56,19 @@ fun AddToProfileSheet(linkIds: Set<Long>, onCreateProfile: () -> Unit, onDismiss
         contentColor = StashistaTheme.colors.text,
         shape = StashistaTheme.shapes.menu,
     ) {
-        AddToProfileContent(
-            profiles, added,
-            onPick = { profile ->
-                scope.launch {
-                    services.profiles.addLinks(profile.id, linkIds.filter { it > 0 })
-                    added = profile.name
-                }
-            },
-            onCreate = { onCreateProfile(); onDismiss() },
-            onDone = onDismiss,
-        )
+        ScaledText {
+            AddToProfileContent(
+                profiles, added,
+                onPick = { profile ->
+                    scope.launch {
+                        services.profiles.addLinks(profile.id, linkIds.filter { it > 0 })
+                        added = profile.name
+                    }
+                },
+                onCreate = { onCreateProfile(); onDismiss() },
+                onDone = onDismiss,
+            )
+        }
     }
 }
 

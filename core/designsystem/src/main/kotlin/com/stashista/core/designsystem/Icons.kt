@@ -129,9 +129,6 @@ object StashistaIcons {
     val Pinterest by lazy { icon("Pinterest", "M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6") }
     val Facebook by lazy { People }
     val TikTok by lazy { icon("TikTok", "M14 4v12M14 4c.5 3 2.5 4.5 5 5" + circle(10f, 16f, 4f)) }
-
-    /** The app's mark, the tree. It has its own colours: draw it with `tint = Color.Unspecified`. */
-    val Logo by lazy { thevaTree() }
 }
 
 private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"

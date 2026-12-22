@@ -66,7 +66,7 @@ class ThemeGalleryScreenshotTest {
                 verticalArrangement = Arrangement.spacedBy(Spacing.s),
             ) {
                 allIcons().forEach { Icon(it, null, tint = colors.text) }
-                listOf(48.dp, 26.dp).forEach { Icon(StashistaIcons.Logo, null, Modifier.size(it), tint = Color.Unspecified) }
+                listOf(48.dp, 26.dp).forEach { StashistaLogo(Modifier.size(it)) }
             }
         }
     }
@@ -95,7 +95,7 @@ private fun Gallery() {
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
-            Icon(StashistaIcons.Logo, null, Modifier.size(Sizes.logo), tint = Color.Unspecified)
+            StashistaLogo(Modifier.size(Sizes.logo))
             Text("Theva", style = t.titleSmall, color = c.text)
         }
         Text(

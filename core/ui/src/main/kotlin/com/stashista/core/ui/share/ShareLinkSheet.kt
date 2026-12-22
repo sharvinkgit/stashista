@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -69,11 +70,13 @@ fun ShareLinkSheet(link: LinkItem, onDismiss: () -> Unit, modifier: Modifier = M
         contentColor = StashistaTheme.colors.text,
         shape = StashistaTheme.shapes.menu,
     ) {
-        ShareLinkContent(
-            link, payload != null, warning, services.sender.hasWhatsApp, error,
-            onStashista = { target -> report(services.sender.sendText(link.title + "\n" + ShareConfig.LINK_PREFIX + payload, link.title, target)) },
-            onPlain = { report(services.opener.sharePlain(link.url, link.title)) },
-        )
+        ScaledText {
+            ShareLinkContent(
+                link, payload != null, warning, services.sender.hasWhatsApp, error,
+                onStashista = { target -> report(services.sender.sendText(link.title + "\n" + ShareConfig.LINK_PREFIX + payload, link.title, target)) },
+                onPlain = { report(services.opener.sharePlain(link.url, link.title)) },
+            )
+        }
     }
 }
 

@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.layout.FlowRow
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Elevation
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
@@ -32,7 +33,7 @@ import com.stashista.core.designsystem.StashistaTheme
 @Composable
 internal fun StashistaDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.padding(horizontal = Spacing.xl)) { content() }
+        ScaledText { Box(Modifier.padding(horizontal = Spacing.xl)) { content() } }
     }
 }
 

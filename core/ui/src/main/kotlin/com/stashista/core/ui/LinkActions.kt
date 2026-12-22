@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -163,8 +164,10 @@ fun LinkActionsSheet(
             contentColor = StashistaTheme.colors.text,
             shape = StashistaTheme.shapes.menu,
         ) {
-            LinkActionsContent(link, actions, tag) {
-                if (it in OWN_PANELS) asking = it else { onAction(it); onDismiss() }
+            ScaledText {
+                LinkActionsContent(link, actions, tag) {
+                    if (it in OWN_PANELS) asking = it else { onAction(it); onDismiss() }
+                }
             }
         }
     }
