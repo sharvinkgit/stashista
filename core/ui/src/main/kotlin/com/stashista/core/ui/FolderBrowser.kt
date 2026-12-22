@@ -244,7 +244,7 @@ internal fun FolderRowItem(
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(StashistaIcons.Folder, null, Modifier.size(Spacing.icon), tint = colors.primary)
+            Icon(folderIcon(row.name), null, Modifier.size(Spacing.icon), tint = colors.primary)
             Column(Modifier.weight(1f)) {
                 Text(row.name, style = MaterialTheme.typography.titleSmall, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle.isNotEmpty()) {
