@@ -1,6 +1,8 @@
 package com.stashista.app
 
 import android.app.Application
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import com.stashista.core.ai.ModelPick
 import com.stashista.core.model.AiLimits
 import com.stashista.core.model.AiProvider
@@ -10,8 +12,10 @@ import com.stashista.core.model.AiText
 import com.stashista.core.model.fake.FakeSecretStore
 import com.stashista.core.model.fake.fakeLink
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertTrue
@@ -40,7 +44,10 @@ class AiOrganizerWiredTest {
 
     @Test
     fun sendToAiOnTheContainersOrganizerMakesAProviderCall() = runBlocking(Dispatchers.Default) {
-        val c = AppContainer(RuntimeEnvironment.getApplication(), provider, FakeSecretStore())
+        val app = RuntimeEnvironment.getApplication()
+        // The container asks WorkManager to run the queue; without this its failure shows up in whichever test runs next.
+        if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().build())
+        val c = AppContainer(app, provider, FakeSecretStore())
         withTimeout(20_000) {
             c.services.settings.settings.first { it != null }
             c.services.settings.update { it.copy(aiOn = true) }
@@ -51,6 +58,7 @@ class AiOrganizerWiredTest {
             assertTrue(c.services.organizer.sendToAi(listOf(id)))
             while (calls.isEmpty()) delay(50)
         }
+        c.scope.coroutineContext.job.cancelAndJoin() // nothing of this container runs on into the next test
         assertTrue(calls.size >= 1)
     }
 }

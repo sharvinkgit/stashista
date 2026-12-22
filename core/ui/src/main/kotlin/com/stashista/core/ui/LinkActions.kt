@@ -153,6 +153,7 @@ fun LinkActionsSheet(
     onCreateProfile: () -> Unit = {},
 ) {
     var asking by remember { mutableStateOf<LinkAction?>(null) }
+    val ask = LocalAskBeforeRemoving.current
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(Unit) { haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     // The menu gives way to the sheet it opened; closing that one closes both.
@@ -166,7 +167,7 @@ fun LinkActionsSheet(
         ) {
             ScaledText {
                 LinkActionsContent(link, actions, tag) {
-                    if (it in OWN_PANELS) asking = it else { onAction(it); onDismiss() }
+                    if (it in OWN_PANELS && (ask || it != LinkAction.DELETE)) asking = it else { onAction(it); onDismiss() }
                 }
             }
         }

@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.onStart
 /** Built once in :app; tests provide FakeAppServices. Reading it without a provider is a bug, so it fails loudly. */
 val LocalAppServices = compositionLocalOf<AppServices> { error("LocalAppServices is not provided") }
 
+/** The "Ask before removing" setting; :app provides it. */
+val LocalAskBeforeRemoving = compositionLocalOf { true }
+
 /**
  * Screens collect repository flows through this (PLAN section 3): Loading first, then Ready on every change. An
  * unexpected storage error ends only this flow as [Load.Failed], so one broken source cannot close another tab.

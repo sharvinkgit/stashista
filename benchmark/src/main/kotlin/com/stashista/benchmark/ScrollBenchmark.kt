@@ -17,13 +17,19 @@ class ScrollBenchmark {
 
     @Test fun scrollHome() = scroll(tab = null)
 
-    @Test fun scrollProducts() = scroll(tab = "Products")
+    @Test fun scrollProducts() = scroll(tab = "Shopping")
 
     /** The folder tree, all folders open. */
-    @Test fun scrollFolders() = scroll(tab = "Folders") { device.wait(Until.hasObject(By.text("Expand all")), 15_000); device.findObject(By.text("Expand all")).click(); device.waitForIdle() }
+    @Test fun scrollFolders() = scroll(tab = null) { openFolders(); device.wait(Until.hasObject(By.text("Expand all")), 15_000); device.findObject(By.text("Expand all")).click(); device.waitForIdle() }
 
     /** The page of one folder: 2,000 links in a grid. */
-    @Test fun scrollFolderPage() = scroll(tab = "Folders") { device.wait(Until.hasObject(By.text("Shopping")), 15_000); device.findObject(By.text("Shopping")).click(); device.waitForIdle() }
+    @Test fun scrollFolderPage() = scroll(tab = null) { openFolders(); device.wait(Until.hasObject(By.text("Shopping")), 15_000); device.findObject(By.text("Shopping")).click(); device.waitForIdle() }
+
+    /** Folders is a row on the Profile page. */
+    private fun MacrobenchmarkScope.openFolders() {
+        device.findObject(By.desc("Your profile")).click()
+        openTab("Folders")
+    }
 
     private fun scroll(tab: String?, prepare: MacrobenchmarkScope.() -> Unit = {}) = rule.measureRepeated(
         packageName = APP_ID,
@@ -35,6 +41,7 @@ class ScrollBenchmark {
             pressHome()
             seed()
             startActivityAndWait()
+            skipFirstStart()
             tab?.let { openTab(it) }
             prepare()
         },

@@ -9,8 +9,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.stashista.core.designsystem.StashistaTheme
+import com.stashista.feature.you.needsFirstStart
 import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
 import kotlinx.coroutines.Dispatchers
@@ -18,26 +23,40 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
-    private val container get() = (application as StashistaApplication).container
+    private val app get() = application as StashistaApplication
+    private val container get() = app.container
+
+    /** Null until known; the splash screen stays up meanwhile, so the tabs never flash past. */
+    private var firstStart by mutableStateOf<Boolean?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val services = container.services
-        // Keeps the splash screen until settings are read, so the theme does not flash.
-        installSplashScreen().setKeepOnScreenCondition { services.settings.settings.value == null }
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         // Transparent bars with the phone's default look; StashistaApp redoes this when the in-app dark mode differs.
         enableEdgeToEdge(SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
+        if (app.newerData) {
+            setContent { StashistaTheme { DatabaseTooNewScreen() } }
+            return
+        }
+        val services = container.services
+        // Keeps the splash screen until settings are read, so the theme does not flash.
+        splash.setKeepOnScreenCondition { services.settings.settings.value == null || firstStart == null }
+        lifecycleScope.launch { firstStart = needsFirstStart(applicationContext, services) }
         // A recreation (rotation, process restore) must not save the same share again.
         if (savedInstanceState == null) handle(intent)
         setContent {
             val settings by services.settings.settings.collectAsStateWithLifecycle()
-            settings?.let { StashistaApp(services, it, container.imageLoader) { opener -> container.browserOpener = opener } }
+            settings?.let {
+                StashistaApp(
+                    services, it, container.imageLoader, firstStart, onFirstStartDone = { firstStart = false }, container.photosDir,
+                ) { opener -> container.browserOpener = opener }
+            }
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handle(intent)
+        if (!app.newerData) handle(intent)
     }
 
     /** A link shared or opened from another app is untrusted: the parser checks it, the pipeline queues it. */

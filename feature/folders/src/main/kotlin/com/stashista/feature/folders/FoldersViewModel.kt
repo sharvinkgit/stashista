@@ -133,9 +133,9 @@ internal class FoldersViewModel(private val services: AppServices) : ViewModel()
         link != null && (link.kind == LinkKind.LINK || link.kind == LinkKind.MAP && link.url.startsWith("https://"))
     }
 
-    private fun companies(): List<String> {
+    private suspend fun companies(): List<String> {
         val settings = services.settings.settings.value ?: AppSettings()
-        return services.ai.keyChoices.flatMap { it.companies }.distinct().filter { settings.mayUseAi(listOf(it)) }
+        return services.ai.reach.first().companies.filter { settings.mayUseAi(listOf(it)) }
     }
 
     /** Opens the page, map, dialler, email or file, and marks it as read. */

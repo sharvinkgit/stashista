@@ -21,7 +21,8 @@ private const val RETRY = "save-retry"
 /** Runs the waiting links once; the pipeline itself decides how long to wait before the next try. */
 class SaveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        (applicationContext as StashistaApplication).container.pendingWorker.run()
+        val app = applicationContext as StashistaApplication
+        if (!app.newerData) app.container.pendingWorker.run() // the next start of the updated app resumes the queue
         return Result.success() // a failed row stays in the queue; the retry schedule is the pipeline's
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,6 +55,7 @@ import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.RangeKind
 import com.stashista.core.ui.active
 import com.stashista.core.ui.cards.OtherRow
+import com.stashista.core.ui.cards.newItemGlow
 import com.stashista.core.ui.cards.otherDetail
 import com.stashista.core.ui.failureText
 import com.stashista.core.ui.filter.RangeSheetContent
@@ -62,6 +64,7 @@ import com.stashista.core.ui.menu.ItemMenuHost
 import com.stashista.core.ui.menu.ItemSelectionBar
 import com.stashista.core.ui.menu.rememberItemMenuState
 import com.stashista.core.ui.shelf.ScrollPlace
+import com.stashista.core.ui.shelf.ShelfRequests
 import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.ChipRow
 import com.stashista.core.ui.shell.FilterChip
@@ -96,14 +99,14 @@ private val TYPES = listOf(
 
 /** The Others tab (module name kept from v1.2 Websites). */
 @Composable
-fun WebsitesScreen(services: AppServices, nav: AppNavigator) {
+fun WebsitesScreen(services: AppServices, nav: AppNavigator, requests: SavedStateHandle? = null) {
     val vm: WebsitesViewModel = viewModel(factory = viewModelFactory { initializer { WebsitesViewModel(services, createSavedStateHandle()) } })
-    Others(services, nav, vm)
+    Others(services, nav, vm, requests)
 }
 
 @OptIn(ExperimentalFoundationApi::class, FlowPreview::class)
 @Composable
-private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewModel) {
+private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewModel, requests: SavedStateHandle?) {
     val holder = vm.holder
     val filter = holder.filter.collectAsStateWithLifecycle().value
     val tag = holder.tag.collectAsStateWithLifecycle().value
@@ -150,6 +153,14 @@ private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewMod
     fun choose(name: String?) {
         vm.setType(name)
         top()
+    }
+
+    var glow by rememberSaveable { mutableStateOf<Long?>(null) }
+    ShelfRequests(requests, onTop = { scroll.scrollToItem(0) }) { asked ->
+        menu.clearSelection()
+        asked.filter?.let(holder::open)
+        glow = asked.glowId
+        scroll.requestScrollToItem(0)
     }
 
     Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -272,7 +283,8 @@ private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewMod
                                     holder.pickTag(name, ScrollPlace(scroll.firstVisibleItemIndex, scroll.firstVisibleItemScrollOffset))
                                     top()
                                 },
-                                modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap),
+                                modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap)
+                                    .newItemGlow(link.id == glow) { glow = null },
                                 selected = link.id in menu.selection.selectedIds,
                                 detail = detailOf(link, badge),
                             )

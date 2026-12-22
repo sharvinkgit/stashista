@@ -3,6 +3,7 @@ package com.stashista.core.ui.menu
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.LinkKind
+import com.stashista.core.model.FolderSourceRef
 import com.stashista.core.model.SourceAbility
 import com.stashista.core.model.shelf.Shelf
 import com.stashista.core.model.shelf.Shelves
@@ -23,6 +24,10 @@ internal val LinkItem.isWeb: Boolean
     get() = (kind == LinkKind.LINK || kind == LinkKind.MAP) && url.startsWith("http", ignoreCase = true)
 
 private val LinkItem.isProduct: Boolean get() = kind == LinkKind.LINK && category == LinkCategory.PRODUCT
+
+/** What is already in the library is not offered "Add to my links". */
+internal fun Set<SourceAbility>.forMenu(source: FolderSourceRef) =
+    if (source == FolderSourceRef.Library) this - SourceAbility.COPY_OUT else this
 
 /** REDESIGN 3.6. [tag] is the folder the item is listed under when that is only a tag. */
 internal fun menuRows(link: LinkItem, abilities: Set<SourceAbility>, tag: String? = null): MenuRows {

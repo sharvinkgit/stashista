@@ -11,5 +11,5 @@ data object WebsitesRoute
 
 /** The Others tab; the route keeps its old name until T5-25. */
 fun NavGraphBuilder.websitesGraph(services: AppServices, nav: AppNavigator) {
-    composable<WebsitesRoute> { WebsitesScreen(services, nav) }
+    composable<WebsitesRoute> { WebsitesScreen(services, nav, it.savedStateHandle) }
 }

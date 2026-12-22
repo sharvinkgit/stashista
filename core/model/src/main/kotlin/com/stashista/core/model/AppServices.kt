@@ -18,17 +18,16 @@ interface AppNavigator {
     fun openShare(ref: FolderSourceRef)
     fun openSettings(group: SettingsGroup? = null)
 
-    // T5-25 implements these and removes the default bodies.
-    fun openAdd(text: String? = null): Unit = TODO("T5-25")
-    fun editItem(id: Long): Unit = TODO("T5-25")
-    fun openShelf(shelf: Shelf, filter: ShelfFilter? = null, glowId: Long? = null): Unit = TODO("T5-25") // null filter = as the user left it
-    fun openProfilePage(): Unit = TODO("T5-25")
-    fun openFavourites(): Unit = TODO("T5-25")
-    fun openRemoved(): Unit = TODO("T5-25")
-    fun openHowToSave(): Unit = TODO("T5-25")
+    fun openAdd(text: String? = null)
+    fun editItem(id: Long)
+    fun openShelf(shelf: Shelf, filter: ShelfFilter? = null, glowId: Long? = null) // null filter = as the user left it
+    fun openProfilePage()
+    fun openFavourites()
+    fun openRemoved()
+    fun openHowToSave()
 }
 
-/** The old tabs PRODUCTS, WEBSITES, FOLDERS and SETTINGS go in T5-27; VIDEOS, OTHERS and SHOPPING have no page before T5-25. */
+/** The old tabs PRODUCTS, WEBSITES, FOLDERS and SETTINGS go in T5-27. */
 enum class MainTab { HOME, PRODUCTS, WEBSITES, FOLDERS, SETTINGS, VIDEOS, OTHERS, SHOPPING }
 
 enum class SettingsGroup { PROFILE, APPEARANCE, AI, LINKS, PRIVACY, PERSONAL_DETAILS, BACKUP, SHRED, ABOUT }

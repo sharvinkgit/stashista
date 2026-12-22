@@ -20,12 +20,14 @@ class StartupWork(
     private val resolveMissingCreators: suspend () -> Unit,
     private val refreshCreators: () -> Unit,
     private val refreshShopRanges: suspend () -> Unit,
+    private val tidyShareFiles: suspend () -> Unit = {},
 ) {
     fun run() {
         scope.launch {
             step("seed") { seedFolders() }
             step("sweep") { sweepEmptyFolders() }
             step("queue") { resumeQueue() }
+            step("share files") { tidyShareFiles() }
         }
         scope.launch {
             delay(CREATOR_DELAY_MS)

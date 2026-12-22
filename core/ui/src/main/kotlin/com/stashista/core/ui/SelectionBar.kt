@@ -55,6 +55,7 @@ fun SelectionTopBar(
     val colors = StashistaTheme.colors
     val count = selection.selectedIds.size
     var askDelete by remember { mutableStateOf(false) }
+    val ask = LocalAskBeforeRemoving.current
     var own by remember { mutableStateOf<LinkAction?>(null) } // Share and Add to profile are done here, not by the screen
     FlowRow(
         modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
@@ -72,12 +73,12 @@ fun SelectionTopBar(
             Text(stringResource(R.string.selection_select_all))
         }
         actions.forEach { action ->
-            IconButton({ when (action) { LinkAction.DELETE -> askDelete = true; LinkAction.SHARE, LinkAction.ADD_TO_PROFILE -> own = action; else -> onAction(action) } }, Modifier.size(Spacing.touchTarget)) {
+            IconButton({ when (action) { LinkAction.DELETE -> if (ask) askDelete = true else onAction(action); LinkAction.SHARE, LinkAction.ADD_TO_PROFILE -> own = action; else -> onAction(action) } }, Modifier.size(Spacing.touchTarget)) {
                 Icon(action.icon(), action.text(), tint = if (action == LinkAction.DELETE) colors.error else colors.text)
             }
         }
     }
-    // Deleting several links always asks first, like the single-link sheet (one tap must not remove many).
+    // Deleting asks first unless "Ask before removing" is off; the links can be brought back from Recently removed.
     if (askDelete) StashistaDialog({ askDelete = false }) {
         DialogPanel(
             pluralStringResource(R.plurals.delete_links_title, count, count), stringResource(R.string.action_delete),

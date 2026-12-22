@@ -22,10 +22,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaLogo
 import com.stashista.core.designsystem.StashistaTheme
+import com.stashista.core.model.AiReach
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.Usernames
 import com.stashista.core.ui.shell.OutlineButton
@@ -66,8 +68,9 @@ fun FirstStartScreen(services: AppServices, onDone: () -> Unit) {
     val app = stringResource(CoreR.string.app_name)
     var name by rememberSaveable { mutableStateOf("") }
     var useAi by rememberSaveable { mutableStateOf(false) }
-    val choices = services.ai.keyChoices
-    val companies = choices.flatMap { it.companies }.distinct()
+    // Only companies this build has a key for; any other is asked about when its key is added.
+    val companies = services.ai.reach.collectAsStateWithLifecycle(AiReach(listOf("Groq"))).value.companies
+    val choices = services.ai.keyChoices.filter { companies.containsAll(it.companies) }
 
     fun finish(save: Boolean) {
         scope.launch {

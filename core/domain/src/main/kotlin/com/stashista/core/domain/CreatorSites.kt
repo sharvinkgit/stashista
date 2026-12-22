@@ -25,7 +25,7 @@ class CreatorSites(
     private val http: GuardedHttp,
     private val throttle: HostThrottle,
     private val filter: AdultSiteFilter,
-    private val popular: Set<String> = POPULAR_SITES,
+    private val popular: Set<String>? = null, // tests; else [POPULAR_SITES], read at first use (not on the main thread at start)
 ) {
     /** The automatic sites of [creatorId], ids 0 (the store gives the real ones). At most one per domain. */
     suspend fun classify(creatorId: String, bioLinks: List<String>, budget: ReadBudget = ReadBudget(MAX_READS)): List<CreatorSite> {
@@ -47,7 +47,7 @@ class CreatorSites(
     }
 
     /** Exactly a listed domain or "www." plus one. Any other sub-domain (x.tumblr.com) is somebody's own page: it is read. */
-    private fun isPopular(host: String): Boolean = host.removePrefix("www.") in popular
+    private fun isPopular(host: String): Boolean = host.removePrefix("www.") in (popular ?: POPULAR_SITES)
 
     private suspend fun readShop(creatorId: String, link: String, host: String): CreatorSite? {
         val result = throttle.run(host) { http.fetch(link, FetchKind.PAGE) } ?: return null

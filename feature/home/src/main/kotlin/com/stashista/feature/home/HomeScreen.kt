@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -67,6 +68,7 @@ import com.stashista.core.ui.cards.MediaCard
 import com.stashista.core.ui.cards.OtherRow
 import com.stashista.core.ui.cards.cardColumns
 import com.stashista.core.ui.cards.cardRows
+import com.stashista.core.ui.cards.newItemGlow
 import com.stashista.core.ui.cards.sourceIcon
 import com.stashista.core.ui.failureText
 import com.stashista.core.ui.filter.sortName
@@ -77,6 +79,7 @@ import com.stashista.core.ui.menu.rememberItemMenuState
 import com.stashista.core.ui.shelf.PriceStops
 import com.stashista.core.ui.shelf.ScrollPlace
 import com.stashista.core.ui.shelf.ShelfHolder
+import com.stashista.core.ui.shelf.ShelfRequests
 import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.ChipRow
@@ -99,9 +102,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.stashista.core.ui.R as CoreR
 
 @Composable
-fun HomeScreen(services: AppServices, nav: AppNavigator) {
+fun HomeScreen(services: AppServices, nav: AppNavigator, requests: SavedStateHandle? = null) {
     val vm: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(services, createSavedStateHandle()) } })
-    Home(services, nav, vm)
+    Home(services, nav, vm, requests)
 }
 
 /** What the header, the chips and the list of one shelf show. */
@@ -150,6 +153,7 @@ private fun Home(
     services: AppServices,
     nav: AppNavigator,
     vm: HomeViewModel,
+    requests: SavedStateHandle?,
 ) {
     val menu = rememberItemMenuState()
     val selecting = menu.selection.active
@@ -232,6 +236,15 @@ private fun Home(
 
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
 
+    var glow by rememberSaveable { mutableStateOf<Long?>(null) }
+    ShelfRequests(requests, onTop = { listState.scrollToItem(0) }) { asked ->
+        menu.clearSelection()
+        vm.show(asked.shelf)
+        asked.filter?.let(vm.holders.getValue(asked.shelf)::open)
+        glow = asked.glowId
+        places[asked.shelf.ordinal].requestScrollToItem(0)
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         val columns = cardColumns(maxWidth)
         LazyColumn(Modifier.fillMaxSize(), listState, PaddingValues(bottom = Spacing.s)) {
@@ -286,7 +299,9 @@ private fun Home(
                     if (load.value.items.isEmpty()) {
                         item(key = "nomatch") { NoMatch(ui, onShow = show, onClear = clearAll) }
                     } else {
-                        links(ui.shelf, load.value, ui.filter.sort, columns, menu, vm::open, vm::favourite, onOptions, pickTag)
+                        links(ui.shelf, load.value, ui.filter.sort, columns, menu, vm::open, vm::favourite, onOptions, pickTag) {
+                            Modifier.newItemGlow(it == glow) { glow = null }
+                        }
                     }
                 }
             }
@@ -514,6 +529,7 @@ private fun LazyListScope.links(
     onFavourite: (LinkItem) -> Unit,
     onOptions: (LinkItem) -> Unit,
     onTag: (String) -> Unit,
+    ring: @Composable (Long) -> Modifier,
 ) {
     // While ticking, a tap ticks instead of opening.
     fun tap(link: LinkItem) = if (menu.selection.active) menu.select(link.id) else onOpen(link)
@@ -529,7 +545,7 @@ private fun LazyListScope.links(
                     onOptions = { onOptions(link) },
                     onFavourite = { onFavourite(link) },
                     onTag = onTag,
-                    modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap),
+                    modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap).then(ring(link.id)),
                     selected = ticked(link),
                 )
             }
@@ -542,6 +558,7 @@ private fun LazyListScope.links(
                     onOptions = { onOptions(link) },
                     onFavourite = { onFavourite(link) },
                     onTag = onTag,
+                    modifier = ring(link.id),
                     selected = ticked(link),
                 )
             }

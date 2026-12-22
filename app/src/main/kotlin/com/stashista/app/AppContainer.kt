@@ -4,6 +4,8 @@ import android.content.Context
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.stashista.core.data.AppFileKeeper
+import com.stashista.core.data.DataFolderSources
+import com.stashista.core.data.SqliteProfileRepository
 import com.stashista.core.data.LibraryFolderSource
 import com.stashista.core.data.SqliteCreatorRepository
 import com.stashista.core.data.SqliteFolderRepository
@@ -35,14 +37,16 @@ import com.stashista.core.domain.Scraper
 import com.stashista.core.domain.net.GuardedHttp
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppServices
-import com.stashista.core.model.FolderSource
-import com.stashista.core.model.FolderSourceRef
-import com.stashista.core.model.FolderSources
 import com.stashista.core.model.KeyState
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.fake.FakeAppServices
-import com.stashista.core.model.fake.FakeFolderSources
+import com.stashista.core.security.AndroidPhotoSanitizer
 import com.stashista.core.security.KeystoreSecretStore
+import com.stashista.core.share.DefaultImportInbox
+import com.stashista.core.share.DefaultLinkPayloadCodec
+import com.stashista.core.share.DefaultSharePlanner
+import com.stashista.core.share.DefaultStashistaFileReader
+import com.stashista.core.share.previewSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,8 +61,8 @@ import java.io.File
  * Builds every service once (PLAN section 3). Nothing here touches the disk on the calling thread: the database opens on
  * first use, on its own threads. [scope] belongs to the app and lives as long as the process.
  *
- * shortcut: profiles, link tools for sharing, backup, shred and photo cleaning have no real version yet; they stay
- * the in-memory fakes from `:core:model` test fixtures and each task that builds one swaps it in below.
+ * shortcut: backup and shred are not wired; they stay the in-memory fakes from `:core:model` test fixtures, and each task
+ * that builds one swaps it in below. Sending says it is not available ([NotReadySender]).
  */
 class AppContainer(
     context: Context,
@@ -88,6 +92,22 @@ class AppContainer(
     private val sitePriceRepo = SqliteSitePriceRepository(database)
     private val shopRanges = SitePrices(scope, http, links, sitePriceRepo, throttle)
     private val librarySource = LibraryFolderSource(database, links)
+
+    /** Profile pictures. Built from a string, so asking for it never touches the disk. */
+    val photosDir = File(appContext.applicationInfo.dataDir, "files/profile_photos")
+    private val profiles = SqliteProfileRepository(database, { photosDir })
+
+    // Folders are functions: asking Android for them touches the disk. `cache/import` is used for nothing else.
+    private val importDir = { File(appContext.cacheDir, "import") }
+    private val inbox = DefaultImportInbox(appContext, DefaultStashistaFileReader(importDir), importDir)
+    private val sources = DataFolderSources(librarySource, database, links) { previewSource(inbox, it) }
+    private val planner = DefaultSharePlanner(
+        sources, profiles, settings,
+        outDir = { File(appContext.cacheDir, "share_out") },
+        // shortcut: no FileProvider before T6-12, and [NotReadySender] never opens this address.
+        toContentUri = { "content://${appContext.packageName}.share/${it.name}" },
+        photos = { photosDir },
+    )
 
     // Built on first use: OkHttp sets up TLS when it is built, which must not happen on the main thread at start.
     private val aiClient = okhttp3.Call.Factory { request -> aiHttp.newCall(request) }
@@ -137,7 +157,13 @@ class AppContainer(
             openLinksInApps = { settings.settings.value?.openLinksInApps ?: true },
             files = files,
         ),
-        folderSources = LibraryAndFakeSources(librarySource, FakeFolderSources(links, folders)),
+        folderSources = sources,
+        profiles = profiles,
+        sharing = planner,
+        imports = inbox,
+        sender = NotReadySender(appContext),
+        photos = AndroidPhotoSanitizer(appContext, { photosDir }),
+        linkCodec = DefaultLinkPayloadCodec(),
     )
 
     init {
@@ -156,11 +182,10 @@ class AppContainer(
             refreshShopRanges = {
                 shopRanges.refreshSoon(links.observeAll().first().filter { it.category == LinkCategory.PRODUCT }.map { it.domain }.distinct())
             },
+            tidyShareFiles = {
+                inbox.deleteLeftovers()
+                planner.deleteOldFiles()
+            },
         ).run()
     }
-}
-
-/** shortcut: only the library is real; saved profiles and import previews stay fakes until the profile task. */
-private class LibraryAndFakeSources(private val library: FolderSource, private val others: FolderSources) : FolderSources {
-    override fun open(ref: FolderSourceRef): FolderSource = if (ref == FolderSourceRef.Library) library else others.open(ref)
 }

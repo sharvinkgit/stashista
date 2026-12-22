@@ -38,7 +38,7 @@ class NewFieldMustBeClassifiedTest {
         SavedProfile::class.java to "id title sharedOn linkCount",
         AppSettings::class.java to "photoFile avatar themeMode style paletteId accent textScale gridDensity reduceMotion aiOn aiAutoSort aiSortReels " +
             "aiProvider aiDailyLimit aiModels openLinksInApps appLock hideInRecents itemsPerRow startTab askBeforeRemoving videoApps videoSort " +
-            "language aiCompanies",
+            "language aiCompanies lastBackupAt",
         Creator::class.java to "id platform handle displayName profileUrl avatarUrl followers bioLinks personId updatedAt",
     )
 

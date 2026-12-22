@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -68,6 +69,7 @@ import com.stashista.core.ui.cards.GroupTile
 import com.stashista.core.ui.cards.MediaCard
 import com.stashista.core.ui.cards.cardColumns
 import com.stashista.core.ui.cards.cardRows
+import com.stashista.core.ui.cards.newItemGlow
 import com.stashista.core.ui.cards.sourceIcon
 import com.stashista.core.ui.failureText
 import com.stashista.core.ui.filter.FilterChoices
@@ -80,6 +82,7 @@ import com.stashista.core.ui.menu.ItemSelectionBar
 import com.stashista.core.ui.menu.rememberItemMenuState
 import com.stashista.core.ui.shelf.ScrollPlace
 import com.stashista.core.ui.shelf.ShelfHolder
+import com.stashista.core.ui.shelf.ShelfRequests
 import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.ChipRow
@@ -114,14 +117,14 @@ private val FACETS = listOf(
 )
 
 @Composable
-fun ProductsScreen(services: AppServices, nav: AppNavigator) {
+fun ProductsScreen(services: AppServices, nav: AppNavigator, requests: SavedStateHandle? = null) {
     val vm: ProductsViewModel = viewModel(factory = viewModelFactory { initializer { ProductsViewModel(services, createSavedStateHandle()) } })
-    Shopping(services, nav, vm)
+    Shopping(services, nav, vm, requests)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Shopping(services: AppServices, nav: AppNavigator, vm: ProductsViewModel) {
+private fun Shopping(services: AppServices, nav: AppNavigator, vm: ProductsViewModel, requests: SavedStateHandle?) {
     val holder = vm.holder
     val tab = vm.tab.collectAsStateWithLifecycle().value
     val filter = holder.filter.collectAsStateWithLifecycle().value
@@ -186,6 +189,15 @@ private fun Shopping(services: AppServices, nav: AppNavigator, vm: ProductsViewM
     LaunchedEffect(refresh.running) {
         if (wasRunning && !refresh.running) updated = refresh.updated
         wasRunning = refresh.running
+    }
+
+    var glow by rememberSaveable { mutableStateOf<Long?>(null) }
+    ShelfRequests(requests, onTop = { scroll.scrollToItem(0) }) { asked ->
+        menu.clearSelection()
+        asked.filter?.let(holder::open)
+        if (asked.filter != null || asked.glowId != null) vm.setTab(TAB_ALL)
+        glow = asked.glowId
+        scroll.requestScrollToItem(0)
     }
 
     Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -303,6 +315,7 @@ private fun Shopping(services: AppServices, nav: AppNavigator, vm: ProductsViewM
                                     top()
                                 },
                                 onClear = ::clearAll,
+                                ring = { Modifier.newItemGlow(it == glow) { glow = null } },
                             ) { NoMatch(holder, nav, filter.query, ::clearAll) }
                         }
                     }
@@ -427,6 +440,7 @@ private fun LazyListScope.allProducts(
     onFavourite: (LinkItem) -> Unit,
     onTag: (String) -> Unit,
     onClear: () -> Unit,
+    ring: @Composable (Long) -> Modifier,
     noMatch: @Composable () -> Unit,
 ) {
     item(key = "heading") {
@@ -460,6 +474,7 @@ private fun LazyListScope.allProducts(
             onOptions = { menu.open(link) },
             onFavourite = { onFavourite(link) },
             onTag = onTag,
+            modifier = ring(link.id),
             selected = link.id in menu.selection.selectedIds,
         )
     }

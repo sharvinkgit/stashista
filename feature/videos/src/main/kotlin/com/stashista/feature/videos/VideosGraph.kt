@@ -18,6 +18,6 @@ data class VideosRoute(val creatorsApp: String? = null)
 data class VideoCreatorRoute(val creatorId: String)
 
 fun NavGraphBuilder.videosGraph(services: AppServices, nav: AppNavigator) {
-    composable<VideosRoute> { VideosScreen(services, nav) }
+    composable<VideosRoute> { VideosScreen(services, nav, it.savedStateHandle) }
     composable<VideoCreatorRoute> { CreatorProfileScreen(services, nav, it.toRoute<VideoCreatorRoute>().creatorId) }
 }
