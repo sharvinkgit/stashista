@@ -40,7 +40,7 @@ class ShareLinkSheetTest {
     private fun show(shown: com.stashista.core.model.LinkItem = link, codec: LinkPayloadCodec = FakeLinkPayloadCodec()) {
         val services = FakeAppServices(linkCodec = codec, sender = sender, opener = opener)
         rule.setContent {
-            CompositionLocalProvider(LocalAppServices provides services) { StashistaTheme { ShareLinkSheet(shown, { dismissed++ }) } }
+            CompositionLocalProvider(LocalAppServices provides services) { StashistaTheme { ShareLinkSheet(shown, { dismissed++  }, pageOnline = true) } }
         }
     }
 

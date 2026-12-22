@@ -6,6 +6,8 @@ import java.util.Locale
 object ShareConfig {
     const val SITE_HOST = "sharvinkgit.github.io" // lower case
     const val LINK_PREFIX = "https://$SITE_HOST/l#"
+    /** False until the page behind [LINK_PREFIX] is online (T6-05): a link sent before that would lead nowhere. */
+    const val LINK_PAGE_ONLINE = false
     const val APP_SCHEME = "stashista" // stashista://l/<payload>
     const val MAX_SELECTION_SHARE = 50
 

@@ -49,7 +49,12 @@ import com.stashista.core.ui.siteName
  * option is enabled. A link too long to encode offers only the plain option.
  */
 @Composable
-fun ShareLinkSheet(link: LinkItem, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun ShareLinkSheet(
+    link: LinkItem,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    pageOnline: Boolean = ShareConfig.LINK_PAGE_ONLINE, // false = only the plain address is offered
+) {
     val services = LocalAppServices.current
     // One small link: encoding is quick, and doing it here keeps the sheet's first frame complete.
     val payload = remember(link) { services.linkCodec.encode(SharedLinks.from(link)) }
@@ -63,6 +68,7 @@ fun ShareLinkSheet(link: LinkItem, onDismiss: () -> Unit, modifier: Modifier = M
             link, payload != null, warning, services.sender.hasWhatsApp, error,
             onStashista = { target -> report(services.sender.sendText(link.title + "\n" + ShareConfig.LINK_PREFIX + payload, link.title, target)) },
             onPlain = { report(services.opener.sharePlain(link.url, link.title)) },
+            pageOnline = pageOnline,
         )
     }
 }
@@ -77,6 +83,7 @@ internal fun ShareLinkContent(
     onStashista: (ShareTarget) -> Unit,
     onPlain: () -> Unit,
     modifier: Modifier = Modifier,
+    pageOnline: Boolean = true,
 ) {
     val colors = StashistaTheme.colors
     var ticked by rememberSaveable(link.id) { mutableStateOf(false) }
@@ -88,7 +95,7 @@ internal fun ShareLinkContent(
             Text(link.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(link.siteName(), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1)
         }
-        if (warning != null && canEncode) {
+        if (pageOnline && warning != null && canEncode) {
             val tickLabel = stringResource(R.string.share_warn_tick)
             Surface(Modifier.padding(vertical = Spacing.s), shape = StashistaTheme.shapes.card, color = colors.errorContainer) {
                 Column(Modifier.padding(Spacing.m)) {
@@ -110,13 +117,13 @@ internal fun ShareLinkContent(
                 }
             }
         }
-        if (canEncode) {
+        if (pageOnline && canEncode) {
             val detail = stringResource(R.string.share_sub_stashista)
             if (hasWhatsApp) {
                 SheetRow(stringResource(R.string.share_whatsapp), { onStashista(ShareTarget.WHATSAPP) }, detail = detail, enabled = allowed) { RowIcon(StashistaIcons.Send) }
             }
             SheetRow(stringResource(R.string.share_more_apps), { onStashista(ShareTarget.ANY_APP) }, detail = detail, enabled = allowed) { RowIcon(StashistaIcons.Share) }
-        } else {
+        } else if (pageOnline) {
             Text(
                 stringResource(R.string.share_too_long),
                 Modifier.padding(vertical = Spacing.s),

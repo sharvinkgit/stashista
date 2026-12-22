@@ -37,8 +37,8 @@ android {
     defaultConfig {
         aiKeys.values.forEach { (name, value) -> buildConfigField("String", "AI_$name", "\"$value\"") }
         applicationId = "com.stashista.app"
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
     }
     signingConfigs {
         if (hasSigningKey) {
