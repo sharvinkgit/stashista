@@ -5,8 +5,11 @@ import com.stashista.core.model.AiBatch
 import com.stashista.core.model.AiItem
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AiJobs
+import com.stashista.core.model.AiKeyChoice
+import com.stashista.core.model.AiKeyInfo
 import com.stashista.core.model.AiKeyRepository
 import com.stashista.core.model.AiProvider
+import com.stashista.core.model.AiReach
 import com.stashista.core.model.AiReply
 import com.stashista.core.model.AiRequest
 import com.stashista.core.model.AiStop
@@ -30,10 +33,15 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.time.Instant
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
 
 /**
  * The only caller of an [AiProvider]. It alone checks the switch, the keys, the daily limit and the cache (PLAN 4.5).
  * Nothing here runs by itself: the caller decides when to ask, and never at start-up or when a screen opens.
+ *
+ * The person's own keys go first, company by company in the order of the keys. Only when they give no answer, or there are none,
+ * [builtIn] is asked. [provider] is Groq, the only company whose list of models is read; [providerOf] makes the client of any key.
  */
 class DefaultAiJobs(
     private val provider: AiProvider,
@@ -44,14 +52,31 @@ class DefaultAiJobs(
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val today: () -> String = { aiDay(Instant.ofEpochMilli(now()), zone) },
     private val pause: suspend (Long) -> Unit = { delay(it) },
+    builtInKeys: List<CompanyKey> = emptyList(),
+    notes: AiNotes = MemoryNotes(),
+    random: Random = Random.Default,
+    private val providerOf: (CompanyKey) -> AiProvider = { provider },
 ) : AiJobs {
 
     private var lastListTry: Long? = null
+    private val paces = AiService.entries.associateWith { Pace(it, now) }
+    private val builtIn = BuiltInAi(builtInKeys, notes, now, today, random, providerOf)
+
+    override val keyChoices = AiService.entries.map { AiKeyChoice(it.id, it.companies.first(), it.keyPageUrl, it.needsAccount, it.keyPrefix) }
+
+    /** Groq is always named; the others when this build or this phone has a key for them. Switched-off keys count: they can come back. */
+    override val reach: Flow<AiReach> = keys.observeAll().map { list ->
+        val own = list.mapNotNull { AiService.byId(it.provider) }.flatMap { it.companies }
+        AiReach((AiService.GROQ.companies + builtIn.names + own).distinct(), BUILT_IN_LINKS_A_DAY.takeIf { builtIn.available })
+    }.distinctUntilChanged()
 
     override val ready: Flow<Boolean> =
-        combine(settings.settings, keys.observeAll()) { s, list ->
-            s?.aiOn == true && list.any { it.provider == provider.id && it.enabled && it.state == KeyState.OK }
-        }.distinctUntilChanged()
+        combine(settings.settings, keys.observeAll()) { s, list -> s?.aiOn == true && (builtIn.available || ownServices(list).isNotEmpty()) }
+            .distinctUntilChanged()
+
+    /** Companies with a key that may be tried, in the person's order. */
+    private fun ownServices(list: List<AiKeyInfo>) =
+        list.filter { it.enabled && it.state == KeyState.OK }.mapNotNull { AiService.byId(it.provider) }.distinct()
 
     override suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean): AiBatch {
         if (job == AiJob.TEST) return AiBatch(emptyMap()) // the key test has its own entry point
@@ -59,15 +84,16 @@ class DefaultAiJobs(
         if (!s.aiOn) return AiBatch(emptyMap(), AiStop.SwitchedOff)
         val batch = items.take(AiPrompts.MAX_ITEMS)
         if (batch.isEmpty()) return AiBatch(emptyMap())
-        if (!keys.hasKey()) return AiBatch(emptyMap(), AiStop.NoKey)
+        val own = ownServices(keys.observeAll().first())
+        if (own.isEmpty() && !builtIn.available) return AiBatch(emptyMap(), AiStop.NoKey)
 
         // A price is read from the page as it is today, so only sorting answers are cached.
         val useCache = job == AiJob.SORT
-        var models = modelsFor(job, s, refresh = false)
+        val known = modelsFor(job, s, refresh = false).take(ModelPick.maxModels(job)) + AiService.entries.flatMap { it.models }
         val answers = HashMap<Long, AiAnswer>()
         val todo = ArrayList<AiItem>()
         for (item in batch) {
-            val hit = if (fresh || !useCache) null else store.cached(cacheKey(item), job, AiPrompts.VERSION, models.take(ModelPick.maxModels(job)))
+            val hit = if (fresh || !useCache) null else store.cached(cacheKey(item), job, AiPrompts.VERSION, known)
             val cached = hit?.let { raw ->
                 try {
                     AiAnswerCheck.checkOne(job, JSONObject(raw), item, knownFolders)
@@ -79,8 +105,16 @@ class DefaultAiJobs(
         }
         if (todo.isEmpty()) return AiBatch(answers)
 
-        models = modelsFor(job, s, refresh = true) // the list is read only when there is something to ask
-        val ask = ask(job, todo, knownFolders, models, s)
+        var ask = Asked(emptyMap(), null, AiStop.NoKey)
+        for (service in own) {
+            if (!ask.goOn) break
+            // Groq's list is read only when there is something to ask.
+            val models = if (service == AiService.GROQ) modelsFor(job, s, refresh = true) else service.models
+            ask = ask.then(ask(service, job, todo, knownFolders, models, s))
+        }
+        if (builtIn.available && ask.goOn) {
+            ask = ask.then(builtIn.ask(job, todo, knownFolders, { count(s, it) }) { p, tokens -> store.addTokens(today(), p.id, tokens) })
+        }
         ask.checked.forEach { (n, checked) ->
             val item = todo[n - 1]
             answers[item.linkId] = checked.answer
@@ -90,10 +124,9 @@ class DefaultAiJobs(
         return AiBatch(answers, ask.stop.takeIf { answers.size < batch.size })
     }
 
-    private class Asked(val checked: Map<Int, AiAnswerCheck.Checked>, val model: String?, val stop: AiStop?)
-
     /** Models in order, keys in order, until one answer is usable. Every send is counted before it is made. */
-    private suspend fun ask(job: AiJob, items: List<AiItem>, folders: List<String>, models: List<String>, s: AppSettings): Asked {
+    private suspend fun ask(service: AiService, job: AiJob, items: List<AiItem>, folders: List<String>, models: List<String>, s: AppSettings): Asked {
+        val pace = paces.getValue(service)
         val system = AiPrompts.system(job)
         val user = AiPrompts.user(job, items, folders)
         var earliestRest: Long? = null
@@ -107,20 +140,30 @@ class DefaultAiJobs(
             val request = AiRequest(
                 model, system, user, ModelPick.maxTokens(job, model, items.size), ModelPick.jsonMode(job), ModelPick.temperature(job),
             )
-            keyLoop@ for (id in keys.usable(provider.id, model, now())) {
-                val secret = (keys.secret(id) as? Outcome.Ok)?.value
-                if (secret == null) {
+            keyLoop@ for (id in keys.usable(service.id, model, now())) {
+                val key = (keys.secret(id) as? Outcome.Ok)?.value?.let { CompanyKey.of(service, it) }
+                if (key == null) {
                     secretLost = true
                     continue
                 }
+                val company = client(key)
                 var retried = false
                 while (true) {
                     if (sent >= MAX_SENDS) break@models // a bad day for the provider: stop and let the caller wait
-                    if (!count(s)) return Asked(emptyMap(), null, AiStop.DailyLimit)
+                    val tokens = Pace.estimate(request)
+                    val slot = pace.book(model, tokens)
+                    if (slot == null) { // too much in this minute: another model has its own limit
+                        val free = pace.freeAt(model, tokens)
+                        earliestRest = minOf(earliestRest ?: free, free)
+                        break@keyLoop
+                    }
+                    if (!count(s, company)) return Asked(emptyMap(), null, AiStop.DailyLimit)
                     sent++
-                    when (val r = provider.complete(secret, request) { count(s) }) {
+                    val reply = company.complete(key.secret, request) { count(s, company) }
+                    pace.done(slot, reply)
+                    when (val r = reply) {
                         is AiReply.Ok -> {
-                            store.addTokens(today(), provider.id, r.value.tokens)
+                            store.addTokens(today(), service.id, r.value.tokens)
                             answered = true
                             val checked = AiAnswerCheck.check(job, r.value.text, items, folders)
                             if (checked.isNotEmpty()) return Asked(checked, model, null)
@@ -159,9 +202,9 @@ class DefaultAiJobs(
             earliestRest != null -> AiStop.Resting(earliestRest)
             serverProblem -> AiStop.ProviderProblem
             rejected -> AiStop.NoKey
-            sent == 0 -> noRequestStop(secretLost) // nothing was asked: the link must not lose an attempt
+            sent == 0 -> noRequestStop(service, secretLost) // nothing was asked: the link must not lose an attempt
             unavailable && !answered -> {
-                markListStale() // no model of the list answered: read the list again next time
+                if (service == AiService.GROQ) markListStale() // no model of the list answered: read the list again next time
                 AiStop.ProviderProblem
             }
             else -> null // answered, but nothing usable: the caller counts an attempt
@@ -169,12 +212,13 @@ class DefaultAiJobs(
         return Asked(emptyMap(), null, stop)
     }
 
-    private suspend fun noRequestStop(secretLost: Boolean): AiStop {
+    private fun client(key: CompanyKey) = if (key.service == AiService.GROQ) provider else providerOf(key)
+
+    private suspend fun noRequestStop(service: AiService, secretLost: Boolean): AiStop {
         if (secretLost) return AiStop.NoKey
-        val rests = keys.observeAll().first()
-            .filter { it.provider == provider.id && it.enabled && it.state == KeyState.OK }
-            .mapNotNull { it.restingUntil }.filter { it > now() }
-        return if (keys.hasKey()) AiStop.Resting(rests.minOrNull() ?: (now() + DEFAULT_REST_MS)) else AiStop.NoKey
+        val usable = keys.observeAll().first().filter { it.provider == service.id && it.enabled && it.state == KeyState.OK }
+        val rests = usable.mapNotNull { it.restingUntil }.filter { it > now() }
+        return if (usable.isNotEmpty()) AiStop.Resting(rests.minOrNull() ?: (now() + DEFAULT_REST_MS)) else AiStop.NoKey
     }
 
     private suspend fun markListStale() {
@@ -182,10 +226,9 @@ class DefaultAiJobs(
         store.models(provider.id)?.let { store.putModels(provider.id, it.copy(checkedAt = 0)) }
     }
 
-    private suspend fun count(s: AppSettings) = store.tryUseRequest(today(), provider.id, s.aiDailyLimit)
-
-    private suspend fun AiKeyRepository.hasKey() =
-        observeAll().first().any { it.provider == provider.id && it.enabled && it.state == KeyState.OK }
+    /** The limit the person set is for all companies together, but the store counts per company. */
+    private suspend fun count(s: AppSettings, company: AiProvider) =
+        store.observeRequests(today()).first() < s.aiDailyLimit && store.tryUseRequest(today(), company.id, s.aiDailyLimit)
 
     private suspend fun modelsFor(job: AiJob, s: AppSettings, refresh: Boolean): List<String> {
         if (refresh && ModelPick.listDue(store.models(provider.id), lastListTry, now())) refreshModels()
@@ -198,30 +241,38 @@ class DefaultAiJobs(
     private fun cacheKey(i: AiItem) = "${i.canonicalKey}|${if (i.isReel) "r" else ""}${if (i.wantsShopRange) "s" else ""}${if (i.wantsCreator) "c" else ""}"
 
     override suspend fun testKey(keyId: Long): KeyTest {
+        val service = keys.observeAll().first().firstOrNull { it.id == keyId }?.let { AiService.byId(it.provider) } ?: return KeyTest.Failed(null)
         val secret = (keys.secret(keyId) as? Outcome.Ok)?.value ?: return KeyTest.Failed(null)
-        return test(secret, keyId)
+        return test(service, secret, keyId)
     }
 
     /** A typed key that is not saved: nothing is stored, cached or marked; the AI switch does not matter. */
-    override suspend fun testSecret(secret: String): KeyTest = test(secret, null)
+    override suspend fun testSecret(secret: String): KeyTest = test(AiService.GROQ, secret, null)
 
-    /** Refreshes the list, then one tiny request per model until one answers. [keyId] null = a typed key: never marked or rested. */
-    private suspend fun test(secret: String, keyId: Long?): KeyTest {
+    override suspend fun testSecret(provider: String, secret: String): KeyTest =
+        AiService.byId(provider)?.let { test(it, secret, null) } ?: KeyTest.Failed(null)
+
+    /** Refreshes the list (Groq), then one tiny request per model until one answers. [keyId] null = a typed key: never marked or rested. */
+    private suspend fun test(service: AiService, secret: String, keyId: Long?): KeyTest {
         val s = settings.settings.value ?: AppSettings()
-        if (loadModels(secret) == AiReply.KeyRejected) { // the list call is free, and a bad key fails it first
+        val key = CompanyKey.of(service, secret) ?: return KeyTest.Failed(null)
+        val company = client(key)
+        val groq = service == AiService.GROQ
+        if (groq && loadModels(secret) == AiReply.KeyRejected) { // the list call is free, and a bad key fails it first
             keyId?.let { keys.markNotWorking(it) }
             return KeyTest.Failed(null)
         }
+        val models = if (groq) modelsFor(AiJob.TEST, s, refresh = false) else service.models
         var skipped: String? = null
-        for (model in modelsFor(AiJob.TEST, s, refresh = false).take(ModelPick.maxModels(AiJob.TEST))) {
-            if (!count(s)) return KeyTest.Failed(AiStop.DailyLimit)
+        for (model in models.take(ModelPick.maxModels(AiJob.TEST))) {
+            if (!count(s, company)) return KeyTest.Failed(AiStop.DailyLimit)
             val request = AiRequest(
                 model, "Answer in one word.", "Reply with the single word: OK",
                 ModelPick.maxTokens(AiJob.TEST, model), ModelPick.jsonMode(AiJob.TEST), ModelPick.temperature(AiJob.TEST),
             )
-            when (val r = provider.complete(secret, request) { count(s) }) {
+            when (val r = company.complete(key.secret, request) { count(s, company) }) {
                 is AiReply.Ok -> {
-                    store.addTokens(today(), provider.id, r.value.tokens)
+                    store.addTokens(today(), service.id, r.value.tokens)
                     return KeyTest.Works(model, AiPrompts.clean(r.value.text).take(40), skipped)
                 }
                 is AiReply.RateLimited -> {
@@ -239,6 +290,12 @@ class DefaultAiJobs(
             }
         }
         return KeyTest.Failed(AiStop.ProviderProblem)
+    }
+
+    override suspend fun refreshModelsOf(provider: String, secret: String?): Outcome<List<String>> = when (val service = AiService.byId(provider)) {
+        null -> Outcome.Failed(Failure.NOT_FOUND)
+        AiService.GROQ -> refreshModels(secret)
+        else -> Outcome.Ok(service.models) // OpenRouter's list is mostly paid models, and Cloudflare documents no list for this address
     }
 
     override suspend fun refreshModels(secret: String?): Outcome<List<String>> {
@@ -272,4 +329,24 @@ class DefaultAiJobs(
         const val DEFAULT_REST_MS = 60_000L
         const val MAX_SENDS = 6 // two models with a retry each, and a spare: never a long loop against a failing provider
     }
+}
+
+/** The checked answers by item number, the model that gave them, and why anything is missing (null = it was answered but unusable). */
+internal class Asked(val checked: Map<Int, AiAnswerCheck.Checked>, val model: String?, val stop: AiStop?) {
+    /** Nothing yet, and another key may help. Not after a page no model could read, no internet, or the limit the person set. */
+    val goOn get() = checked.isEmpty() && (stop is AiStop.Resting || stop == AiStop.NoKey || stop == AiStop.ProviderProblem)
+
+    /** [next] was asked after this one gave nothing. If something is still missing, the wait ends when the first of them is free. */
+    fun then(next: Asked): Asked {
+        val mine = (stop as? AiStop.Resting)?.until ?: return next
+        val theirs = next.stop ?: return next
+        return Asked(next.checked, next.model, AiStop.Resting(minOf(mine, (theirs as? AiStop.Resting)?.until ?: mine)))
+    }
+}
+
+/** Forgets everything with the process; the app passes one that keeps it. */
+private class MemoryNotes : AiNotes {
+    private val values = ConcurrentHashMap<String, Long>()
+    override fun get(name: String) = values[name] ?: 0
+    override fun put(name: String, value: Long) { values[name] = value }
 }

@@ -1,5 +1,6 @@
 package com.stashista.feature.settings
 
+import android.icu.text.ListFormatter
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -104,7 +105,7 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
     val state = ui.state
     val settings = state.settings
     var typed by remember { mutableStateOf("") } // the key being entered: in memory only, never saved state
-    val usable = state.keys.any { keyStatus(it, now) is KeyStatus.Working }
+    val usable = ui.reach.builtInLinksADay != null || state.keys.any { keyStatus(it, now) is KeyStatus.Working }
 
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         Row(Modifier.fillMaxWidth().padding(start = Spacing.xs, end = Spacing.screenEdge), verticalAlignment = Alignment.CenterVertically) {
@@ -122,7 +123,10 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
         ) {
             AiSection(R.string.ai_sorting) {
                 SwitchRow(R.string.ai_on, R.string.ai_on_hint, settings.aiOn, true, actions::setAiOn)
-                Text(stringResource(R.string.ai_disclosure), Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), style = MaterialTheme.typography.bodySmall, color = colors.text2)
+                Text(stringResource(R.string.ai_disclosure, ListFormatter.getInstance().format(ui.reach.companies)), Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), style = MaterialTheme.typography.bodySmall, color = colors.text2)
+                ui.reach.builtInLinksADay?.let {
+                    Text(stringResource(R.string.ai_built_in, it), Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), style = MaterialTheme.typography.bodySmall, color = colors.text2)
+                }
                 SwitchRow(R.string.ai_auto_sort, R.string.ai_auto_sort_hint, settings.aiAutoSort, settings.aiOn, actions::setAutoSort)
                 SwitchRow(R.string.ai_reels, R.string.ai_reels_hint, settings.aiSortReels, settings.aiOn, actions::setSortReels)
                 Text(

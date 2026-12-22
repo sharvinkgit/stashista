@@ -19,10 +19,10 @@ jobs:
 
       - name: Look for secrets and private files
         run: |
-          if git grep -nIE 'gsk_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' -- . ':!.github/workflows/ci.yml'; then
+          if git grep -nIE 'gsk_[A-Za-z0-9]{20,}|sk-or-v1-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----' -- . ':!.github/workflows/ci.yml'; then
             echo "A secret is in the repository."; exit 1
           fi
-          if git ls-files | grep -iE '\.(jks|keystore)$|keystore\.properties|AUTHORSHIP_PROOF|^reference/'; then
+          if git ls-files | grep -iE '\.(jks|keystore)$|keystore\.properties|ai-keys\.properties|AUTHORSHIP_PROOF|^reference/'; then
             echo "A private file is in the repository."; exit 1
           fi
 

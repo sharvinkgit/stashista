@@ -44,12 +44,12 @@ class AiKeyNeverInErrorTest {
         val throwing = Call.Factory { r ->
             throw IOException("failed for ${r.header("Authorization")} at ${r.url}")
         }
-        val reply = GroqProvider(throwing).complete(key, request)
+        val reply = OpenAiCompatibleProvider(throwing).complete(key, request)
         assertTrue(reply is AiReply.Offline)
         clean(reply.toString())
 
         val slow = Call.Factory { r -> throw SocketTimeoutException("timeout ${r.header("Authorization")}") }
-        val timeout = GroqProvider(slow).listModels(key)
+        val timeout = OpenAiCompatibleProvider(slow).listModels(key)
         assertTrue(timeout is AiReply.ServerError)
         clean(timeout.toString())
     }

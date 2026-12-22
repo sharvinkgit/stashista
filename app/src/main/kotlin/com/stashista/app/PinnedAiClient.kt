@@ -1,5 +1,6 @@
 package com.stashista.app
 
+import com.stashista.core.ai.AiService
 import okhttp3.CookieJar
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -8,11 +9,11 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * The AI client (SECURITY_PLAN 9): https to api.groq.com on port 443 and nothing else, no redirects, no cookies, no cache.
+ * The AI client (SECURITY_PLAN 9): https to the hosts of [AiService] on port 443 and nothing else, no redirects, no cookies, no cache.
  * It is not [com.stashista.core.domain.net.GuardedHttp], which is for pages and never carries a key.
  */
 internal object PinnedAiClient {
-    const val HOST = "api.groq.com"
+    val HOSTS: Set<String> = AiService.entries.map { it.host }.toSet()
 
     fun create(): OkHttpClient = OkHttpClient.Builder()
         .followRedirects(false)
@@ -28,7 +29,7 @@ internal object PinnedAiClient {
     object HostPin : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val url = chain.request().url
-            if (url.scheme != "https" || !url.host.equals(HOST, ignoreCase = true) || url.port != 443) throw IOException("AI address refused")
+            if (url.scheme != "https" || url.host !in HOSTS || url.port != 443) throw IOException("AI address refused")
             return chain.proceed(chain.request())
         }
     }

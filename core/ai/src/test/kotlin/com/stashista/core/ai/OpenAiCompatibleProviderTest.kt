@@ -16,7 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-class GroqProviderTest {
+class OpenAiCompatibleProviderTest {
     private val s = TestServer(timeoutMs = 300)
 
     @After
@@ -93,7 +93,7 @@ class GroqProviderTest {
         s.reply(429, "{}", "x-ratelimit-reset-tokens" to "7.5s")
         assertEquals(AiReply.RateLimited(TestServer.NOW + 7_500), s.provider.complete("k", req()))
         s.reply(429)
-        assertEquals(AiReply.RateLimited(TestServer.NOW + 60_000), s.provider.complete("k", req()))
+        assertEquals(AiReply.RateLimited(TestServer.NOW + 60_000, known = false), s.provider.complete("k", req()))
         s.reply(429, "{}", "retry-after" to "9999999")
         assertEquals(AiReply.RateLimited(TestServer.NOW + 86_400_000), s.provider.complete("k", req()))
     }
@@ -107,7 +107,7 @@ class GroqProviderTest {
 
     @Test
     fun noConnectionIsOffline() = runTest {
-        val dead = GroqProvider({ throw IOException("no route to host") })
+        val dead = OpenAiCompatibleProvider({ throw IOException("no route to host") })
         assertEquals(AiReply.Offline, dead.complete("k", req()))
         s.close()
         assertEquals(AiReply.Offline, s.provider.complete("k", req()))
@@ -210,7 +210,7 @@ class GroqProviderTest {
     @Test
     fun aRetryAfterThatIsNotANumberFallsBackToTheResetOrSixtySeconds() = runTest {
         s.reply(429, "{}", "retry-after" to "NaN")
-        assertEquals(AiReply.RateLimited(TestServer.NOW + 60_000), s.provider.complete("k", req()))
+        assertEquals(AiReply.RateLimited(TestServer.NOW + 60_000, known = false), s.provider.complete("k", req()))
         s.reply(
             429, "{}", "x-ratelimit-remaining-requests" to "5", "x-ratelimit-remaining-tokens" to "0",
             "x-ratelimit-reset-requests" to "2m", "x-ratelimit-reset-tokens" to "9s",

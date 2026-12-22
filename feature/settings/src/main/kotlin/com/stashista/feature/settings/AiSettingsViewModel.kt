@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AiJob
+import com.stashista.core.model.AiReach
 import com.stashista.core.model.AiSettingsState
 import com.stashista.core.model.AiStop
 import com.stashista.core.model.AppServices
@@ -38,6 +39,7 @@ internal data class AiSettingsUi(
     val confirmDelete: Long? = null,
     val refreshingModels: Boolean = false,
     val adding: Boolean = false,
+    val reach: AiReach = AiReach(listOf("Groq")), // who links may be sent to, and the daily links without an own key
 )
 
 internal sealed interface AiNotice {
@@ -103,13 +105,13 @@ internal class AiSettingsViewModel(
     }
 
     val ui: StateFlow<AiSettingsUi> = combine(
-        parts, testing, result, saved.getStateFlow<Long?>(CONFIRM_DELETE, null), refreshing, adding,
+        parts, testing, result, saved.getStateFlow<Long?>(CONFIRM_DELETE, null), refreshing, adding, services.ai.reach,
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val result = values[2] as Pair<Long, KeyTest>?
         AiSettingsUi(
             (values[0] as AiSettingsState).copy(testingKey = values[1] as Long?, testResult = result?.second),
-            result?.first, values[3] as Long?, values[4] as Boolean, values[5] as Boolean,
+            result?.first, values[3] as Long?, values[4] as Boolean, values[5] as Boolean, values[6] as AiReach,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiSettingsUi())
 

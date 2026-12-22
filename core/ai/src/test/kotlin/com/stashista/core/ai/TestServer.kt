@@ -9,7 +9,7 @@ import java.util.concurrent.TimeUnit
 class TestServer(timeoutMs: Long = 5_000) {
     val server = MockWebServer().also { it.start() }
     val client = OkHttpClient.Builder().readTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
-    val provider = GroqProvider(client, server.url("/openai/v1").toString().trimEnd('/'), now = { NOW })
+    val provider = OpenAiCompatibleProvider(client, baseUrl = server.url("/openai/v1").toString().trimEnd('/'), now = { NOW })
 
     fun reply(code: Int, body: String = "{}", vararg headers: Pair<String, String>) {
         server.enqueue(MockResponse.Builder().code(code).body(body).also { b -> headers.forEach { b.setHeader(it.first, it.second) } }.build())
