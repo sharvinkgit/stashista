@@ -420,16 +420,17 @@ of the app is deleted by hand and the app closes.
 
 ## 7. Ways into the app
 
-One exported activity (`MainActivity`, `singleTask`, `taskAffinity=""`). Everything else of ours is `exported="false"`.
+Two exported activities: `MainActivity` (`singleTask`, `taskAffinity=""`) and the share card, `ShareCardActivity` (`singleTop`,
+`taskAffinity=""`, `excludeFromRecents`, see-through). Everything else of ours is `exported="false"`.
 Libraries such as WorkManager add a few permission-protected parts and permissions to the final manifest; `ManifestSecurityTest`
 has a short list of exactly those and fails on anything new.
 `IncomingIntentParser` (`:app`) turns an intent into `SaveUrl`, `PreviewLink`, `PreviewFile` or `Ignore`. It runs in
-`onCreate` **and** `onNewIntent`, ignores unknown extras, catches `BadParcelableException`, and skips launches from history.
+`onCreate` **and** `onNewIntent` of both, ignores unknown extras, catches `BadParcelableException`, and skips launches from history.
 
 | Entry | Filter | Accepts | Action |
 |---|---|---|---|
 | Launcher | `MAIN` | nothing | Open |
-| Share text | `SEND` `text/plain` | First 10,000 characters of `EXTRA_TEXT`, 500 of `EXTRA_SUBJECT` | `UrlSafety`, then pipeline. Own `/l#` link → preview |
+| Share text | `SEND` `text/plain` | First 10,000 characters of `EXTRA_TEXT`, 500 of `EXTRA_SUBJECT` | Share card: `UrlSafety`, then pipeline. Own `/l#` link → preview |
 | Open with | `VIEW`, `BROWSABLE`, `http`/`https` | `data` only | Same pipeline, visible message with Undo |
 | App link | `VIEW`, `autoVerify`, `https`, `<site>`, path `/l` | Fragment only | `LinkPayloadCodec` → preview |
 | App button | `VIEW`, `BROWSABLE`, `stashista://l/…` | Path only | Same codec → preview |
@@ -437,6 +438,13 @@ has a short list of exactly those and fails on anything new.
 | Share file | `SEND`, same types | One `EXTRA_STREAM` `Uri` | Reader → preview |
 | FileProvider | `exported="false"`, `grantUriPermissions="true"` | Only `cache/share_out/` | Read grant for one file |
 
+- **Share card:** takes only `SEND` `text/plain`; `MainActivity` ignores shared text even when it is named directly. The link is
+  checked and queued before anything is drawn, once per share (a rotation or a restored card saves nothing). It sets no result,
+  starts nothing it received, and closes when another app or the home screen covers it. The text is parsed off the main thread. Several links in one
+  text: only the first is saved and the card says how many there were. Ticked tags are written when the card goes away.
+- **Share card and app lock:** `cardIsLocked` is the one place that decides. Locked, or settings not read yet = no name and no tags,
+  and the library is not read for tags. "You already have this" is still shown. T6-13 connects it to the real lock.
+- While the card is the newest screen, Android still shows it in recents with the shared name on it; it is gone once the card closes.
 - Text and file shares never save before a check. Files never save without a tap.
 - **Flood limit:** more than 20 outside links in 10 seconds pauses and asks once. Queued links are never dropped.
 - Reject `file:` addresses. Never start an `Intent` received from another app.
@@ -581,6 +589,7 @@ Photos are off by default in each share.
 | `ShredSelectedTest` (search all files, `-wal` and free pages for markers) | `:core:data` | 5 |
 | `ShredCrashResumeTest` (stop at each step), `WipeAppFoldersTest`, `ShredKeystoreTest` (phone) | `:core:security` | 5 |
 | `ShredWebViewTest` | `:app` | 5 |
+| `ShareCardTest` (forged extras, wrong type, huge text, second share, rotation, no result, lock hides name and tags) | `:app` | 5 |
 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest` | `:app` | 5 |
 | `ReleaseApkScanTest` (not debuggable, no key patterns, no debug certificate) | CI | 6 |
 

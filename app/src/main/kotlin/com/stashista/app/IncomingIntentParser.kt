@@ -5,11 +5,19 @@ import com.stashista.core.model.SaveSource
 import com.stashista.core.model.TextSafety
 import com.stashista.core.model.UrlSafety
 import com.stashista.core.model.UrlUtils
+import com.stashista.core.model.shelf.Detected
+import com.stashista.core.model.shelf.SmartInput
 
 /** What an intent from outside means for the app (SECURITY_PLAN section 7). */
 sealed interface Incoming {
     /** A link that passed `UrlSafety`, ready for the save pipeline. */
-    data class SaveUrl(val url: String, val title: String?, val source: SaveSource) : Incoming
+    data class SaveUrl(
+        val url: String,
+        val title: String?,
+        val source: SaveSource,
+        /** How many different links the text held. Only the first one, [url], is saved. */
+        val links: Int = 1,
+    ) : Incoming
 
     /** A share or open-with that holds no usable link: the user is told, nothing is saved. */
     data object NoLink : Incoming
@@ -50,7 +58,8 @@ object IncomingIntentParser {
         val url = found?.let { UrlSafety.parse(it)?.url } ?: return Incoming.NoLink
         // A subject that is only the link again is no title.
         val title = TextSafety.clean(subject, MAX_SUBJECT).takeIf { it.isNotEmpty() && UrlUtils.extractUrl(it) == null }
-        return Incoming.SaveUrl(url, title, SaveSource.SHARE)
+        val links = SmartInput.detect(text.orEmpty()).count { it is Detected.Link }.coerceAtLeast(1)
+        return Incoming.SaveUrl(url, title, SaveSource.SHARE, links)
     }
 
     private fun view(intent: Intent): Incoming {

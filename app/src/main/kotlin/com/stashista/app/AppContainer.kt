@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Builds every service once (PLAN section 3). Nothing here touches the disk on the calling thread: the database opens on
@@ -130,9 +131,11 @@ class AppContainer(
     val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders)) // one queue worker only
 
     /** Pictures load through the same guarded client as pages (SECURITY_PLAN 9). */
-    val imageLoader: ImageLoader = ImageLoader.Builder(appContext)
-        .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
-        .build()
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(appContext)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
+            .build()
+    }
 
     val services: AppServices = FakeAppServices(
         pending = pending,
@@ -166,7 +169,11 @@ class AppContainer(
         linkCodec = DefaultLinkPayloadCodec(),
     )
 
-    init {
+    private val started = AtomicBoolean()
+
+    /** The work of an app start, once. [MainActivity] calls it; a share or a background save alone stays light. */
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
         // AI switched on or a key added: rows that wait for it start now, not after their 6 h wait (PROGRESS P3-04).
         // A working key added later counts too: built-in keys make AI ready from the start, but may all be resting.
         val working = aiKeys.observeAll().map { list -> list.filter { it.enabled && it.state == KeyState.OK }.map { it.id }.toSet() }

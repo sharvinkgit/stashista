@@ -25,7 +25,7 @@ class AppContainerTest {
     @Test fun buildsWithoutDiskOrNetworkOnTheMainThreadAndSeedsFolders() {
         // Fails the test at once if building touches the disk or network on this (the main) thread.
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectAll().penaltyDeath().build())
-        val made = AppContainer(RuntimeEnvironment.getApplication())
+        val made = AppContainer(RuntimeEnvironment.getApplication()).also { it.start() }
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.LAX)
         val folders = runBlocking(Dispatchers.Default) {
             withTimeout(10_000) {

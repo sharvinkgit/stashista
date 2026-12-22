@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             setContent { StashistaTheme { DatabaseTooNewScreen() } }
             return
         }
+        container.start()
         val services = container.services
         // Keeps the splash screen until settings are read, so the theme does not flash.
         splash.setKeepOnScreenCondition { services.settings.settings.value == null || firstStart == null }
@@ -59,8 +60,9 @@ class MainActivity : ComponentActivity() {
         if (!app.newerData) handle(intent)
     }
 
-    /** A link shared or opened from another app is untrusted: the parser checks it, the pipeline queues it. */
+    /** A link opened from another app is untrusted: the parser checks it, the pipeline queues it. Shares go to [ShareCardActivity]. */
     private fun handle(received: Intent?) {
+        if (received?.action != Intent.ACTION_VIEW) return
         val message = when (val incoming = IncomingIntentParser.parse(received)) {
             Incoming.Ignore -> return
             Incoming.NoLink -> R.string.incoming_no_link

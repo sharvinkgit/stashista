@@ -26,7 +26,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Stashista">
 
-        <!-- The only way in (SECURITY_PLAN section 7). File and own-link filters come with the sharing module. -->
+        <!-- The two ways in (SECURITY_PLAN section 7). File and own-link filters come with the sharing module. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -38,13 +38,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Share a link from any app: text only; IncomingIntentParser checks it. -->
-            <intent-filter android:label="@string/share_label">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-
             <!-- "Open with" for web links; only the data address is read. -->
             <intent-filter android:label="@string/open_with_label">
                 <action android:name="android.intent.action.VIEW" />
@@ -52,6 +45,22 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+
+        <!-- The small card over the other app after Share: text only; IncomingIntentParser checks it. Never in recents. -->
+        <activity
+            android:name=".ShareCardActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/share_label"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Stashista.Card">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
     </application>
