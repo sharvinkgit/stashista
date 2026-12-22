@@ -2,6 +2,7 @@ package com.stashista.core.data
 
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.fake.FakeFileKeeper
 import com.stashista.core.model.fake.FakeSecretStore
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.cancelAndJoin
@@ -15,7 +16,8 @@ class Env(private val scope: kotlinx.coroutines.CoroutineScope) {
     private val clock = AtomicLong(10_000)
     val now: () -> Long = { clock.incrementAndGet() }
     val deleted = DeletedKeys()
-    val links = SqliteLinkRepository(db, scope, deleted, now)
+    val files = FakeFileKeeper()
+    val links = SqliteLinkRepository(db, scope, files, deleted, now)
     val folders = SqliteFolderRepository(db, deleted, now)
     val pending = SqlitePendingRepository(db, now)
     val creators = SqliteCreatorRepository(db, now)

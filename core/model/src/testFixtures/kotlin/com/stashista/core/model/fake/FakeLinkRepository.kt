@@ -17,6 +17,8 @@ import com.stashista.core.model.RemovedLink
 import com.stashista.core.model.SavedLink
 import com.stashista.core.model.TagSource
 import com.stashista.core.model.allFolderPaths
+import com.stashista.core.model.withEdit
+import com.stashista.core.model.withExtras
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,12 +114,12 @@ class FakeLinkRepository(
                     folderPath = if (old.userSorted) old.folderPath else link.folderPath,
                     userSorted = old.userSorted || link.userSorted,
                     tags = old.tags + link.tags,
-                    detail = link.detail.ifBlank { old.detail },
+                    detail = old.detail.ifBlank { link.detail },
                     favourite = old.favourite || link.favourite,
                     seenAt = listOfNotNull(old.seenAt, link.seenAt).maxOrNull(),
                     durationSec = link.durationSec ?: old.durationSec,
-                    brand = link.brand ?: old.brand,
-                    creatorName = link.creatorName ?: old.creatorName,
+                    brand = old.brand ?: link.brand,
+                    creatorName = old.creatorName ?: link.creatorName,
                 ).withChoices()
                 list.map { if (it.id == old.id) row else it } to SavedLink(row.id, isNew = false)
             }
@@ -176,7 +178,7 @@ class FakeLinkRepository(
             if (again == null) {
                 rows + link
             } else {
-                rows - again + LinkMerge.mergeDuplicates(listOf(link, again)).copy(id = again.id)
+                rows - again + LinkMerge.mergeDuplicates(again, listOf(link))
             }
         }
         after to back.size
@@ -192,17 +194,9 @@ class FakeLinkRepository(
 
     override suspend fun edit(id: Long, edit: LinkEdit): Outcome<Unit> = write { list ->
         val old = list.find { it.id == id } ?: return@write list to Outcome.Failed(Failure.NOT_FOUND)
-        val title = edit.title.trim().ifEmpty { old.title }
-        val new = old.copy(
-            title = title,
-            titleLocked = old.titleLocked || title != old.title,
-            detail = edit.detail,
-            creatorName = edit.creatorName,
-            price = edit.price,
-            priceApprox = old.priceApprox && edit.price == old.price,
-            brand = edit.brand,
-            updatedAt = now(),
-        ).withTagNames(edit.tags, list.flatMap { it.allFolderPaths }, now())
+        val new = old.withEdit(edit, list.flatMap { it.allFolderPaths }, now())?.copy(updatedAt = now())
+            ?: return@write list to Outcome.Failed(Failure.INVALID_LINK)
+        if (list.any { it.id != id && it.canonicalKey == new.canonicalKey }) return@write list to Outcome.Failed(Failure.ALREADY_EXISTS)
         list.map { if (it.id == id) new else it } to Outcome.Ok(Unit)
     }
 

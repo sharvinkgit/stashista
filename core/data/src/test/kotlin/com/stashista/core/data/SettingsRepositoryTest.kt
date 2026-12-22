@@ -2,9 +2,9 @@ package com.stashista.core.data
 
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppSettings
-import com.stashista.core.model.GridDensity
+import com.stashista.core.model.MainTab
 import com.stashista.core.model.ThemeMode
-import com.stashista.core.model.ThemeStyle
+import com.stashista.core.model.shelf.ShelfSort
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -32,18 +32,19 @@ class SettingsRepositoryTest {
     @Test
     fun everyFieldComesBackAsWritten_oneRowEach() = envTest { e ->
         val all = AppSettings(
-            username = "Sam", photoFile = "p.jpg", avatar = "{\"a\":1}", themeMode = ThemeMode.DARK, style = ThemeStyle.GIRLY,
-            paletteId = "rose", accent = -65536, textScale = 1.3f, gridDensity = GridDensity.COMPACT, reduceMotion = true,
+            username = "Sam", photoFile = "p.jpg", avatar = "{\"a\":1}", themeMode = ThemeMode.DARK, textScale = 1.3f, reduceMotion = true,
             aiOn = true, aiAutoSort = false, aiSortReels = false, aiProvider = "groq", aiDailyLimit = 7,
             aiModels = mapOf(AiJob.SORT to "m1", AiJob.PRICE to "m2"), openLinksInApps = false, appLock = true, hideInRecents = true,
+            itemsPerRow = 2, startTab = MainTab.VIDEOS, askBeforeRemoving = false, videoApps = setOf("YouTube", "X"),
+            videoSort = ShelfSort.LONGEST, language = "hi",
         )
         e.settings.update { all }
         assertEquals(all, e.settings.settings.first { it?.username == "Sam" })
-        assertEquals(20L, e.count("settings"))
-        e.settings.update { it.copy(username = null, accent = null, aiModels = mapOf(AiJob.PRICE to "m2")) }
-        val back = e.settings.settings.first { it != null && it.username == null && it.accent == null }!!
+        assertEquals(22L, e.count("settings"))
+        e.settings.update { it.copy(username = null, language = null, aiModels = mapOf(AiJob.PRICE to "m2")) }
+        val back = e.settings.settings.first { it != null && it.username == null && it.language == null }!!
         assertEquals(mapOf(AiJob.PRICE to "m2"), back.aiModels)
-        assertEquals(17L, e.count("settings"))
+        assertEquals(19L, e.count("settings"))
     }
 
     @Test
@@ -51,17 +52,18 @@ class SettingsRepositoryTest {
         e.put("something_new", "x")
         e.put("theme_mode", "NEON")
         e.put("text_scale", "-3")
-        e.put("grid_density", "")
+        e.put("items_per_row", "0")
+        e.put("start_tab", "NOWHERE")
         e.put("ai_daily_limit", "many")
         e.put("ai_on", "maybe")
-        e.put("accent", "red")
+        e.put("accent", "-65536")
         e.put("ai_model.NOPE", "m")
         e.put("ai_model.SORT", "good")
         e.put("reduce_motion", "1")
         val s = e.settings.settings.first { it != null }!!
         assertEquals(AppSettings(reduceMotion = true, aiModels = mapOf(AiJob.SORT to "good")), s)
         e.settings.update { it.copy(username = "Sam") }
-        assertEquals(1L, e.db.read { d -> d.rawQuery("SELECT COUNT(*) FROM settings WHERE name = 'something_new'", null).use { it.moveToFirst(); it.getLong(0) } })
+        assertEquals(2L, e.db.read { d -> d.rawQuery("SELECT COUNT(*) FROM settings WHERE name = 'something_new' OR name = 'accent'", null).use { it.moveToFirst(); it.getLong(0) } })
         assertNull(e.settings.settings.first { it?.username == "Sam" }!!.accent)
     }
 

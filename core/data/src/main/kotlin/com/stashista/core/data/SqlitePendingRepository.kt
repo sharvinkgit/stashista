@@ -5,7 +5,12 @@ import android.database.Cursor
 import com.stashista.core.model.Failure
 import com.stashista.core.model.PendingLink
 import com.stashista.core.model.PendingRepository
+import com.stashista.core.model.LinkCategory
+import com.stashista.core.model.SaveExtras
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
 
 /**
  * The save queue (PLAN 4.3). A row leaves it only through [remove] or `LinkRepository.save` with its ID; a failed row stays
@@ -17,7 +22,7 @@ class SqlitePendingRepository(
 ) : PendingRepository {
 
     private fun select(d: android.database.sqlite.SQLiteDatabase, where: String, args: Array<String>, order: String, limit: String? = null): List<PendingLink> {
-        val sql = "SELECT id, url, title, folder_path, added_at, attempts, last_error FROM pending $where ORDER BY $order" + (limit?.let { " LIMIT $it" } ?: "")
+        val sql = "SELECT id, url, title, folder_path, added_at, attempts, last_error, extras FROM pending $where ORDER BY $order" + (limit?.let { " LIMIT $it" } ?: "")
         return d.rawQuery(sql, args).use { c -> generateSequence { if (c.moveToNext()) c.toPending() else null }.toList() }
     }
 
@@ -29,6 +34,7 @@ class SqlitePendingRepository(
         addedAt = getLong(4),
         attempts = getInt(5),
         lastError = if (isNull(6)) null else Failure.entries.firstOrNull { it.name == getString(6) },
+        extras = PendingSql.decode(getString(7)),
     )
 
     override fun observeAll(): Flow<List<PendingLink>> = db.observe("pending") { select(it, "", emptyArray(), "added_at DESC, id DESC") }
@@ -68,11 +74,43 @@ class SqlitePendingRepository(
         }
     }
 
+    override suspend fun addExtras(url: String, extras: SaveExtras): Boolean = db.write("pending") { d ->
+        val clean = url.trim()
+        val before = PendingSql.extras(d, "url = ?", clean) ?: return@write false
+        val values = ContentValues().apply { put("extras", PendingSql.encode(before + extras)) }
+        d.update("pending", values, "url = ?", arrayOf(clean)) > 0
+    }
+
     override suspend fun remove(id: Long) {
         db.write("pending") { it.delete("pending", "id = ?", arrayOf(id.toString())) }
     }
 
     override suspend fun markFailed(id: Long, error: Failure) {
         db.write("pending") { it.execSQL("UPDATE pending SET attempts = attempts + 1, last_error = ? WHERE id = ?", arrayOf<Any>(error.name, id)) }
+    }
+}
+
+/** The `extras` column of `pending`: one [SaveExtras] as JSON. */
+internal object PendingSql {
+    /** What the user chose for the waiting row, or null if there is no such row. */
+    fun extras(d: android.database.sqlite.SQLiteDatabase, where: String, arg: String): SaveExtras? =
+        d.rawQuery("SELECT extras FROM pending WHERE $where", arrayOf(arg)).use { if (it.moveToFirst()) decode(it.getString(0)) else null }
+
+    fun encode(e: SaveExtras): String = JSONObject().put("tags", JSONArray(e.tags)).put("creatorName", e.creatorName)
+        .put("price", e.price).put("brand", e.brand).put("category", e.category?.name).toString()
+
+    fun decode(json: String?): SaveExtras {
+        if (json == null) return SaveExtras()
+        return try {
+            val o = JSONObject(json)
+            fun str(name: String) = if (o.has(name)) o.getString(name) else null
+            val tags = o.getJSONArray("tags")
+            SaveExtras(
+                List(tags.length()) { tags.getString(it) }, str("creatorName"), str("price"), str("brand"),
+                LinkCategory.entries.firstOrNull { it.name == str("category") },
+            )
+        } catch (e: JSONException) {
+            SaveExtras() // an unreadable choice must never stop the link itself from being saved
+        }
     }
 }

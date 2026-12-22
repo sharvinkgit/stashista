@@ -5,6 +5,7 @@ plugins {
 dependencies {
     implementation(project(":core:model"))
     implementation(libs.coroutines.core)
+    implementation(libs.core.ktx) // FileProvider
 
     testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.robolectric)

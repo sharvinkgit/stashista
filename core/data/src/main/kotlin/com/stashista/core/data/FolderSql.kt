@@ -90,6 +90,9 @@ internal object FolderSql {
         return ensureTree(db, path, now, origin, upgradeExisting)
     }
 
+    fun allPaths(db: SQLiteDatabase): List<String> =
+        db.rawQuery("SELECT path FROM folders", null).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) else null }.toList() }
+
     fun seedDefaults(db: SQLiteDatabase, now: Long) {
         FolderNormalizer.DEFAULT_FOLDERS.forEach { ensureTree(db, it, now, FolderOrigin.DEFAULT) }
     }
@@ -156,9 +159,12 @@ internal object FolderSql {
     }
 
     /** Cleans [rawPath], makes the folder exist and tags the link. Returns the stored path, or null if nothing usable. */
-    fun addTag(db: SQLiteDatabase, linkId: Long, rawPath: String, source: TagSource, createdAt: Long, now: Long): String? {
+    fun addTag(
+        db: SQLiteDatabase, linkId: Long, rawPath: String, source: TagSource, createdAt: Long, now: Long,
+        origin: FolderOrigin = if (source == TagSource.USER) FolderOrigin.USER else FolderOrigin.AUTO,
+    ): String? {
         val path = FolderNormalizer.normalizePath(rawPath).ifEmpty { return null }
-        val stored = ensureTree(db, path, now, if (source == TagSource.USER) FolderOrigin.USER else FolderOrigin.AUTO)
+        val stored = ensureTree(db, path, now, origin)
         insertTag(db, linkId, stored, source, createdAt)
         return stored
     }

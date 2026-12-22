@@ -6,16 +6,22 @@ import com.stashista.core.model.AiItem
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.CopyResult
 import com.stashista.core.model.Failure
+import com.stashista.core.model.FileKeeper
 import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.FolderOrigin
 import com.stashista.core.model.LinkCategory
+import com.stashista.core.model.LinkEdit
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.LinkMerge
 import com.stashista.core.model.LinkRepository
 import com.stashista.core.model.LinkTag
 import com.stashista.core.model.Outcome
+import com.stashista.core.model.RemovedLink
 import com.stashista.core.model.SavedLink
 import com.stashista.core.model.TagSource
+import com.stashista.core.model.withEdit
+import com.stashista.core.model.withExtras
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -30,12 +36,15 @@ import kotlinx.coroutines.withContext
  * edit changes only its own columns. A change and its clean-up (empty AUTO folders, tags, ensured folders) are one
  * transaction, and deleted keys are announced after the commit.
  *
+ * Removed links move to `removed_links` ([RemovedSql]); [files] loses a kept file only when its item is gone for ever.
+ *
  * [scope] is passed in by the app container (no hidden scopes): it runs the one shared query behind every list.
  * Every user edit sets `updated_at`, except adding or removing a tag (PARITY E11).
  */
 class SqliteLinkRepository(
     private val db: StashistaDatabase,
     scope: CoroutineScope,
+    private val files: FileKeeper,
     private val deleted: DeletedKeys = DeletedKeys(),
     private val now: () -> Long = System::currentTimeMillis,
 ) : LinkRepository {
@@ -90,16 +99,15 @@ class SqliteLinkRepository(
         return tx("links", "link_tags", "folders", "pending", "ai_queue") { d, _ ->
             val t = now()
             val old = LinkSql.one(d, "l.canonical_key = ?", link.canonicalKey) ?: LinkSql.one(d, "l.url = ?", link.url)
-            val saved = if (old == null) {
-                val folder = FolderSql.resolve(d, link.category, link.socialApp, link.folderPath, t)
-                SavedLink(d.insertOrThrow("links", null, LinkSql.values(link.copy(updatedAt = t), folder)), isNew = true)
+            val row = if (old == null) {
+                link.copy(updatedAt = t)
             } else {
                 // A social link may leave a locked category and a user-chosen folder: social is never a product.
                 val socialOverridesLock = link.category == LinkCategory.SOCIAL && old.category != LinkCategory.SOCIAL
                 val keepLocked = old.categoryLocked && !socialOverridesLock
                 val base = if (keepLocked) link.copy(category = old.category, folderPath = old.folderPath, categoryLocked = true) else link
                 val keepFolder = old.userSorted && !socialOverridesLock
-                val merged = base.copy(
+                base.copy(
                     id = old.id,
                     // The other unique column may belong to a different row: then the stored value stays.
                     url = if (link.url == old.url || !LinkSql.taken(d, "url", link.url, old.id)) link.url else old.url,
@@ -119,12 +127,29 @@ class SqliteLinkRepository(
                     userSorted = old.userSorted || base.userSorted,
                     creatorId = base.creatorId ?: old.creatorId,
                     aiSortedAt = base.aiSortedAt ?: old.aiSortedAt,
+                    kind = if (base.kind == LinkKind.LINK) old.kind else base.kind,
+                    // The user may have typed the stored value, so a page read does not replace it.
+                    detail = old.detail.ifBlank { base.detail },
+                    brand = old.brand ?: base.brand,
+                    creatorName = old.creatorName ?: base.creatorName,
+                    durationSec = base.durationSec ?: old.durationSec,
+                    favourite = old.favourite || base.favourite,
+                    seenAt = listOfNotNull(old.seenAt, base.seenAt).maxOrNull(),
                 )
-                val folder = FolderSql.resolve(d, merged.category, merged.socialApp, merged.folderPath, t)
-                d.update("links", LinkSql.values(merged, folder), "id = ?", arrayOf(old.id.toString()))
+            }
+            // Read here, just before the queue row goes, so a tag tapped while the page was read is not lost.
+            val extras = finishedPendingId?.let { PendingSql.extras(d, "id = ?", it.toString()) }
+            val chosen = if (extras == null) row else row.withExtras(extras, FolderSql.allPaths(d), t)
+            val values = LinkSql.values(chosen, FolderSql.resolve(d, chosen.category, chosen.socialApp, chosen.folderPath, t))
+            val saved = if (old == null) {
+                SavedLink(d.insertOrThrow("links", null, values), isNew = true)
+            } else {
+                d.update("links", values, "id = ?", arrayOf(old.id.toString()))
                 SavedLink(old.id, isNew = false)
             }
             link.tags.forEach { FolderSql.addTag(d, saved.id, it.folderPath, it.source, it.createdAt, t) }
+            // A tag name makes an automatic folder: it goes when empty (REDESIGN 3.8).
+            chosen.tags.drop(link.tags.size).forEach { FolderSql.addTag(d, saved.id, it.folderPath, it.source, it.createdAt, t, FolderOrigin.AUTO) }
             FolderSql.removeTagsEqualToMain(d, saved.id)
             FolderSql.deleteEmptyAuto(d)
             // Same transaction: the queue row goes, the AI row is queued. A crash in between repeats work, never loses a link.
@@ -164,11 +189,7 @@ class SqliteLinkRepository(
         // Address, key and date change only through rekey and save.
         val wanted = changed.copy(id = row.id, url = row.url, canonicalKey = row.canonicalKey, createdAt = row.createdAt)
         if (wanted == row) return@tx row
-        val t = now()
-        val folder = FolderSql.resolve(d, wanted.category, wanted.socialApp, wanted.folderPath, t)
-        d.update("links", LinkSql.values(wanted.copy(updatedAt = t), folder), "id = ?", arrayOf(id.toString()))
-        syncTags(d, id, wanted.tags, row.tags, t)
-        FolderSql.removeTagsEqualToMain(d, id)
+        rewrite(d, wanted, row.tags, now())
         FolderSql.deleteEmptyAuto(d)
         LinkSql.one(d, "l.id = ?", id.toString())
     }
@@ -195,12 +216,7 @@ class SqliteLinkRepository(
                 d.execSQL("UPDATE OR IGNORE ai_queue SET link_id = ? WHERE link_id = ?", arrayOf<Any>(keep.id, other.id))
                 d.delete("links", "id = ?", arrayOf(other.id.toString())) // leftover duplicates and tag rows cascade
             }
-            val merged = keep.copy(url = url, canonicalKey = key, updatedAt = t)
-            val folder = FolderSql.resolve(d, merged.category, merged.socialApp, merged.folderPath, t)
-            d.update("links", LinkSql.values(merged, folder), "id = ?", arrayOf(keep.id.toString()))
-            d.delete("link_tags", "link_id = ?", arrayOf(keep.id.toString()))
-            syncTags(d, keep.id, merged.tags, emptyList(), t)
-            FolderSql.removeTagsEqualToMain(d, keep.id)
+            rewrite(d, keep.copy(url = url, canonicalKey = key), group.first { it.id == keep.id }.tags, t)
             FolderSql.deleteEmptyAuto(d)
             gone += group.map { it.canonicalKey }.toSet() - key
             keep.id
@@ -211,11 +227,91 @@ class SqliteLinkRepository(
 
     override suspend fun delete(ids: Collection<Long>) {
         if (ids.isEmpty()) return
-        tx("links", "link_tags", "folders", "my_profile_links", "ai_queue") { d, gone ->
-            gone += LinkSql.keysOf(d, ids)
-            ids.inChunks { marks, args -> d.delete("links", "id IN ($marks)", args) }
+        tx("links", "link_tags", "folders", "my_profile_links", "ai_queue", "removed_links") { d, gone ->
+            gone += RemovedSql.moveAway(d, ids, now())
             FolderSql.deleteEmptyAuto(d)
         }
+    }
+
+    override fun observeRemoved(): Flow<List<RemovedLink>> =
+        db.observe("removed_links") { d -> RemovedSql.query(d).map { RemovedLink(it.link, it.removedAt) } }
+
+    override suspend fun restore(ids: Collection<Long>): Int = withContext(NonCancellable) {
+        val spare = ArrayList<String>()
+        val count = tx("links", "link_tags", "folders", "my_profile_links", "removed_links") { d, _ ->
+            spare.clear()
+            val t = now()
+            var back = 0
+            val folders = HashMap<String, String>() // 20,000 links share a few folders
+            ids.inChunks { marks, args ->
+                for (row in RemovedSql.query(d, "id IN ($marks)", args)) {
+                    val link = row.link
+                    val again = LinkSql.one(d, "l.canonical_key = ?", link.canonicalKey) ?: LinkSql.one(d, "l.url = ?", link.url)
+                    if (again == null) {
+                        val folder = folders.getOrPut(link.folderPath) { FolderSql.resolve(d, link.category, link.socialApp, link.folderPath, t) }
+                        d.insertOrThrow("links", null, LinkSql.values(link, folder).apply { put("id", link.id) })
+                        for (tag in link.tags) {
+                            val path = folders.getOrPut(tag.folderPath) { FolderSql.ensureTree(d, FolderNormalizer.normalizePath(tag.folderPath), t) }
+                            FolderSql.insertTag(d, link.id, path, tag.source, tag.createdAt)
+                        }
+                    } else {
+                        // Saved again meanwhile: that row stays and gets what only the removed one had.
+                        rewrite(d, LinkMerge.mergeDuplicates(again, listOf(link)), again.tags, t, FolderOrigin.AUTO)
+                        if (link.url != again.url) spare += link.url
+                    }
+                    for ((profile, addedAt) in row.profiles) {
+                        d.execSQL(
+                            "INSERT OR IGNORE INTO my_profile_links(profile_id, link_id, added_at) SELECT id, ?, ? FROM my_profiles WHERE id = ?",
+                            arrayOf<Any>(again?.id ?: link.id, addedAt, profile),
+                        )
+                    }
+                    d.delete("removed_links", "id = ?", arrayOf(link.id.toString()))
+                    back++
+                }
+            }
+            back
+        }
+        deleteFiles(spare)
+        count
+    }
+
+    override suspend fun purgeRemoved(ids: Collection<Long>?) = withContext(NonCancellable) {
+        val urls = tx("removed_links") { d, _ ->
+            val files = ArrayList<String>()
+            fun purge(where: String, args: Array<String>) {
+                // Only files are read, so emptying 20,000 links stays quick.
+                RemovedSql.query(d, "$where AND canonical_key LIKE '$KEPT%'", args).mapTo(files) { it.link.url }
+                d.delete("removed_links", where, args)
+            }
+            if (ids == null) purge("1", emptyArray()) else ids.inChunks { marks, args -> purge("id IN ($marks)", args) }
+            files.filter { LinkSql.one(d, "l.url = ?", it) == null }
+        }
+        deleteFiles(urls)
+    }
+
+    // shortcut: a crash between the commit and this leaves an unused file behind; add a sweep at start if that is ever seen.
+    private suspend fun deleteFiles(urls: List<String>) = urls.filter { it.startsWith(KEPT) }.forEach { files.delete(it.removePrefix(KEPT)) }
+
+    override suspend fun edit(id: Long, edit: LinkEdit): Outcome<Unit> = tx("links", "link_tags", "folders") { d, gone ->
+        val row = LinkSql.one(d, "l.id = ?", id.toString()) ?: return@tx Outcome.Failed(Failure.NOT_FOUND)
+        val t = now()
+        val wanted = row.withEdit(edit, FolderSql.allPaths(d), t) ?: return@tx Outcome.Failed(Failure.INVALID_LINK)
+        if (wanted == row) return@tx Outcome.Ok(Unit)
+        if (LinkSql.taken(d, "canonical_key", wanted.canonicalKey, id) || LinkSql.taken(d, "url", wanted.url, id)) {
+            return@tx Outcome.Failed(Failure.ALREADY_EXISTS)
+        }
+        rewrite(d, wanted, row.tags, t, FolderOrigin.AUTO)
+        FolderSql.deleteEmptyAuto(d)
+        if (wanted.canonicalKey != row.canonicalKey) gone += row.canonicalKey
+        Outcome.Ok(Unit)
+    }
+
+    override suspend fun setFavourite(ids: Collection<Long>, on: Boolean) = edit(ids, "favourite = ?", if (on) 1 else 0)
+
+    override suspend fun setSeen(ids: Collection<Long>, at: Long?) {
+        if (ids.isEmpty()) return
+        val values = ContentValues().apply { put("seen_at", at) }
+        tx("links") { d, _ -> ids.inChunks { marks, args -> d.update("links", values, "id IN ($marks)", args) } }
     }
 
     override suspend fun moveToFolder(ids: Collection<Long>, path: String): Outcome<String> {
@@ -350,13 +446,26 @@ class SqliteLinkRepository(
         }
     }
 
-    /** Makes the tag rows of [id] equal [wanted]; [current] are the rows known to exist. Folders are ensured. */
-    private fun syncTags(d: SQLiteDatabase, id: Long, wanted: List<LinkTag>, current: List<LinkTag>, t: Long) {
+    /** Writes the whole [link] over its row, with its tags; [current] are the tag rows it has now. */
+    private fun rewrite(d: SQLiteDatabase, link: LinkItem, current: List<LinkTag>, t: Long, tagOrigin: FolderOrigin? = null) {
+        val folder = FolderSql.resolve(d, link.category, link.socialApp, link.folderPath, t)
+        d.update("links", LinkSql.values(link.copy(updatedAt = t), folder), "id = ?", arrayOf(link.id.toString()))
+        syncTags(d, link.id, link.tags, current, t, tagOrigin)
+        FolderSql.removeTagsEqualToMain(d, link.id)
+    }
+
+    /**
+     * Makes the tag rows of [id] equal [wanted]; [current] are the rows known to exist. Folders are ensured: a missing one gets
+     * [origin], or by default the one that fits the tag's source.
+     */
+    private fun syncTags(d: SQLiteDatabase, id: Long, wanted: List<LinkTag>, current: List<LinkTag>, t: Long, origin: FolderOrigin? = null) {
         val want = wanted.distinctBy { it.folderPath.lowercase() }
         val keep = want.mapTo(HashSet()) { it.folderPath.lowercase() }
         current.filter { it.folderPath.lowercase() !in keep }.forEach { d.delete("link_tags", "link_id = ? AND folder_path = ?", arrayOf(id.toString(), it.folderPath)) }
         val have = current.mapTo(HashSet()) { it.folderPath.lowercase() }
-        want.filter { it.folderPath.lowercase() !in have }.forEach { FolderSql.addTag(d, id, it.folderPath, it.source, it.createdAt, t) }
+        want.filter { it.folderPath.lowercase() !in have }.forEach {
+            FolderSql.addTag(d, id, it.folderPath, it.source, it.createdAt, t, origin ?: if (it.source == TagSource.USER) FolderOrigin.USER else FolderOrigin.AUTO)
+        }
     }
 
     private fun LinkItem.isIn(path: String, withSubfolders: Boolean): Boolean =
@@ -364,4 +473,8 @@ class SqliteLinkRepository(
 
     private fun String.inside(path: String, withSubfolders: Boolean) =
         equals(path, ignoreCase = true) || withSubfolders && startsWith("$path/", ignoreCase = true)
+
+    private companion object {
+        const val KEPT = "kept:"
+    }
 }

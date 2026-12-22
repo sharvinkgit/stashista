@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.LinkTag
 import com.stashista.core.model.TagSource
 
@@ -17,7 +18,8 @@ internal object LinkSql {
         "SELECT l.id, l.url, l.canonical_key, l.title, l.description, l.image_url, l.favicon_url, l.domain, l.category, " +
             "l.folder_path, l.social_app, l.creator_id, l.is_image, l.price, l.original_price, l.price_approx, l.sold_out, " +
             "l.in_cart, l.is_order, l.ordered_at, l.category_locked, l.title_locked, l.user_sorted, l.ai_sorted_at, " +
-            "l.created_at, l.updated_at, t.folder_path, t.source, t.created_at " +
+            "l.created_at, l.updated_at, l.kind, l.detail, l.favourite, l.seen_at, l.duration_s, l.brand, l.creator_name, " +
+            "t.folder_path, t.source, t.created_at " +
             "FROM links l LEFT JOIN link_tags t ON t.link_id = l.id"
 
     const val NEWEST_FIRST = "l.created_at DESC, l.id DESC"
@@ -79,9 +81,16 @@ internal object LinkSql {
                     aiSortedAt = if (c.isNull(23)) null else c.getLong(23),
                     createdAt = c.getLong(24),
                     updatedAt = c.getLong(25),
+                    kind = LinkKind.fromName(c.getString(26)),
+                    detail = c.getString(27),
+                    favourite = c.getInt(28) != 0,
+                    seenAt = if (c.isNull(29)) null else c.getLong(29),
+                    durationSec = if (c.isNull(30)) null else c.getInt(30),
+                    brand = c.str(31),
+                    creatorName = c.str(32),
                 )
             }
-            if (!c.isNull(26)) tags += LinkTag(c.getString(26), TagSource.fromName(c.getString(27)), c.getLong(28))
+            if (!c.isNull(33)) tags += LinkTag(c.getString(33), TagSource.fromName(c.getString(34)), c.getLong(35))
         }
         flush()
         return out
@@ -114,19 +123,18 @@ internal object LinkSql {
         put("ai_sorted_at", link.aiSortedAt)
         put("created_at", link.createdAt)
         put("updated_at", link.updatedAt)
+        put("kind", link.kind.name)
+        put("detail", link.detail)
+        put("favourite", link.favourite.toInt())
+        put("seen_at", link.seenAt)
+        put("duration_s", link.durationSec)
+        put("brand", link.brand)
+        put("creator_name", link.creatorName)
     }
 
     /** True when another row than [exceptId] already has [value] in the unique column [column]. */
     fun taken(db: SQLiteDatabase, column: String, value: String, exceptId: Long): Boolean =
         db.rawQuery("SELECT 1 FROM links WHERE $column = ? AND id <> ? LIMIT 1", arrayOf(value, exceptId.toString())).use { it.moveToFirst() }
-
-    fun keysOf(db: SQLiteDatabase, ids: Collection<Long>): Set<String> {
-        val keys = HashSet<String>()
-        ids.inChunks { marks, args ->
-            db.rawQuery("SELECT canonical_key FROM links WHERE id IN ($marks)", args).use { while (it.moveToNext()) keys += it.getString(0) }
-        }
-        return keys
-    }
 
     private fun Cursor.str(i: Int): String? = if (isNull(i)) null else getString(i)
     private fun Boolean.toInt() = if (this) 1 else 0
