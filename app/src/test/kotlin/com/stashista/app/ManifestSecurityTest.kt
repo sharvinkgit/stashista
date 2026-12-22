@@ -1,8 +1,12 @@
 package com.stashista.app
 
 import android.app.Application
+import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.PackageInfoFlags
+import android.content.pm.PackageManager.ResolveInfoFlags
+import android.net.Uri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,7 +37,7 @@ class ManifestSecurityTest {
         info.providers.orEmpty().filter { it.exported }.forEach { add(it.name) }
     }.toSet()
 
-    @Test fun onlyMainActivityIsExported() {
+    @Test fun onlyMainActivityAndTheShareCardAreExported() {
         // Test host of the Compose tests; it comes from `debugImplementation` and is not in the release manifest.
         val debugOnly = setOf("androidx.activity.ComponentActivity")
         // Libraries' own exported parts, each protected by a permission that only the system or adb holds.
@@ -42,7 +46,7 @@ class ManifestSecurityTest {
             "androidx.work.impl.background.systemjob.SystemJobService", // BIND_JOB_SERVICE: only the system
             "androidx.work.impl.diagnostics.DiagnosticsReceiver", // DUMP: only adb
         )
-        assertEquals(setOf("com.stashista.app.MainActivity"), exported - debugOnly - libraryParts)
+        assertEquals(setOf("com.stashista.app.MainActivity", CARD), exported - debugOnly - libraryParts)
     }
 
     @Test fun libraryReceiversAreProtectedByAPermission() {
@@ -57,6 +61,26 @@ class ManifestSecurityTest {
         val main = info.activities!!.single { it.name == "com.stashista.app.MainActivity" }
         assertEquals(android.content.pm.ActivityInfo.LAUNCH_SINGLE_TASK, main.launchMode)
         assertTrue(main.taskAffinity.isNullOrEmpty())
+    }
+
+    @Test fun theShareCardStaysOutOfRecentsAndInTheTaskOfTheOtherApp() {
+        val card = info.activities!!.single { it.name == CARD }
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, card.launchMode)
+        assertTrue(card.taskAffinity.isNullOrEmpty())
+        assertTrue(card.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0)
+        assertEquals(0, card.flags and ActivityInfo.FLAG_ALLOW_TASK_REPARENTING)
+    }
+
+    @Test fun sharedTextOpensOnlyTheCardAndTheCardTakesNothingElse() {
+        fun opens(intent: Intent) = context.packageManager
+            .queryIntentActivities(intent.setPackage(context.packageName), ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()))
+            .map { it.activityInfo.name }
+        assertEquals(listOf(CARD), opens(Intent(Intent.ACTION_SEND).setType("text/plain")))
+        listOf("text/html", "image/png", "application/octet-stream").forEach {
+            assertEquals(it, emptyList<String>(), opens(Intent(Intent.ACTION_SEND).setType(it)))
+        }
+        assertEquals(emptyList<String>(), opens(Intent(Intent.ACTION_SEND_MULTIPLE).setType("text/plain")))
+        assertEquals(listOf("com.stashista.app.MainActivity"), opens(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/")).addCategory(Intent.CATEGORY_BROWSABLE)))
     }
 
     @Test fun backupIsOffAndOnlyTheAllowedPermissionsAreAsked() {
@@ -74,5 +98,9 @@ class ManifestSecurityTest {
         val asked = info.requestedPermissions.orEmpty().toSet()
         assertEquals(emptySet<String>(), asked - allowed)
         assertFalse("android.permission.ACCESS_LOCAL_NETWORK" in asked)
+    }
+
+    private companion object {
+        const val CARD = "com.stashista.app.ShareCardActivity"
     }
 }

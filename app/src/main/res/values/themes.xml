@@ -7,6 +7,13 @@
 
     <style name="Theme.Stashista" parent="Base.Theme.Stashista" />
 
+    <!-- The share card: the other app stays visible behind it, and the card brings its own motion. -->
+    <style name="Theme.Stashista.Card">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- The launch theme: core-splashscreen draws the splash on every Android version, then switches to Theme.Stashista. -->
     <style name="Theme.Stashista.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/window_background</item>

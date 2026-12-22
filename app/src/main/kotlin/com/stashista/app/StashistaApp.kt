@@ -120,6 +120,14 @@ internal fun NavController.switchTab(route: Any) {
     }
 }
 
+/** The in-app mode, which can differ from the phone's. */
+@Composable
+internal fun AppSettings.isDark(): Boolean = when (themeMode) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
 @Composable
 fun StashistaApp(
     services: AppServices,
@@ -132,11 +140,7 @@ fun StashistaApp(
     /** Called with the function that opens a link in the in-app browser while the screen is up, and with null when it leaves. */
     setBrowserOpener: (((String) -> Boolean)?) -> Unit = {},
 ) {
-    val dark = when (settings.themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val dark = settings.isDark()
     val activity = LocalActivity.current as? ComponentActivity
     // Bar icons follow the in-app mode, which can differ from the phone's.
     DisposableEffect(activity, dark) {
