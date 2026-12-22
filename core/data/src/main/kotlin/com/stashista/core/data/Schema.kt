@@ -1,7 +1,7 @@
 package com.stashista.core.data
 
 /**
- * The schema of PLAN section 5, version 1. Only what Android 8 (SQLite 3.18) can run:
+ * The schema of PLAN section 5, version 1, and the steps after it. Only what Android 8 (SQLite 3.18) can run:
  * no `ON CONFLICT ... DO UPDATE`, no window functions, no `RETURNING`.
  */
 internal object Schema {
@@ -86,5 +86,20 @@ internal object Schema {
         "CREATE INDEX idx_history_visited ON history(visited_at)",
         "CREATE TABLE settings(name TEXT PRIMARY KEY, value TEXT NOT NULL)",
         "CREATE TABLE import_journal(id INTEGER PRIMARY KEY, step TEXT NOT NULL, files TEXT NOT NULL)",
+    )
+
+    /** Version 1 to 2 (REDESIGN 5.1). Adds only. A fresh install runs it too, so both ways give the same schema. */
+    val V2: List<String> = listOf(
+        "ALTER TABLE links ADD COLUMN kind TEXT NOT NULL DEFAULT 'LINK'",
+        "ALTER TABLE links ADD COLUMN detail TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE links ADD COLUMN favourite INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE links ADD COLUMN seen_at INTEGER",
+        "ALTER TABLE links ADD COLUMN duration_s INTEGER",
+        "ALTER TABLE links ADD COLUMN brand TEXT",
+        "ALTER TABLE links ADD COLUMN creator_name TEXT",
+        "ALTER TABLE pending ADD COLUMN extras TEXT",
+        """CREATE TABLE removed_links(
+  id INTEGER PRIMARY KEY, canonical_key TEXT NOT NULL, link TEXT NOT NULL, profiles TEXT NOT NULL DEFAULT '[]', removed_at INTEGER NOT NULL)""",
+        "CREATE INDEX idx_removed_at ON removed_links(removed_at)",
     )
 }

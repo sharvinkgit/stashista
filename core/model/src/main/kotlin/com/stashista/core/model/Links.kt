@@ -122,7 +122,7 @@ interface LinkRepository {
     suspend fun rekey(id: Long, url: String, key: String): Long?
 
     // User edits. They work on several links at once, for multi-select.
-    /** From T5-06 the rows move to "Recently removed" in the same transaction. [rekey] and duplicate merges still delete for real. */
+    /** The rows move to "Recently removed" in the same transaction. [rekey] and duplicate merges still delete for real. */
     suspend fun delete(ids: Collection<Long>)
     suspend fun moveToFolder(ids: Collection<Long>, path: String): Outcome<String>
     suspend fun addTag(ids: Collection<Long>, path: String, source: TagSource): Outcome<String>
@@ -134,15 +134,17 @@ interface LinkRepository {
     suspend fun markOrdered(ids: Collection<Long>)
     suspend fun unmarkOrdered(ids: Collection<Long>)
 
-    // Version 2 of the database. T5-06 implements these and removes the default bodies.
-    suspend fun setFavourite(ids: Collection<Long>, on: Boolean): Unit = TODO("T5-06") // sets updatedAt
-    suspend fun setSeen(ids: Collection<Long>, at: Long?): Unit = TODO("T5-06") // does not set updatedAt
-    /** One transaction. A changed title is locked, a blank one is ignored. */
-    suspend fun edit(id: Long, edit: LinkEdit): Outcome<Unit> = TODO("T5-06")
-    fun observeRemoved(): Flow<List<RemovedLink>> = TODO("T5-06") // newest first
+    suspend fun setFavourite(ids: Collection<Long>, on: Boolean) // sets updatedAt
+    suspend fun setSeen(ids: Collection<Long>, at: Long?) // does not set updatedAt
+    /**
+     * One transaction. A changed title is locked, a blank one is ignored. A new number, email or typed place also changes the
+     * address: INVALID_LINK if it is not one, ALREADY_EXISTS if another item has it; then nothing is changed.
+     */
+    suspend fun edit(id: Long, edit: LinkEdit): Outcome<Unit>
+    fun observeRemoved(): Flow<List<RemovedLink>> // newest first
     /** Back under the old IDs; joined with a row that has the same key by now (that row's ID stays). Returns how many. */
-    suspend fun restore(ids: Collection<Long>): Int = TODO("T5-06")
-    suspend fun purgeRemoved(ids: Collection<Long>? = null): Unit = TODO("T5-06") // null = all; for ever
+    suspend fun restore(ids: Collection<Long>): Int
+    suspend fun purgeRemoved(ids: Collection<Long>? = null) // null = all; for ever, kept files too
 }
 
 data class SavedLink(val id: Long, val isNew: Boolean)

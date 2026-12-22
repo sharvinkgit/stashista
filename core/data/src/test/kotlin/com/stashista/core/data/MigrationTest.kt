@@ -1,6 +1,8 @@
 package com.stashista.core.data
 
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import com.stashista.core.model.LinkKind
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -50,6 +52,38 @@ class MigrationTest {
                 db.close()
             }
         }
+    }
+
+    @Test
+    fun linksOfVersion1AreReadWithTheNewDefaults() = runBlocking {
+        val copy = tempFile().also { storedFiles().first().copyTo(it, overwrite = true) }
+        val before = rows(copy).getValue("links").rows.size
+        val db = newDb(copy)
+        try {
+            val links = db.read { LinkSql.query(it) }
+            assertTrue(before > 0)
+            assertEquals(before, links.size)
+            links.forEach { l ->
+                assertEquals(l.copy(kind = LinkKind.LINK, detail = "", favourite = false, seenAt = null, durationSec = null, brand = null, creatorName = null), l)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun aStepThatFailsHalfwayLeavesVersion1AsItWas() {
+        val copy = tempFile().also { storedFiles().first().copyTo(it, overwrite = true) }
+        // The last table of the step is already there, so the step fails after it has added every column.
+        SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.execSQL("CREATE TABLE removed_links(x TEXT)") }
+        val before = rows(copy).mapValues { (_, t) -> t.columns to t.rows }
+
+        val db = newDb(copy)
+        assertFailsWith<SQLiteException> { db.writableDatabase }
+        db.close()
+
+        assertEquals(before, rows(copy).mapValues { (_, t) -> t.columns to t.rows })
+        SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { assertEquals(1, it.userVersion()) }
     }
 
     private fun cell(c: android.database.Cursor, i: Int): String? =
