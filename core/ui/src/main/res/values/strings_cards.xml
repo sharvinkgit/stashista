@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="card_open">Open</string>
+    <string name="card_options">Options</string>
+    <string name="card_favourite_add">Favourite</string>
+    <string name="card_favourite_remove">Remove from favourites</string>
+    <string name="card_favourite_state">favourite</string>
+    <string name="card_selected">Selected</string>
+    <string name="card_show_tag">Show everything tagged %1$s</string>
+    <string name="card_tags_spoken">tags %1$s</string>
+    <string name="card_and">%1$s and %2$s</string>
+    <plurals name="card_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="card_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="card_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="card_sold_out">Sold out</string>
+    <string name="card_price_about">about %1$s</string>
+    <string name="card_price_was">was %1$s</string>
+    <string name="card_price_off">%1$d percent off</string>
+    <string name="card_price_missing">price not found</string>
+    <string name="card_in_cart">in cart</string>
+    <string name="card_open_map">Open map</string>
+    <string name="card_call">Call</string>
+    <string name="card_email">Email</string>
+</resources>
