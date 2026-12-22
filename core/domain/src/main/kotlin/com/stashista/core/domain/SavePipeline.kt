@@ -8,6 +8,7 @@ import com.stashista.core.model.Failure
 import com.stashista.core.model.FileKeeper
 import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.FolderSource
+import com.stashista.core.model.ItemAddress
 import com.stashista.core.model.ItemDraft
 import com.stashista.core.model.KeptFile
 import com.stashista.core.model.LinkCategory
@@ -16,7 +17,6 @@ import com.stashista.core.model.LinkKind
 import com.stashista.core.model.LinkMerge
 import com.stashista.core.model.LinkPeek
 import com.stashista.core.model.LinkRepository
-import com.stashista.core.model.LinkTag
 import com.stashista.core.model.Outcome
 import com.stashista.core.model.PendingLink
 import com.stashista.core.model.PendingRepository
@@ -28,14 +28,13 @@ import com.stashista.core.model.SavePipeline
 import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
 import com.stashista.core.model.SettingsRepository
-import com.stashista.core.model.TagSource
 import com.stashista.core.model.TextSafety
 import com.stashista.core.model.UrlSafety
 import com.stashista.core.model.UrlUtils
 import com.stashista.core.model.allFolderPaths
+import com.stashista.core.model.withExtras
 import com.stashista.core.model.shelf.Detected
 import com.stashista.core.model.shelf.SmartInput
-import com.stashista.core.model.shelf.TagNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +45,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -384,7 +382,7 @@ class DefaultSavePipeline(
         if (pending.addExtras(address, extras)) return true
         val link = linkFor(web, address)?.takeIf { it.createdAt >= since } ?: return false
         val folders = knownFolders()
-        links.mutate(link.id) { it.chosen(extras, folders) } != null
+        links.mutate(link.id) { it.withExtras(extras, folders, now()) } != null
     }
 
     private suspend fun linkFor(web: String?, address: String): LinkItem? =
@@ -395,51 +393,21 @@ class DefaultSavePipeline(
     // shortcut: only folders that hold a link are reused for a tag; an empty folder of the same name deeper down is not found.
     private suspend fun knownFolders(): List<String> = links.observeAll().first().flatMap { it.allFolderPaths }
 
-    /** The same rules `links.save` uses for choices made while saving: the tags do not set `userSorted`. */
-    private fun LinkItem.chosen(extras: SaveExtras, folders: Collection<String>): LinkItem {
-        val newCategory = extras.category ?: category
-        val placed = copy(
-            creatorName = extras.creatorName ?: creatorName,
-            price = extras.price ?: price,
-            priceApprox = priceApprox && extras.price == null,
-            brand = extras.brand ?: brand,
-            category = newCategory,
-            categoryLocked = categoryLocked || extras.category != null,
-            folderPath = if (newCategory == category || userSorted) folderPath else FolderNormalizer.categoryDefault(newCategory, socialApp),
-        )
-        val have = TagNames.of(placed)
-        val time = now()
-        return placed.copy(
-            tags = placed.tags + extras.tags
-                .filter { tag -> tag.isNotBlank() && have.none { it.equals(tag.trim(), ignoreCase = true) } }
-                .map { LinkTag(TagNames.pathFor(placed, it, folders), TagSource.USER, time) },
-        )
-    }
-
-    /** What the database keeps for a [ItemDraft] (REDESIGN 5.1). */
+    /** What the database keeps for an [ItemDraft] (REDESIGN 5.1). */
     private class Item(val url: String, val key: String, val detail: String, val folder: String)
 
     override suspend fun saveItem(draft: ItemDraft): SaveResult {
         val text = TextSafety.clean(draft.detail, MAX_DETAIL)
         var kept: KeptFile? = null
         val item = when (draft.kind) {
-            LinkKind.PHONE -> {
-                var digits = text.filter { it in '0'..'9' }
-                if (!PHONE.matches(text) || digits.length !in 3..20) return SaveResult.Failed(Failure.INVALID_LINK)
-                val url = "tel:" + (if (text.startsWith("+")) "+" else "") + digits
-                if (digits.length == 12 && digits.startsWith("91") || digits.length == 11 && digits.startsWith("0")) {
-                    digits = digits.takeLast(10)
+            LinkKind.PHONE, LinkKind.EMAIL, LinkKind.MAP -> {
+                val address = ItemAddress.of(draft.kind, text) ?: return SaveResult.Failed(Failure.INVALID_LINK)
+                val folder = when (draft.kind) {
+                    LinkKind.PHONE -> "Phone numbers"
+                    LinkKind.EMAIL -> "Emails"
+                    else -> MAPS_FOLDER
                 }
-                Item(url, "tel:$digits", text, "Phone numbers")
-            }
-            LinkKind.EMAIL -> {
-                if (!EMAIL.matches(text)) return SaveResult.Failed(Failure.INVALID_LINK)
-                Item("mailto:" + text.replace("%", "%25"), "mailto:" + text.lowercase(Locale.ROOT), text, "Emails")
-            }
-            LinkKind.MAP -> {
-                if (text.isEmpty()) return SaveResult.Failed(Failure.INVALID_LINK)
-                val query = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
-                Item("geo:0,0?q=$query", "geo:" + text.lowercase(Locale.ROOT).replace(SPACES, " "), text, "Maps")
+                Item(address.url, address.key, text, folder)
             }
             LinkKind.FILE -> {
                 val source = draft.fileSource?.takeIf { it.startsWith("content://") } ?: return SaveResult.Failed(Failure.INVALID_LINK)
@@ -464,7 +432,7 @@ class DefaultSavePipeline(
                     url = item.url, canonicalKey = item.key, title = title, domain = "", category = LinkCategory.WEBSITE,
                     folderPath = item.folder, createdAt = time, updatedAt = time, kind = draft.kind, detail = item.detail,
                 )
-                val saved = links.save(link.chosen(SaveExtras(tags = draft.tags), knownFolders()))
+                val saved = links.save(link.withExtras(SaveExtras(tags = draft.tags), knownFolders(), time))
                 stored = true
                 guard.remember(item.key, saved.id)
                 SaveResult.Saved(saved.id)
@@ -526,8 +494,5 @@ class DefaultSavePipeline(
         const val MAX_PAGES_KEPT = 50 // the most links one paste saves
         const val MAX_REMEMBERED = 100
         const val MAX_DETAIL = 500
-        val PHONE = Regex("""[0-9+ ()./-]+""")
-        val EMAIL = Regex("""[\p{L}\p{N}._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+""")
-        val SPACES = Regex("""\s+""")
     }
 }

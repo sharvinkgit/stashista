@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import com.stashista.core.model.Failure
+import com.stashista.core.model.FileKeeper
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.LinkKind
 import com.stashista.core.model.UrlUtils
@@ -15,9 +16,6 @@ import com.stashista.core.model.LinkOpener
 import com.stashista.core.model.OpenWith
 import com.stashista.core.model.Outcome
 import com.stashista.core.model.UrlSafety
-
-/** A kept file as another app may read it: a `content://` address, its type and its name. */
-data class OpenableFile(val uri: String, val mime: String, val name: String)
 
 /** The part of opening a link that needs Android. Fake in tests. */
 interface LinkLauncher {
@@ -48,12 +46,11 @@ class DefaultLinkOpener(
     private val launcher: LinkLauncher,
     private val openInAppBrowser: (String) -> Boolean,
     private val openLinksInApps: () -> Boolean,
-    /** Looks up a kept file by its ID; null = gone. */
-    private val keptFile: (id: String) -> OpenableFile? = { null },
+    private val files: FileKeeper? = null, // null = kept files cannot be opened
 ) : LinkOpener {
 
     companion object {
-        private val TEL = Regex("""tel:\+?\d{3,20}""")
+        private val TEL = Regex("""tel:\+?\d{1,40}""")
         private val MAILTO = Regex("""mailto:[^?&#\s,;]+@[^?&#\s,;]+""") // no extra recipients or headers
         /** Package of each social app (canonical names of `FolderNormalizer.SOCIAL_APPS`). */
         val APP_PACKAGES: Map<String, String> = mapOf(
@@ -109,7 +106,7 @@ class DefaultLinkOpener(
             LinkKind.PHONE -> other(link.kind, url, TEL)
             LinkKind.EMAIL -> other(link.kind, url, MAILTO)
             LinkKind.FILE -> {
-                val file = url.takeIf { it.startsWith("kept:") }?.let { keptFile(it.removePrefix("kept:")) }
+                val file = url.takeIf { it.startsWith("kept:") }?.let { files?.find(it.removePrefix("kept:")) }
                     ?: return Outcome.Failed(Failure.NOT_FOUND)
                 done(launcher.openOther(link.kind, file.uri, file.mime))
             }
