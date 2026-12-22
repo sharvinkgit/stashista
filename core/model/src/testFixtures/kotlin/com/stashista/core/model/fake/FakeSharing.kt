@@ -139,7 +139,7 @@ class FakeShredService : ShredService {
         return result
     }
 
-    override suspend fun finishInterrupted() = Unit
+    override suspend fun finishInterrupted(): ShredResult? = null
 }
 
 /** Returns a new name for the cleaned photo, unless [result] is set. */

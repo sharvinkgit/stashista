@@ -94,14 +94,16 @@ enum class ShredPart { LINKS, PROFILES, API_KEYS, PERSONAL_DETAILS, HISTORY, IMA
 
 sealed interface ShredResult {
     data object Done : ShredResult
-    data object AppWillClose : ShredResult
+    data object AppWillClose : ShredResult // the app ends in a moment; if anything is left, the next start erases it
     data class Incomplete(val parts: Set<ShredPart>) : ShredResult
 }
 
 interface ShredService {
     suspend fun shredEverything(): ShredResult
     suspend fun shred(parts: Set<ShredPart>): ShredResult
-    suspend fun finishInterrupted() // at start, before the database opens
+
+    /** At start, before a WebView or anything else uses the data. Null = no shred was interrupted. */
+    suspend fun finishInterrupted(): ShredResult?
 }
 
 /** In :core:model, so data, domain, share and :app can each register what they own. Must be safe to run twice. */

@@ -56,7 +56,7 @@ class DataShredTarget(
         if (ShredPart.LINKS in parts) complete = files.deleteAll()
         if (ShredPart.PROFILES in parts) {
             complete = withContext(Dispatchers.IO) {
-                photosDir().listFiles().orEmpty().filter { it.name != keptPhoto }.all { it.delete() }
+                photosDir().listFiles().orEmpty().count { it.name != keptPhoto && !it.delete() } == 0
             } && complete
         }
         complete = db.compact() && complete

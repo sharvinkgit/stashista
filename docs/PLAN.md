@@ -659,7 +659,7 @@ sealed interface ShredResult {
 interface ShredService {
     suspend fun shredEverything(): ShredResult
     suspend fun shred(parts: Set<ShredPart>): ShredResult
-    suspend fun finishInterrupted()                             // at start, before the database opens
+    suspend fun finishInterrupted(): ShredResult?               // at start, before anything uses the data; null = nothing to finish
 }
 /** In :core:model, so data, domain, share and :app can each register what they own. Must be safe to run twice. */
 interface ShredTarget {
