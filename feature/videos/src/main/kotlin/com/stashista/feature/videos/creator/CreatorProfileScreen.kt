@@ -32,7 +32,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +50,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -75,6 +79,7 @@ import com.stashista.core.ui.cards.sourceIcon
 import com.stashista.core.ui.menu.ItemMenuHost
 import com.stashista.core.ui.menu.ItemSelectionBar
 import com.stashista.core.ui.menu.rememberItemMenuState
+import com.stashista.core.ui.shell.IconTouch
 import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.core.ui.shell.StateMessage
@@ -98,6 +103,9 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
     val topic = vm.topic.collectAsStateWithLifecycle().value
     val tab = vm.tab.collectAsStateWithLifecycle().value
     val problem = vm.problem.collectAsStateWithLifecycle().value
+    val extras = vm.extras.collectAsStateWithLifecycle().value
+    val adding = vm.addSite.collectAsStateWithLifecycle().value
+    var sheet by rememberSaveable { mutableStateOf<PageSheet?>(null) }
 
     val menu = rememberItemMenuState()
     val colors = StashistaTheme.colors
@@ -121,7 +129,11 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
             if (menu.selection.active) {
                 ItemSelectionBar(menu, shown)
             } else {
-                TitleBar(person?.shownName().orEmpty(), nav::back)
+                TitleBar(person?.shownName().orEmpty(), nav::back) {
+                    if (person?.creators?.isNotEmpty() == true) {
+                        IconTouch(StashistaIcons.More, stringResource(R.string.videos_creator_options), { sheet = PageSheet.MENU })
+                    }
+                }
             }
             val ready = load as? Load.Ready
             when {
@@ -133,7 +145,14 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
                 else -> BoxWithConstraints(Modifier.weight(1f)) {
                     val columns = cardColumns(maxWidth)
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.xxxl)) {
-                        item(key = "top") { Top(person, topics.map { it.first }, vm) }
+                        item(key = "top") {
+                            Top(person, topics.map { it.first }, vm) {
+                                if (person.creators.isNotEmpty()) Websites(extras.sites, vm)
+                            }
+                        }
+                        extras.question?.let { match ->
+                            item(key = "question") { QuestionCard(match) { vm.answer(match, it) } }
+                        }
                         if (topics.isNotEmpty()) {
                             item(key = "topics") {
                                 Row(
@@ -174,13 +193,19 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
         ProblemToast(problem, vm::problemShown, Modifier.align(Alignment.BottomCenter))
         ToastHost(menu.toast, menu::toastDone, Modifier.align(Alignment.BottomCenter))
     }
+    if (person != null && person.creators.isNotEmpty()) {
+        // The creator this page was opened for; joining and new websites go to it.
+        val mine = person.creators.find { it.id == creatorId } ?: person.creators.first()
+        sheet?.let { PageSheets(it, person, extras.others, { id -> vm.join(mine.id, id) }, vm::separate) { next -> sheet = next } }
+        adding?.let { AddSiteSheet(it, { url -> vm.addSite(mine.id, url) }, vm::closeAddSite) }
+    }
     ItemMenuHost(menu, onEdit = nav::editItem, onViewCart = nav::openCart, onCreateCollection = { nav.editProfile() })
 }
 
 /** Picture, numbers, name, apps, "You save" and the two buttons. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewModel) {
+private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewModel, websites: @Composable () -> Unit) {
     val colors = StashistaTheme.colors
     val name = person.shownName()
     Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp)) {
@@ -210,6 +235,11 @@ private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewMode
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
+        // A handle that only repeats the name says nothing new.
+        val handles = person.creators.map { it.handle }.filterNot { it.equals(name, ignoreCase = true) }.distinct()
+        if (handles.isNotEmpty()) {
+            Text(handles.joinToString(", ") { "@$it" }, color = colors.text2, style = MaterialTheme.typography.bodyMedium)
+        }
         val apps = (person.apps + person.creators.map { it.platform }).distinctBy { it.lowercase(Locale.ROOT) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             apps.forEach { app -> App(app, person, vm::openProfile) }
@@ -221,6 +251,7 @@ private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewMode
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        websites()
         val main = apps.firstOrNull() ?: return@Column
         val own = person.creators.find { it.platform.equals(main, true) }?.profileUrl?.takeIf { it.isNotBlank() }
         val more = own ?: searchUrl(main, person.name)
@@ -285,11 +316,11 @@ private fun App(app: String, person: Person, onOpen: (String) -> Unit) {
 
 /** 86 dp round picture in a yellow ring; initials while there is none. Decoration: the name is beside it. */
 @Composable
-private fun Picture(name: String, url: String?, known: Boolean) {
+internal fun Picture(name: String, url: String?, known: Boolean, size: Dp = 92.dp) {
     val colors = StashistaTheme.colors
     val loader = LocalLinkImageLoader.current
     Box(
-        Modifier.size(92.dp).border(3.dp, colors.action, CircleShape).padding(6.dp).clip(CircleShape).background(colors.container)
+        Modifier.size(size).border(3.dp, colors.action, CircleShape).padding(6.dp).clip(CircleShape).background(colors.container)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {

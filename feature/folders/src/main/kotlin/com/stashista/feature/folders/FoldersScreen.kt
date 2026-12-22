@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,8 +38,12 @@ import com.stashista.core.ui.FolderAction
 import com.stashista.core.ui.FolderBrowser
 import com.stashista.core.ui.rememberFolderBrowserState
 import com.stashista.core.ui.validateFolderName
+import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.IconTouch
+import com.stashista.core.ui.shell.SheetChoice
 import com.stashista.core.ui.shell.TitleBar
+
+private const val MAX_COLLECTIONS = 3
 
 /** The Folders tab: the library's tree. A creator folder (Users, Channels) opens the creator list (I11). */
 @Composable
@@ -48,6 +57,8 @@ fun FoldersScreen(services: AppServices, nav: AppNavigator) {
     val problem = vm.problem.collectAsStateWithLifecycle().value
     val organize = vm.organize.collectAsStateWithLifecycle().value
     val question = vm.question.collectAsStateWithLifecycle().value
+    val collections = vm.collections.collectAsStateWithLifecycle().value
+    var menu by rememberSaveable { mutableStateOf(false) }
     val colors = StashistaTheme.colors
     OrganizeResultEffect(organize, vm::organizeFinished)
 
@@ -60,6 +71,7 @@ fun FoldersScreen(services: AppServices, nav: AppNavigator) {
                 if (SourceAbility.EDIT_FOLDERS in vm.abilities) {
                     IconTouch(StashistaIcons.Add, stringResource(R.string.folders_new), { dialog.open(FolderAction.NEW_SUBFOLDER, "") })
                 }
+                IconTouch(StashistaIcons.More, stringResource(R.string.folders_more), { menu = true })
             }
             if (organize.running) {
                 Text(
@@ -88,6 +100,17 @@ fun FoldersScreen(services: AppServices, nav: AppNavigator) {
         NoticeHost(notice, problem, vm::noticeShown, vm::problemShown, Modifier.align(Alignment.BottomCenter))
     }
 
+    if (menu) {
+        AppSheet(stringResource(R.string.folders_more), { menu = false }) {
+            @Composable
+            fun entry(label: Int, icon: ImageVector, go: () -> Unit) =
+                SheetChoice(stringResource(label), { menu = false; go() }, icon = icon)
+            entry(R.string.folders_share_all, StashistaIcons.Share) { nav.openShare(FolderSourceRef.Library) }
+            if (collections < MAX_COLLECTIONS) entry(R.string.folders_new_collection, StashistaIcons.Add) { nav.editProfile(null) }
+            if (collections > 0) entry(R.string.folders_my_collections, StashistaIcons.List) { nav.openProfiles(false) }
+            entry(R.string.folders_received_collections, StashistaIcons.Download) { nav.openProfiles(true) }
+        }
+    }
     question?.let { SortQuestionSheet(it, vm::confirm, vm::cancelQuestion) }
     dialog.kind?.let { kind ->
         FolderActionDialog(

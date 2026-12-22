@@ -17,6 +17,9 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.Creator
+import com.stashista.core.model.CreatorSite
+import com.stashista.core.model.MatchStrength
+import com.stashista.core.model.SiteKind
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.fake.FakeAppNavigator
@@ -138,6 +141,26 @@ class VideosScreenshotTest {
         show(false) { CreatorProfileScreen(services, FakeAppNavigator(), kitchen.id) }
         await("You save")
         shot("creator_profile_light")
+    }
+
+    /** One person on two apps, with a website and the question about a third, on a small phone with large text. */
+    @Test
+    @Config(qualifiers = "w360dp-h1500dp-mdpi", fontScale = 1.36f)
+    fun joinedProfile() {
+        val tube = Creator("youtube:meera.cooks", "YouTube", "meera.cooks", "Meera's Kitchen", "https://www.youtube.com/@meera", followers = 8_400, updatedAt = 1)
+        val insta = Creator("instagram:meeracooks", "Instagram", "meeracooks", null, "https://www.instagram.com/meeracooks/", updatedAt = 1)
+        runBlocking {
+            services.creators.upsert(tube)
+            services.creators.upsert(insta)
+            services.creators.upsert(kitchen)
+            services.creators.join(kitchen.id, tube.id)
+            services.creators.suggestMatch(kitchen.id, insta.id, MatchStrength.STRONG)
+            services.creators.putSites(kitchen.id, listOf(CreatorSite(0, kitchen.id, "https://shop.example/", "meeraspices.example", SiteKind.SHOP, false)))
+        }
+        show(false) { CreatorProfileScreen(services, FakeAppNavigator(), kitchen.id) }
+        await("Same creator?")
+        await("meeraspices.example")
+        shot("creator_joined_large_text")
     }
 
     @Test fun profileDark() {
