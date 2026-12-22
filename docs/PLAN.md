@@ -805,6 +805,92 @@ data class StepRange(val stops: List<Double>, val low: Int = 0, val high: Int = 
 
 The interfaces in this block only document the function shapes. Write them as `object`s, without interfaces.
 
+### 4.11 Theva additions (T5-01)
+
+They come on top of 4.2 to 4.10; where both name a member, this section wins. What each part means is in
+[REDESIGN.md](REDESIGN.md) sections 3.8, 5.1, 5.2 and 5.3. Until the named task builds it, a new interface member or pure rule throws
+`TODO("T5-xx")`, so nothing can look finished by mistake; the fakes work, but tag names in them need T5-05b.
+
+```kotlin
+enum class LinkKind { LINK, MAP, PHONE, EMAIL, FILE }
+// LinkItem gains, all with defaults:
+//   kind = LinkKind.LINK, detail = "", favourite = false, seenAt: Long? = null, durationSec: Int? = null, brand: String? = null, creatorName: String? = null
+data class LinkEdit(val title: String, val detail: String, val creatorName: String?, val price: String?, val brand: String?, val tags: Set<String>)
+data class RemovedLink(val link: LinkItem, val removedAt: Long)
+interface LinkRepository {                                          // added members
+    suspend fun setFavourite(ids: Collection<Long>, on: Boolean)    // sets updatedAt
+    suspend fun setSeen(ids: Collection<Long>, at: Long?)           // does not set updatedAt
+    suspend fun edit(id: Long, edit: LinkEdit): Outcome<Unit>       // one transaction; a changed title is locked; tags by TagNames
+    fun observeRemoved(): Flow<List<RemovedLink>>                   // newest first
+    suspend fun restore(ids: Collection<Long>): Int
+    suspend fun purgeRemoved(ids: Collection<Long>? = null)         // null = all; for ever
+    // delete() keeps its shape and meaning for callers, but moves the rows to removed_links in its transaction.
+    // FolderRepository.delete(WITH_LINKS) does the same. rekey() and duplicate merges still delete for real.
+}
+data class SaveExtras(val tags: List<String> = emptyList(), val creatorName: String? = null, val price: String? = null,
+                      val brand: String? = null, val category: LinkCategory? = null)   // category = "Change" in the Add sheet: locked
+//   plus(later): tags joined, other values replaced when later has one
+// SaveRequest gains: extras = SaveExtras().  SaveResult gains: data class Saved(val linkId: Long).
+// PendingLink gains: extras = SaveExtras().
+interface PendingRepository {                                       // added member
+    suspend fun addExtras(url: String, extras: SaveExtras): Boolean // one transaction, SaveExtras.plus; false = no waiting row
+}
+data class LinkPeek(val title: String?, val imageUrl: String?, val creatorName: String?, val price: String?, val brand: String?, val durationSec: Int?)
+data class ItemDraft(val kind: LinkKind, val title: String, val detail: String, val tags: List<String>, val fileSource: String? = null)   // content:// for FILE
+interface SavePipeline {                                            // added members
+    suspend fun peek(url: String): Outcome<LinkPeek>                // user asked; GuardedHttp, one page, at most 10 s; kept 10 min so the worker does not read it again
+    suspend fun addExtras(url: String, since: Long, extras: SaveExtras): Boolean   // waiting row, or the link created at or after since
+    suspend fun saveItem(draft: ItemDraft): SaveResult              // phone, email, place, file: Saved or AlreadySaved, no queue
+}
+interface LinkOpener { fun openItem(link: LinkItem): Outcome<Unit> }   // added: page, map, dialler (ACTION_DIAL), email (SENDTO), file
+interface FileKeeper {                                              // :core:data; files in filesDir/saved_files/<random>
+    suspend fun keep(source: String): Outcome<KeptFile>             // TOO_LARGE above 25 MB, counted while copying
+    suspend fun delete(id: String)                                  // called by purgeRemoved, after commit
+}
+data class KeptFile(val id: String, val name: String, val mime: String, val size: Long, val sha256: String)
+```
+
+`threeWay` for `seenAt`: the later time, except that "not watched" set meanwhile wins. `FileKeeper` is wired by `AppContainer` and is not in
+`AppServices`.
+
+```kotlin
+// Pure rules, :core:model, package shelf
+enum class Shelf { VIDEOS, SHOPPING, OTHERS }
+object Shelves { fun of(link: LinkItem): Shelf?; fun sourceOf(link: LinkItem): String }      // null = ordered product; source = app, shop, or type name
+data class CreatorRef(val key: String, val name: String)                                     // "person:7", "youtube:handle" or "name:<lower case>"
+object TagNames { fun of(link: LinkItem): List<String>; fun pathFor(link: LinkItem, tag: String, folders: Collection<String>): String }
+object TagHints { fun forText(shelf: Shelf, text: String): List<String>; val types: Set<String>; val occasions: Set<String> }
+object WordSearch { fun of(query: String): (List<String>) -> Boolean }                       // words from their start, any order, all needed; "sarees" finds "saree"
+enum class ShelfSort { NEWEST, OLDEST, LONGEST, SHORTEST, PRICE_LOW, PRICE_HIGH, NAME, SITE }
+enum class Facet { APP, CREATOR, TAGS, LENGTH, SHOP, TYPE, BRAND, OCCASION, MORE_TAGS, STOCK }
+data class ShelfFilter(val query: String = "", val sort: ShelfSort = ShelfSort.NEWEST, val picks: Map<Facet, Set<String>> = emptyMap(),
+    val favourites: Boolean = false, val unseen: Boolean = false, val short: Boolean = false,
+    val minPrice: Double? = null, val maxPrice: Double? = null, val currency: String? = null)  // null price = handle at its end
+data class ShelfList(val items: List<LinkItem>, val unknownFrom: Int?, val hiddenOtherCurrency: Int)
+data class Choice(val value: String, val count: Int)
+data class Group(val name: String, val known: Boolean, val links: List<LinkItem>)
+object ShelfQuery {
+    fun list(all: List<LinkItem>, shelf: Shelf, f: ShelfFilter, creatorOf: (LinkItem) -> CreatorRef?): ShelfList
+    fun choices(all: List<LinkItem>, shelf: Shelf, f: ShelfFilter, facet: Facet, creatorOf: (LinkItem) -> CreatorRef?): List<Choice>
+    fun groups(all: List<LinkItem>, shelf: Shelf, by: Facet, creatorOf: (LinkItem) -> CreatorRef?): List<Group>   // fullest first, "not known" last
+    fun elsewhere(all: List<LinkItem>, not: Shelf, query: String, creatorOf: (LinkItem) -> CreatorRef?): Map<Shelf, Int>
+    fun priceStops(prices: List<Double>): List<Double>    // cheapest to dearest; steps 50 <1,000, 100 <2,000, 250 <5,000, 500 <10,000, 2,500 <50,000, then 10,000
+}
+sealed interface Detected { data class Link(val url: String, val shelf: Shelf, val kind: LinkKind, val name: String) : Detected
+    data class Item(val draft: ItemDraft) : Detected; data class Unknown(val text: String) : Detected }
+object SmartInput { fun detect(text: String): List<Detected>; fun nameFrom(url: String): String }   // order: email, links, phone, address, unknown
+```
+
+```kotlin
+enum class MainTab { HOME, VIDEOS, OTHERS, SHOPPING }   // PRODUCTS, WEBSITES, FOLDERS and SETTINGS also stay until T5-27
+// AppSettings gains: itemsPerRow = 3, startTab = MainTab.HOME, askBeforeRemoving = true, videoApps: Set<String> = emptySet(),
+//   videoSort = ShelfSort.NEWEST, language: String? = null (null = same as the phone). style, paletteId, accent, gridDensity go in T5-27
+interface AppNavigator {   // openCreators(platform) and openCreator(id) stay and go to :feature:videos; added:
+    fun openAdd(text: String? = null); fun editItem(id: Long); fun openShelf(shelf: Shelf, filter: ShelfFilter? = null, glowId: Long? = null)
+    fun openProfilePage(); fun openFavourites(); fun openRemoved(); fun openHowToSave()
+}
+```
+
 ## 5. Database
 
 File `stashista.db`, version 1. Plain SQLite through `SQLiteOpenHelper`, write-ahead logging on, foreign keys on (new), table

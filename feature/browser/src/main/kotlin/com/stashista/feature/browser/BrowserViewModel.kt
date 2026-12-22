@@ -117,7 +117,7 @@ internal class BrowserViewModel(
         }
         launchSafely {
             notice.value = when (val r = services.pipeline.submit(SaveRequest(url, SaveSource.BROWSER, cleanTitle(title).ifBlank { null }))) {
-                SaveResult.Queued, SaveResult.AlreadyWaiting -> BrowserNotice.Saved
+                SaveResult.Queued, SaveResult.AlreadyWaiting, is SaveResult.Saved -> BrowserNotice.Saved
                 is SaveResult.AlreadySaved -> BrowserNotice.AlreadySaved(cleanTitle(r.title))
                 SaveResult.NotALink -> BrowserNotice.OpenPageFirst
                 is SaveResult.Failed -> BrowserNotice.Problem(r.reason)

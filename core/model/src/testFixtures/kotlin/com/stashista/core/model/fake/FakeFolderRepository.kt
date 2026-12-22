@@ -99,10 +99,13 @@ class FakeFolderRepository(
         val stored = find(path)?.path ?: return Outcome.Failed(Failure.NOT_FOUND)
         synchronized(lock) { set(rows.value.filterNot { it.path.isInside(stored) }) }
         val parent = stored.substringBeforeLast('/', "").ifEmpty { null }
+        if (mode == FolderDeleteMode.DELETE_LINKS) {
+            links?.let { repo -> repo.delete(repo.all.value.filter { it.folderPath.isInside(stored) }.map { it.id }) }
+        }
         links?.update { list ->
             when (mode) {
-                FolderDeleteMode.DELETE_LINKS -> list.filterNot { it.folderPath.isInside(stored) }
-                    .map { link -> link.copy(tags = link.tags.filterNot { it.folderPath.isInside(stored) }) }
+                FolderDeleteMode.DELETE_LINKS ->
+                    list.map { link -> link.copy(tags = link.tags.filterNot { it.folderPath.isInside(stored) }) }
                 FolderDeleteMode.MOVE_LINKS_TO_PARENT -> list.map { link ->
                     val target = parent ?: "Websites"
                     link.copy(

@@ -1,5 +1,6 @@
 package com.stashista.core.model
 
+import com.stashista.core.model.shelf.ShelfSort
 import kotlinx.coroutines.flow.StateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -8,6 +9,7 @@ enum class ThemeStyle { REGULAR, GIRLY }
 
 enum class GridDensity { COMFORTABLE, COMPACT }
 
+/** [style], [paletteId], [accent] and [gridDensity] belong to the old look and go in T5-27. */
 data class AppSettings(
     val username: String? = null,
     val photoFile: String? = null,
@@ -28,6 +30,12 @@ data class AppSettings(
     val openLinksInApps: Boolean = true,
     val appLock: Boolean = false,
     val hideInRecents: Boolean = false,
+    val itemsPerRow: Int = 3,
+    val startTab: MainTab = MainTab.HOME,
+    val askBeforeRemoving: Boolean = true,
+    val videoApps: Set<String> = emptySet(), // favourite apps, first among the source chips
+    val videoSort: ShelfSort = ShelfSort.NEWEST,
+    val language: String? = null, // language tag; null = same as the phone
 )
 
 interface SettingsRepository {

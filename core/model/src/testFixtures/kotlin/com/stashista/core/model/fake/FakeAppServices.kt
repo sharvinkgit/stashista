@@ -31,6 +31,8 @@ import com.stashista.core.model.SharePlanner
 import com.stashista.core.model.ShareSender
 import com.stashista.core.model.ShredService
 import com.stashista.core.model.SitePriceRepository
+import com.stashista.core.model.shelf.Shelf
+import com.stashista.core.model.shelf.ShelfFilter
 
 /**
  * Every service as a working in-memory fake, wired together like AppContainer. Override any part by name:
@@ -105,5 +107,26 @@ class FakeAppNavigator : AppNavigator {
     }
     override fun openSettings(group: SettingsGroup?) {
         calls += "openSettings($group)"
+    }
+    override fun openAdd(text: String?) {
+        calls += "openAdd($text)"
+    }
+    override fun editItem(id: Long) {
+        calls += "editItem($id)"
+    }
+    override fun openShelf(shelf: Shelf, filter: ShelfFilter?, glowId: Long?) {
+        calls += "openShelf($shelf, $filter, $glowId)"
+    }
+    override fun openProfilePage() {
+        calls += "openProfilePage"
+    }
+    override fun openFavourites() {
+        calls += "openFavourites"
+    }
+    override fun openRemoved() {
+        calls += "openRemoved"
+    }
+    override fun openHowToSave() {
+        calls += "openHowToSave"
     }
 }

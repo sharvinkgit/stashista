@@ -382,69 +382,12 @@ CREATE INDEX idx_removed_at ON removed_links(removed_at);
 
 ### 5.2 Types
 
-```kotlin
-enum class LinkKind { LINK, MAP, PHONE, EMAIL, FILE }
-// LinkItem gains, all with defaults:
-//   kind = LinkKind.LINK, detail = "", favourite = false, seenAt: Long? = null, durationSec: Int? = null, brand: String? = null, creatorName: String? = null
-data class LinkEdit(val title: String, val detail: String, val creatorName: String?, val price: String?, val brand: String?, val tags: Set<String>)
-data class RemovedLink(val link: LinkItem, val removedAt: Long)
-interface LinkRepository {                                          // added members
-    suspend fun setFavourite(ids: Collection<Long>, on: Boolean)    // sets updatedAt
-    suspend fun setSeen(ids: Collection<Long>, at: Long?)           // does not set updatedAt
-    suspend fun edit(id: Long, edit: LinkEdit): Outcome<Unit>       // one transaction; a changed title is locked; tags by TagNames
-    fun observeRemoved(): Flow<List<RemovedLink>>                   // newest first
-    suspend fun restore(ids: Collection<Long>): Int
-    suspend fun purgeRemoved(ids: Collection<Long>? = null)         // null = all; for ever
-    // delete() keeps its shape and meaning for callers, but moves the rows to removed_links in its transaction.
-    // FolderRepository.delete(WITH_LINKS) does the same. rekey() and duplicate merges still delete for real.
-}
-data class SaveExtras(val tags: List<String> = emptyList(), val creatorName: String? = null, val price: String? = null,
-                      val brand: String? = null, val category: LinkCategory? = null)   // category = "Change" in the Add sheet: locked
-// SaveRequest gains: extras = SaveExtras().  SaveResult gains: data class Saved(val linkId: Long).
-data class LinkPeek(val title: String?, val imageUrl: String?, val creatorName: String?, val price: String?, val brand: String?, val durationSec: Int?)
-data class ItemDraft(val kind: LinkKind, val title: String, val detail: String, val tags: List<String>, val fileSource: String? = null)   // content:// for FILE
-interface SavePipeline {                                            // added members
-    suspend fun peek(url: String): Outcome<LinkPeek>                // user asked; GuardedHttp, one page, at most 10 s; kept 10 min so the worker does not read it again
-    suspend fun addExtras(url: String, since: Long, extras: SaveExtras): Boolean   // waiting row, or the link created at or after since
-    suspend fun saveItem(draft: ItemDraft): SaveResult              // phone, email, place, file: Saved or AlreadySaved, no queue
-}
-interface LinkOpener { fun openItem(link: LinkItem): Outcome<Unit> }   // added: page, map, dialler (ACTION_DIAL), email (SENDTO), file
-interface FileKeeper {                                              // :core:data; files in filesDir/saved_files/<random>
-    suspend fun keep(source: String): Outcome<KeptFile>             // TOO_LARGE above 25 MB, counted while copying
-    suspend fun delete(id: String)                                  // called by purgeRemoved, after commit
-}
-data class KeptFile(val id: String, val name: String, val mime: String, val size: Long, val sha256: String)
-```
+The Kotlin blocks are in [PLAN.md](PLAN.md) section 4.11 since T5-01.
+
 `links.save(link, finishedPendingId, …)` reads `pending.extras` **inside its own transaction**, just before it deletes the row, so a tag tapped while the page is being read cannot be lost. Tags chosen while saving have source USER but do not set `userSorted`: AI may still add to such a link.
 `seenAt` merges as the later time; `favourite`, `brand`, `creatorName` and `detail` join `LinkMerge.threeWay` (a value changed meanwhile wins); joining duplicates keeps a favourite.
 
-```kotlin
-// Pure rules, :core:model, package shelf
-enum class Shelf { VIDEOS, SHOPPING, OTHERS }
-object Shelves { fun of(link: LinkItem): Shelf?; fun sourceOf(link: LinkItem): String }      // null = ordered product; source = app, shop, or type name
-data class CreatorRef(val key: String, val name: String)                                     // "person:7", "youtube:handle" or "name:<lower case>"
-object TagNames { fun of(link: LinkItem): List<String>; fun pathFor(link: LinkItem, tag: String, folders: Collection<String>): String }
-object TagHints { fun forText(shelf: Shelf, text: String): List<String>; val types: Set<String>; val occasions: Set<String> }
-object WordSearch { fun of(query: String): (List<String>) -> Boolean }                       // words from their start, any order, all needed; "sarees" finds "saree"
-enum class ShelfSort { NEWEST, OLDEST, LONGEST, SHORTEST, PRICE_LOW, PRICE_HIGH, NAME, SITE }
-enum class Facet { APP, CREATOR, TAGS, LENGTH, SHOP, TYPE, BRAND, OCCASION, MORE_TAGS, STOCK }
-data class ShelfFilter(val query: String = "", val sort: ShelfSort = ShelfSort.NEWEST, val picks: Map<Facet, Set<String>> = emptyMap(),
-    val favourites: Boolean = false, val unseen: Boolean = false, val short: Boolean = false,
-    val minPrice: Double? = null, val maxPrice: Double? = null, val currency: String? = null)  // null price = handle at its end
-data class ShelfList(val items: List<LinkItem>, val unknownFrom: Int?, val hiddenOtherCurrency: Int)
-data class Choice(val value: String, val count: Int)
-data class Group(val name: String, val known: Boolean, val links: List<LinkItem>)
-object ShelfQuery {
-    fun list(all: List<LinkItem>, shelf: Shelf, f: ShelfFilter, creatorOf: (LinkItem) -> CreatorRef?): ShelfList
-    fun choices(all: List<LinkItem>, shelf: Shelf, f: ShelfFilter, facet: Facet, creatorOf: (LinkItem) -> CreatorRef?): List<Choice>
-    fun groups(all: List<LinkItem>, shelf: Shelf, by: Facet, creatorOf: (LinkItem) -> CreatorRef?): List<Group>   // fullest first, "not known" last
-    fun elsewhere(all: List<LinkItem>, not: Shelf, query: String, creatorOf: (LinkItem) -> CreatorRef?): Map<Shelf, Int>
-    fun priceStops(prices: List<Double>): List<Double>    // cheapest to dearest; steps 50 <1,000, 100 <2,000, 250 <5,000, 500 <10,000, 2,500 <50,000, then 10,000
-}
-sealed interface Detected { data class Link(val url: String, val shelf: Shelf, val kind: LinkKind, val name: String) : Detected
-    data class Item(val draft: ItemDraft) : Detected; data class Unknown(val text: String) : Detected }
-object SmartInput { fun detect(text: String): List<Detected>; fun nameFrom(url: String): String }   // order: email, links, phone, address, unknown
-```
+Rules for the pure objects:
 - Inside one filter any choice may match; different filters must all match; a choice's count ignores its own filter. Search looks in name, description, tags, app, shop or site, brand, creator, address and number.
 - Short video: under 2 minutes, an Instagram link, or a YouTube Shorts link. Length groups: under 1 minute, 1 to 5, 5 to 20, over 20, not known.
 - Brand: typed or read from the page (JSON-LD `brand`, `product:brand`), else the longest brand already in the library that the name starts with, else "Brand not known". No brand list in the app.
@@ -453,13 +396,8 @@ object SmartInput { fun detect(text: String): List<Detected>; fun nameFrom(url: 
 
 ### 5.3 Navigation, shared UI logic, modules
 
-```kotlin
-enum class MainTab { HOME, VIDEOS, OTHERS, SHOPPING }
-interface AppNavigator {   // openCreators(platform) and openCreator(id) stay and go to :feature:videos; added:
-    fun openAdd(text: String? = null); fun editItem(id: Long); fun openShelf(shelf: Shelf, filter: ShelfFilter? = null, glowId: Long? = null)
-    fun openProfilePage(); fun openFavourites(); fun openRemoved(); fun openHowToSave()
-}
-```
+Block: PLAN section 4.11.
+
 - Modules: new `:feature:videos`, `:feature:add`, `:feature:you`; the empty `:feature:onboarding` is deleted. `:feature:products` is Shopping and `:feature:websites` is Others (module names stay). Rule unchanged: features never depend on features.
 - `:core:ui` `ShelfHolder(services, shelf, saved: SavedStateHandle, scope)` owns a `ShelfFilter`, gives `StateFlow<Load<ShelfList>>` and choices, and saves itself. Home (three of them), Videos, Shopping and Others use it, so filter code exists once.
 - `:core:ui` `ItemMenuHost` runs every action of 3.6 through `LocalAppServices`, with toasts and Undo. It replaces the same code now copied in five view models. Writes run in a scope that outlives the screen.

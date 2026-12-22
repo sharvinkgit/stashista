@@ -5,15 +5,35 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class SaveSource { SHARE, OPEN_WITH, ADD_DIALOG, BROWSER, RECEIVED_LINK }
 
+/** What the user chose while saving. [category] is set by "Change" in the Add sheet and locks the category. */
+data class SaveExtras(
+    val tags: List<String> = emptyList(), // tag names, not folder paths
+    val creatorName: String? = null,
+    val price: String? = null,
+    val brand: String? = null,
+    val category: LinkCategory? = null,
+) {
+    /** Adds a later choice: tags are joined (case is ignored), other values are replaced when [later] has one. */
+    operator fun plus(later: SaveExtras) = SaveExtras(
+        tags = (tags + later.tags).distinctBy { it.lowercase() },
+        creatorName = later.creatorName ?: creatorName,
+        price = later.price ?: price,
+        brand = later.brand ?: brand,
+        category = later.category ?: category,
+    )
+}
+
 data class SaveRequest(
     val url: String, // may be free text; the pipeline extracts the link
     val source: SaveSource,
     val title: String? = null,
     val folderPath: String? = null, // chosen by the user: the link gets userSorted = true
+    val extras: SaveExtras = SaveExtras(),
 )
 
 sealed interface SaveResult {
     data object Queued : SaveResult // the row is already on disk when this is returned
+    data class Saved(val linkId: Long) : SaveResult // only from saveItem: no queue
     data class AlreadySaved(val linkId: Long, val title: String) : SaveResult
     data object AlreadyWaiting : SaveResult
     data object NotALink : SaveResult
@@ -34,6 +54,33 @@ sealed interface ProcessingNotice { // shown once; [id] makes two equal notices 
     data class Stopped(override val id: Long, val reason: Failure) : ProcessingNotice
 }
 
+/** What one look at a page found; null = not found. */
+data class LinkPeek(
+    val title: String? = null,
+    val imageUrl: String? = null,
+    val creatorName: String? = null,
+    val price: String? = null,
+    val brand: String? = null,
+    val durationSec: Int? = null,
+)
+
+/** A phone number, email, place or file to save. [fileSource] is a content:// address, for FILE only. */
+data class ItemDraft(
+    val kind: LinkKind,
+    val title: String,
+    val detail: String,
+    val tags: List<String>,
+    val fileSource: String? = null,
+)
+
+data class KeptFile(val id: String, val name: String, val mime: String, val size: Long, val sha256: String)
+
+/** The app's own copies of saved files. Implemented in :core:data (T5-06); wired by AppContainer, not part of AppServices. */
+interface FileKeeper {
+    suspend fun keep(source: String): Outcome<KeptFile> // TOO_LARGE above 25 MB, counted while copying
+    suspend fun delete(id: String) // called by purgeRemoved, after commit
+}
+
 interface SavePipeline {
     val state: StateFlow<ProcessingState>
     suspend fun submit(request: SaveRequest): SaveResult
@@ -49,6 +96,13 @@ interface SavePipeline {
      * the link with that key if it was created at or after [since]. An older link is never deleted. True = something removed.
      */
     suspend fun cancel(url: String, since: Long): Boolean
+
+    // T5-07 implements these and removes the default bodies.
+    /** The user asked: one page, at most 10 s. Kept 10 minutes, so the worker does not read it again. */
+    suspend fun peek(url: String): Outcome<LinkPeek> = TODO("T5-07")
+    /** Adds to the waiting row for [url], else to the link created at or after [since]. False = neither was found. */
+    suspend fun addExtras(url: String, since: Long, extras: SaveExtras): Boolean = TODO("T5-07")
+    suspend fun saveItem(draft: ItemDraft): SaveResult = TODO("T5-07") // Saved, AlreadySaved or Failed; no queue
 }
 
 data class CopyResult(
@@ -65,6 +119,7 @@ data class PendingLink(
     val addedAt: Long,
     val attempts: Int,
     val lastError: Failure?,
+    val extras: SaveExtras = SaveExtras(),
 )
 
 interface PendingRepository {
@@ -74,4 +129,6 @@ interface PendingRepository {
     suspend fun add(url: String, title: String?, folderPath: String?): Long
     suspend fun remove(id: Long)
     suspend fun markFailed(id: Long, error: Failure)
+    /** One transaction: [SaveExtras.plus] on the waiting row for [url]. False = no such row (any more). */
+    suspend fun addExtras(url: String, extras: SaveExtras): Boolean = TODO("T5-06")
 }

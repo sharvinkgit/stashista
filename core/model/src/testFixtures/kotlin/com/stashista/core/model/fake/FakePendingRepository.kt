@@ -3,6 +3,7 @@ package com.stashista.core.model.fake
 import com.stashista.core.model.Failure
 import com.stashista.core.model.PendingLink
 import com.stashista.core.model.PendingRepository
+import com.stashista.core.model.SaveExtras
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -35,6 +36,12 @@ class FakePendingRepository(private val now: () -> Long = System::currentTimeMil
 
     override suspend fun markFailed(id: Long, error: Failure) =
         edit(id) { it.copy(attempts = it.attempts + 1, lastError = error) }
+
+    override suspend fun addExtras(url: String, extras: SaveExtras): Boolean = synchronized(lock) {
+        val row = rows.value.find { it.url == url } ?: return false
+        edit(row.id) { it.copy(extras = it.extras + extras) }
+        true
+    }
 
     private fun edit(id: Long, change: (PendingLink) -> PendingLink) =
         rows.update { list -> list.map { if (it.id == id) change(it) else it } }
