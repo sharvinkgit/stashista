@@ -12,8 +12,8 @@
     <string name="browser_forward">Forward</string>
     <string name="browser_reload">Reload</string>
     <string name="browser_stop">Stop loading</string>
-    <string name="browser_home">Back to Stashista</string>
-    <string name="browser_save">Save to Stashista</string>
+    <string name="browser_home">Back to the app</string>
+    <string name="browser_save">Save this page</string>
     <string name="browser_history">History</string>
     <string name="browser_more">More options</string>
     <string name="browser_menu_fill">Fill form</string>
@@ -21,13 +21,13 @@
     <string name="browser_menu_share">Share</string>
     <string name="browser_menu_copy">Copy link</string>
     <string name="browser_fill">Fill</string>
-    <string name="browser_start_title">Stashista browser</string>
-    <string name="browser_start_body">Search the web or enter an address. Tap Save to keep any page in your stash, and Fill to complete forms with your personal details.</string>
+    <string name="browser_start_title">Browser</string>
+    <string name="browser_start_body">Search the web or enter an address. Tap Save to keep any page, and Fill to put your details into forms.</string>
     <string name="browser_recent">Recent</string>
     <string name="browser_see_all">See all</string>
 
     <string name="browser_saved">Saved. It will be sorted shortly.</string>
-    <string name="browser_already">Already in your stash: %1$s</string>
+    <string name="browser_already">Already saved: %1$s</string>
     <string name="browser_open_page_first">Open a web page first.</string>
     <string name="browser_open_form_first">Open a page with a form first.</string>
     <string name="browser_no_details">Add personal details in Settings first.</string>
@@ -56,7 +56,6 @@
     <string name="browser_open_app_confirm">Open</string>
 
     <string name="history_title">History</string>
-    <string name="history_close">Close history</string>
     <string name="history_clear">Clear history</string>
     <string name="history_empty_title">No browsing history yet.</string>
     <string name="history_empty_body">Pages you open in the in-app browser are listed here.</string>
