@@ -12,7 +12,7 @@
     <string name="browser_forward">पुढे</string>
     <string name="browser_reload">पुन्हा लोड करा</string>
     <string name="browser_stop">लोड होणं थांबवा</string>
-    <string name="browser_home">अॅपवर परत</string>
+    <string name="browser_home">ॲपवर परत</string>
     <string name="browser_save">हे पान सेव्ह करा</string>
     <string name="browser_history">इतिहास</string>
     <string name="browser_more">आणखी पर्याय</string>
@@ -37,12 +37,12 @@
     <string name="browser_https_only">भरा फक्त सुरक्षित पानांवर (https) चालतं. काहीही पाठवलं नाही.</string>
     <string name="browser_page_changed">पान बदललं, म्हणून काही भरलं नाही. पुन्हा भरा दाबा.</string>
     <string name="browser_too_large">हे पान सुरक्षितपणे भरायला खूप मोठं आहे. काहीही पाठवलं नाही.</string>
-    <string name="browser_no_app">ही लिंक उघडायला अॅप सापडलं नाही.</string>
+    <string name="browser_no_app">ही लिंक उघडायला ॲप सापडलं नाही.</string>
     <string name="browser_link_copied">लिंक कॉपी झाली.</string>
     <string name="browser_history_cleared">इतिहास पुसला.</string>
-    <string name="browser_download_no_app">ही फाइल डाउनलोड करणारं अॅप नाही.</string>
+    <string name="browser_download_no_app">ही फाइल डाउनलोड करणारं ॲप नाही.</string>
     <string name="browser_download_bad">हे डाउनलोड उघडता येत नाही.</string>
-    <string name="browser_no_picker">फाइल निवडायला कोणतंही अॅप नाही.</string>
+    <string name="browser_no_picker">फाइल निवडायला कोणतंही ॲप नाही.</string>
     <string name="browser_page_crashed">हे पान बंद पडलं म्हणून बंद केलं. तुमच्या लिंक सुरक्षित आहेत.</string>
 
     <string name="browser_fill_title">%1$s वर भरायचं?</string>
@@ -50,15 +50,15 @@
     <string name="browser_fill_field">पानावर: %1$s</string>
     <string name="browser_fill_confirm">भरा</string>
 
-    <string name="browser_open_app_title">दुसऱ्या अॅपमध्ये उघडायचं?</string>
+    <string name="browser_open_app_title">दुसऱ्या ॲपमध्ये उघडायचं?</string>
     <string name="browser_open_app_body">या पानाला %1$s उघडायचं आहे.</string>
-    <string name="browser_open_app_unknown">दुसरं अॅप</string>
+    <string name="browser_open_app_unknown">दुसरं ॲप</string>
     <string name="browser_open_app_confirm">उघडा</string>
 
     <string name="history_title">इतिहास</string>
     <string name="history_clear">इतिहास पुसा</string>
     <string name="history_empty_title">अजून काही इतिहास नाही.</string>
-    <string name="history_empty_body">अॅपच्या ब्राउझरमध्ये उघडलेली पानं इथे दिसतात.</string>
+    <string name="history_empty_body">ॲपच्या ब्राउझरमध्ये उघडलेली पानं इथे दिसतात.</string>
     <string name="history_empty_action">ब्राउझरवर परत</string>
     <string name="history_error">इतिहास लोड झाला नाही.</string>
     <string name="history_today">आज</string>
@@ -69,6 +69,6 @@
     <string name="history_copy">लिंक कॉपी करा</string>
     <string name="history_delete">डिलीट करा</string>
     <string name="history_clear_title">ब्राउझरचा इतिहास पुसायचा?</string>
-    <string name="history_clear_body">अॅपच्या ब्राउझरमध्ये पाहिलेली सगळी पानं इतिहासातून निघतील. इथे उघडलेल्या वेबसाइट तुम्हाला विसरतील, म्हणजे तुम्ही त्यातून साइन आउट व्हाल. सेव्ह केलेल्या लिंकना काही होणार नाही.</string>
+    <string name="history_clear_body">ॲपच्या ब्राउझरमध्ये पाहिलेली सगळी पानं इतिहासातून निघतील. इथे उघडलेल्या वेबसाइट तुम्हाला विसरतील, म्हणजे तुम्ही त्यातून साइन आउट व्हाल. सेव्ह केलेल्या लिंकना काही होणार नाही.</string>
     <string name="history_clear_confirm">पुसा</string>
 </resources>

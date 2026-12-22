@@ -17,7 +17,7 @@
     <string name="menu_remove_collection">इस कलेक्शन से हटाएँ</string>
     <string name="menu_copy_library">मेरे लिंक में जोड़ें</string>
     <plurals name="menu_remove_title">
-        <item quantity="one">इसे हटाएँ?</item>
+        <item quantity="one">%d चीज़ हटाएँ?</item>
         <item quantity="other">%d चीज़ें हटाएँ?</item>
     </plurals>
     <string name="menu_remove_body">“%1$s” हाल में हटाए गए में चला जाएगा। आप इसे वापस ला सकते हैं।</string>

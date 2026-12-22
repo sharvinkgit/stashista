@@ -60,7 +60,6 @@
     <string name="folder_all">सगळे</string>
     <string name="folder_subfolder">आतला फोल्डर, %1$s</string>
     <string name="folder_subfolder_title">आतला फोल्डर दाखवा</string>
-    <string name="folder_choice">%1$s (%2$d)</string>
     <string name="folder_sort_newest">नवीन आधी</string>
     <string name="folder_sort_oldest">जुने आधी</string>
     <string name="folder_sort_title">A ते Z</string>

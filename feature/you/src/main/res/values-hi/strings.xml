@@ -7,8 +7,8 @@
     <string name="you_favourites">पसंदीदा</string>
     <string name="you_unwatched">अभी नहीं देखे</string>
     <string name="you_removed">हाल में हटाए गए</string>
-    <string name="you_copy">मेरे लिंक की कॉपी रखें</string>
-    <string name="you_copy_none">अभी कोई नहीं बनी</string>
+    <string name="you_copy">लिंक की कॉपी रखें</string>
+    <string name="you_copy_none">अभी नहीं</string>
     <string name="you_settings">सेटिंग</string>
     <string name="you_folders">फ़ोल्डर</string>
     <string name="you_my_collections">मेरे कलेक्शन</string>

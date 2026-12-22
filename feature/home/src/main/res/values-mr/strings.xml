@@ -38,7 +38,7 @@
     <string name="home_price_unknown">किंमत माहीत नाही</string>
 
     <string name="home_empty_title">अजून काही सेव्ह नाही.</string>
-    <string name="home_empty_body">कोणत्याही अॅपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="home_empty_body">कोणत्याही ॲपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
     <string name="home_empty_action">सेव्ह कसं करायचं</string>
     <string name="home_shelf_empty_title">इथे अजून काही नाही</string>
     <string name="home_shelf_empty_body">तुम्ही सेव्ह केलेल्या गोष्टी इथे दिसतात.</string>

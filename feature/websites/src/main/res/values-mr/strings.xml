@@ -20,7 +20,7 @@
         <item quantity="other">दुसऱ्या चलनातल्या %d लपवल्या</item>
     </plurals>
     <string name="websites_empty_title">अजून काही सेव्ह नाही</string>
-    <string name="websites_empty_body">कोणत्याही अॅपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="websites_empty_body">कोणत्याही ॲपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
     <string name="websites_how_to_save">सेव्ह कसं करायचं</string>
     <string name="websites_error">तुमच्या लिंक लोड झाल्या नाहीत.</string>
     <string name="websites_no_match">काही सापडलं नाही</string>

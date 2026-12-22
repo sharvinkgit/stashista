@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="videos_search">वीडियो, बनाने वाले, टैग खोजें</string>
     <string name="videos_tab_all">सब</string>
     <string name="videos_tab_app">ऐप</string>
@@ -57,12 +57,12 @@
     <string name="videos_creator_error">यह पेज नहीं खुल सका।</string>
     <string name="videos_creator_gone">बनाने वाला नहीं मिला</string>
     <string name="videos_creator_gone_body">पीछे जाकर किसी और को चुनें।</string>
-    <plurals name="videos_stat_videos">
+    <plurals name="videos_stat_videos" tools:ignore="ImpliedQuantity">
         <item quantity="one">वीडियो</item>
         <item quantity="other">वीडियो</item>
     </plurals>
     <string name="videos_stat_not_watched">बिना देखे</string>
-    <plurals name="videos_stat_favourites">
+    <plurals name="videos_stat_favourites" tools:ignore="ImpliedQuantity">
         <item quantity="one">पसंदीदा</item>
         <item quantity="other">पसंदीदा</item>
     </plurals>

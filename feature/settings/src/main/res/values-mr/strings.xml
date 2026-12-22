@@ -5,7 +5,6 @@
 
     <string name="settings_treasure">तुमचं घरटं</string>
     <string name="settings_treasure_counting">मोजत आहे…</string>
-    <string name="settings_treasure_counts">%1$s, %2$s, %3$s</string>
     <plurals name="settings_videos">
         <item quantity="one">%d व्हिडिओ</item>
         <item quantity="other">%d व्हिडिओ</item>
@@ -26,9 +25,10 @@
     <string name="settings_stat_pending">वाचायच्या बाकी</string>
     <string name="settings_stat_cart">कार्टमध्ये</string>
     <string name="settings_stat_orders">ऑर्डर</string>
-    <string name="settings_stat_spoken">%1$s: %2$d</string>
 
     <string name="settings_see">नीट दिसण्यासाठी</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_phone">फोनसारखी</string>
     <string name="settings_text_size">अक्षरांचा आकार</string>
     <string name="settings_text_normal">साधा</string>
     <string name="settings_text_big">मोठा</string>
@@ -43,14 +43,14 @@
     <string name="settings_motion">कमी हालचाल</string>
 
     <string name="settings_saving">सेव्ह करणं</string>
-    <string name="settings_how">इतर अॅपमधून सेव्ह कसं करायचं</string>
+    <string name="settings_how">इतर ॲपमधून सेव्ह कसं करायचं</string>
     <string name="settings_start">%1$s इथे उघडा</string>
     <string name="settings_start_home">होम</string>
     <string name="settings_start_videos">व्हिडिओ</string>
     <string name="settings_start_shopping">खरेदी</string>
     <string name="settings_start_others">इतर</string>
     <string name="settings_video">व्हिडिओच्या पसंती</string>
-    <string name="settings_video_hint">तुमची आवडती अॅप आणि क्रम</string>
+    <string name="settings_video_hint">तुमची आवडती ॲप आणि क्रम</string>
     <string name="settings_ai_title">AI ने लावणं</string>
     <string name="settings_ai_off">बंद. लिंक या फोनवर नियमांनी लावल्या जातात.</string>
     <string name="settings_ai_on">चालू</string>
@@ -66,20 +66,20 @@
     <string name="settings_help_privacy">मदत आणि गोपनीयता</string>
     <string name="settings_help">मदत घ्या</string>
     <string name="settings_privacy">तुमची गोपनीयता</string>
-    <string name="settings_about">अॅपबद्दल</string>
+    <string name="settings_about">ॲपबद्दल</string>
     <string name="settings_you">तुम्ही</string>
     <string name="settings_profile">प्रोफाइल बदला</string>
 
     <string name="settings_duplicates_title">एकच लिंक दोनदा ठेवली जात नाही</string>
     <string name="settings_duplicates_body">जास्तीचा ट्रॅकिंग मजकूर किंवा छोटी लिंक असली तरी पान, पोस्ट किंवा व्हिडिओ ओळखला जातो. एकाच दुकानातल्या दोन वेगळ्या वस्तू कधीच एक मानल्या जात नाहीत.</string>
 
-    <string name="video_apps">आवडती अॅप</string>
-    <string name="video_apps_hint">टिक केलेली अॅप व्हिडिओ पानावर आधी येतात.</string>
+    <string name="video_apps">आवडती ॲप</string>
+    <string name="video_apps_hint">टिक केलेली ॲप व्हिडिओ पानावर आधी येतात.</string>
     <string name="video_sort">व्हिडिओचा क्रम</string>
-    <string name="video_open">व्हिडिओ त्यांच्या अॅपमध्ये उघडा</string>
+    <string name="video_open">व्हिडिओ त्यांच्या ॲपमध्ये उघडा</string>
 
     <string name="how_step1_title">व्हिडिओ किंवा वस्तू उघडा</string>
-    <string name="how_step1_body">YouTube, Instagram, दुकान किंवा कोणत्याही अॅपमध्ये.</string>
+    <string name="how_step1_body">YouTube, Instagram, दुकान किंवा कोणत्याही ॲपमध्ये.</string>
     <string name="how_step2_title">शेअर दाबा</string>
     <string name="how_step2_body">तो बहुतेक बाण किंवा कागदी विमान असतो.</string>
     <string name="how_step3_title">%1$s निवडा</string>
@@ -87,7 +87,7 @@
     <string name="how_note">मग तुमची लिंक तुमच्या यादीत दिसते.</string>
 
     <string name="help_save_q">एखादी गोष्ट सेव्ह कशी करू?</string>
-    <string name="help_save_a">ती तिच्या अॅपमध्ये उघडा, शेअर दाबा, मग %1$s निवडा.</string>
+    <string name="help_save_a">ती तिच्या ॲपमध्ये उघडा, शेअर दाबा, मग %1$s निवडा.</string>
     <string name="help_remove_q">एखादी गोष्ट कशी काढू?</string>
     <string name="help_remove_a">ती दाबून धरा, मग काढा दाबा.</string>
     <string name="help_find_q">एखादी गोष्ट कशी शोधू?</string>
@@ -98,12 +98,12 @@
     <string name="privacy_where_q">माझ्या लिंक कुठे ठेवतात?</string>
     <string name="privacy_where_a">या फोनवरच. कोणतंही खातं नाही आणि आमचा सर्व्हर नाही.</string>
     <string name="privacy_visit_q">वेबसाइटना काय दिसतं?</string>
-    <string name="privacy_visit_a">नाव, फोटो आणि किंमत भरायला अॅप त्यांच्या वेबसाइटवरून पानं आणि फोटो वाचतं. तुम्ही स्वतः उघडल्यावर दिसतो तसाच तुमचा इंटरनेट पत्ता त्या वेबसाइटना दिसतो.</string>
+    <string name="privacy_visit_a">नाव, फोटो आणि किंमत भरायला ॲप त्यांच्या वेबसाइटवरून पानं आणि फोटो वाचतं. तुम्ही स्वतः उघडल्यावर दिसतो तसाच तुमचा इंटरनेट पत्ता त्या वेबसाइटना दिसतो.</string>
     <string name="privacy_ai_q">AI ने लावताना काय पाठवलं जातं?</string>
     <string name="privacy_ai_a">बंद असताना काहीच नाही. चालू असताना: पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं. हे फक्त तुम्ही होकार दिलेल्या AI कंपन्यांना जातं. AI ने लावणं या पानावर त्यांची नावं आहेत.</string>
     <string name="privacy_secret_q">माझी माहिती आणि की यांचं काय?</string>
     <string name="privacy_secret_a">फॉर्मसाठीची तुमची माहिती आणि तुम्ही जोडलेली AI की या फोनवर कुलूपबंद ठेवतात.</string>
-    <string name="privacy_delete_q">मी अॅप काढून टाकलं तर?</string>
+    <string name="privacy_delete_q">मी ॲप काढून टाकलं तर?</string>
     <string name="privacy_delete_a">या फोनवर त्याने ठेवलेलं सगळं त्याच्यासोबत डिलीट होतं.</string>
 
     <string name="about_version">व्हर्जन %1$s</string>
@@ -120,7 +120,7 @@
     <string name="ai_status_resting_all">AI विश्रांती घेत आहे. सध्या तुमच्या लिंक या फोनवर लावल्या जातात.</string>
     <string name="ai_also">%1$s पण वापरा</string>
     <string name="ai_consent_title">आणखी AI कंपन्या वापरायच्या?</string>
-    <string name="ai_consent_body">AI %1$s पण वापरू शकतं. तुमच्या लिंक लावायला अॅप त्यांना पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं पाठवेल. तुम्ही नाही म्हटलं तर त्यांना काहीही पाठवलं जाणार नाही.</string>
+    <string name="ai_consent_body">AI %1$s पण वापरू शकतं. तुमच्या लिंक लावायला ॲप त्यांना पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं पाठवेल. तुम्ही नाही म्हटलं तर त्यांना काहीही पाठवलं जाणार नाही.</string>
     <string name="ai_consent_yes">परवानगी द्या</string>
     <string name="ai_consent_no">आत्ता नको</string>
 
@@ -265,7 +265,6 @@
     <string name="ai_test_offline">इंटरनेट कनेक्शन नाही.</string>
     <string name="ai_test_provider">कंपनीकडे अडचण आली. थोड्या वेळाने पुन्हा करा.</string>
     <string name="ai_key_default">की %1$d</string>
-    <string name="ai_job_choice">%1$s: %2$s</string>
     <string name="ai_add_test">तपासा</string>
     <string name="ai_testing_entered">टाकलेली की तपासत आहे…</string>
     <string name="ai_testing_saved">सेव्ह केलेली की तपासत आहे…</string>
