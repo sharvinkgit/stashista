@@ -144,6 +144,8 @@ fun StashistaApp(
     photosDir: File? = null,
     /** What other apps sent; null in tests that send nothing. */
     incoming: IncomingBox? = null,
+    /** Null in tests of the pages. */
+    appLock: AppLock? = null,
     /** Called with the function that opens a link in the in-app browser while the screen is up, and with null when it leaves. */
     setBrowserOpener: (((String) -> Boolean)?) -> Unit = {},
 ) {
@@ -167,13 +169,17 @@ fun StashistaApp(
             LocalPhotosDir provides photosDir,
             LocalAskBeforeRemoving provides settings.askBeforeRemoving,
         ) {
-            when (firstStart) {
-                null -> Unit
-                true -> Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).safeDrawingPadding()) {
-                    FirstStartScreen(services, onFirstStartDone)
+            val pages: @Composable () -> Unit = {
+                when (firstStart) {
+                    null -> Unit
+                    true -> Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).safeDrawingPadding()) {
+                        FirstStartScreen(services, onFirstStartDone)
+                    }
+                    false -> AppScaffold(services, settings.startTab, incoming, setBrowserOpener)
                 }
-                false -> AppScaffold(services, settings.startTab, incoming, setBrowserOpener)
             }
+            val waiting = incoming != null && (incoming.toast != null || incoming.page != null)
+            if (appLock == null) pages() else AppLockGate(appLock, settings.appLock, waiting, pages)
         }
     }
 }
@@ -246,7 +252,7 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, incoming: Inco
             productsGraph(services, navigator)
             websitesGraph(services, navigator)
             foldersGraph(services, navigator)
-            settingsGraph(services, navigator)
+            settingsGraph(services, navigator, appLockReady = true)
             youGraph(services, navigator)
             cartGraph(services, navigator)
             browserGraph(services, navigator)

@@ -63,6 +63,7 @@ class ShareCardActivity : ComponentActivity() {
             setContent { StashistaTheme { ShareCardScreen(Share(ShareStep.UPDATE), locked = true, onToggle = {}, onClose = ::finish) } }
             return
         }
+        hideInRecents(app.container.services.settings.settings)
         if (savedInstanceState == null) {
             model.open(intent)
         } else if (model.share == null) { // brought back after the process ended: the link was saved the first time
@@ -113,7 +114,10 @@ class ShareCardActivity : ComponentActivity() {
     }
 }
 
-/** T6-13: the one place that decides if the card may show names and tags. Unknown settings count as locked. */
+/**
+ * The one place that decides if the card may show names, tags and "You already have this". With app lock on it never does, also
+ * while the app itself is open: the card has no check of its own. Unknown settings count as locked.
+ */
 internal fun cardIsLocked(settings: AppSettings?): Boolean = settings?.appLock != false
 
 internal enum class ShareStep { SAVING, SAVED, HAVE, NO_LINK, FAILED, UPDATE, OPEN }

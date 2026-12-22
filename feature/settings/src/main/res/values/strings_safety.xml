@@ -11,8 +11,11 @@
 
     <string name="settings_applock">App lock</string>
     <string name="settings_applock_hint">Asks for your fingerprint or PIN when the app opens</string>
+    <string name="settings_applock_on">Turn on app lock</string>
+    <string name="settings_applock_off">Turn off app lock</string>
+    <string name="settings_applock_none">First set a PIN or fingerprint in the settings of your phone.</string>
     <string name="settings_hide_recents">Hide in recent apps</string>
-    <string name="settings_hide_recents_hint">The app is not shown in the list of open apps</string>
+    <string name="settings_hide_recents_hint">The list of open apps does not show what is on the page</string>
     <string name="settings_delete">Delete</string>
 
     <string name="backup_title">Keep a copy</string>

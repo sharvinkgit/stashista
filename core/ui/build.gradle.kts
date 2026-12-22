@@ -17,6 +17,7 @@ dependencies {
     api(libs.lifecycle.viewmodel.compose) // ShelfHolder takes a SavedStateHandle
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
+    implementation(libs.activity.compose) // the result of the phone's own PIN screen
 
     testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.robolectric)
