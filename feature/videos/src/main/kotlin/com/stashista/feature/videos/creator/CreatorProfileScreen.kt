@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,10 +94,10 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
         key = "creator:$creatorId",
         factory = viewModelFactory { initializer { CreatorProfileViewModel(services, creatorId, createSavedStateHandle()) } },
     )
-    val load by vm.person.collectAsStateWithLifecycle()
-    val topic by vm.topic.collectAsStateWithLifecycle()
-    val tab by vm.tab.collectAsStateWithLifecycle()
-    val problem by vm.problem.collectAsStateWithLifecycle()
+    val load = vm.person.collectAsStateWithLifecycle().value
+    val topic = vm.topic.collectAsStateWithLifecycle().value
+    val tab = vm.tab.collectAsStateWithLifecycle().value
+    val problem = vm.problem.collectAsStateWithLifecycle().value
 
     val menu = rememberItemMenuState()
     val colors = StashistaTheme.colors

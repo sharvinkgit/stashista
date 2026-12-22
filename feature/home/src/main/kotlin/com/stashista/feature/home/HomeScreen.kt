@@ -156,16 +156,16 @@ private fun Home(
     val menu = rememberItemMenuState()
     val selecting = menu.selection.active
     BackHandler(selecting) { menu.clearSelection() }
-    val shelfName by vm.shelfName.collectAsStateWithLifecycle()
+    val shelfName = vm.shelfName.collectAsStateWithLifecycle().value
     val shelf = Shelf.valueOf(shelfName)
     val holder = vm.holders.getValue(shelf)
-    val settings by services.settings.settings.collectAsStateWithLifecycle()
+    val settings = services.settings.settings.collectAsStateWithLifecycle().value
 
     // Keyed, or the first frame after the switch would still show the other list.
     val ui = key(shelf) {
-        val filter by holder.filter.collectAsStateWithLifecycle()
-        val tag by holder.tag.collectAsStateWithLifecycle()
-        val load by holder.list.collectAsStateWithLifecycle()
+        val filter = holder.filter.collectAsStateWithLifecycle().value
+        val tag = holder.tag.collectAsStateWithLifecycle().value
+        val load = holder.list.collectAsStateWithLifecycle().value
         val groups by remember { holder.groups(holder.sourceFacet) }.collectAsStateWithLifecycle(emptyList())
         val prices by remember { holder.prices }.collectAsStateWithLifecycle(PriceStops())
         val elsewhere by remember { holder.elsewhere }.collectAsStateWithLifecycle(emptyMap())
@@ -173,13 +173,13 @@ private fun Home(
         ShelfUi(holder, filter, tag, load, sources(shelf, groups, settings?.videoApps.orEmpty(), chosen), prices, elsewhere)
     }
 
-    val libraryEmpty by vm.libraryEmpty.collectAsStateWithLifecycle()
-    val cartCount by vm.cartCount.collectAsStateWithLifecycle()
-    val waiting by vm.waiting.collectAsStateWithLifecycle()
-    val processing by services.pipeline.state.collectAsStateWithLifecycle()
-    val dismissed by vm.dismissedNotice.collectAsStateWithLifecycle()
-    val priceRefresh by services.prices.state.collectAsStateWithLifecycle()
-    val problem by vm.problem.collectAsStateWithLifecycle()
+    val libraryEmpty = vm.libraryEmpty.collectAsStateWithLifecycle().value
+    val cartCount = vm.cartCount.collectAsStateWithLifecycle().value
+    val waiting = vm.waiting.collectAsStateWithLifecycle().value
+    val processing = services.pipeline.state.collectAsStateWithLifecycle().value
+    val dismissed = vm.dismissedNotice.collectAsStateWithLifecycle().value
+    val priceRefresh = services.prices.state.collectAsStateWithLifecycle().value
+    val problem = vm.problem.collectAsStateWithLifecycle().value
 
     // Each list keeps its own place. While loading, a throwaway state, so that a restored place is not cut short.
     val places = Shelf.entries.map { rememberLazyListState() }

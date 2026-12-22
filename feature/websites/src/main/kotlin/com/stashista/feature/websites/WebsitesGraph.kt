@@ -9,8 +9,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object WebsitesRoute
 
-/** The Websites tab needs no navigation: opening a link goes through [AppServices.opener]. */
-@Suppress("UNUSED_PARAMETER")
+/** The Others tab; the route keeps its old name until T5-25. */
 fun NavGraphBuilder.websitesGraph(services: AppServices, nav: AppNavigator) {
-    composable<WebsitesRoute> { WebsitesScreen(services) }
+    composable<WebsitesRoute> { WebsitesScreen(services, nav) }
 }

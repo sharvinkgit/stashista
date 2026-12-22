@@ -5,211 +5,166 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.Failure
-import com.stashista.core.model.FolderOrigin
-import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
-import com.stashista.core.model.LinkSort
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.Load
-import com.stashista.core.model.OpenWith
+import com.stashista.core.model.Measure
 import com.stashista.core.model.Outcome
-import com.stashista.core.model.SaveRequest
-import com.stashista.core.model.SaveResult
-import com.stashista.core.model.SaveSource
-import com.stashista.core.model.SelectionState
+import com.stashista.core.model.RangeFilter
+import com.stashista.core.model.SitePriceRange
 import com.stashista.core.model.StepRange
-import com.stashista.core.model.TagSource
-import com.stashista.core.model.WebsitesState
-import com.stashista.core.ui.LinkAction
-import com.stashista.core.ui.asLoad
-import com.stashista.core.ui.selectAll
-import com.stashista.core.ui.toggle
-import kotlinx.coroutines.CoroutineDispatcher
+import com.stashista.core.model.shelf.Facet
+import com.stashista.core.model.shelf.Shelf
+import com.stashista.core.model.shelf.ShelfList
+import com.stashista.core.ui.shelf.ShelfHolder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** One message after an action; the screen shows it once and calls [WebsitesViewModel.noticeShown]. */
-/** The state plus what the state has no room for: how many links the slider hides. */
-internal data class WebsitesView(val state: WebsitesState = WebsitesState(), val hiddenOtherCurrency: Int = 0)
+/** As `Shelves.sourceOf` names them. */
+internal const val TYPE_WEBSITES = "Websites"
 
-internal sealed interface Notice {
-    data class Problem(val reason: Failure) : Notice
-    data class AlreadySaved(val title: String) : Notice
-    data object Saved : Notice
-}
+private const val LOW = "shopLow"
+private const val HIGH = "shopHigh"
+private const val CURRENCY = "shopCurrency"
 
-private const val QUERY = "query"
-private const val SORT = "sort"
-private const val MENU = "menu"
-private const val LOW = "low"
-private const val HIGH = "high"
-private const val CURRENCY = "currency"
-private const val SELECTING = "selecting"
-private const val SELECTED = "selected"
-private const val SEARCH_DELAY_MILLIS = 220L
-private const val SHOP_DELAY_MILLIS = 700L
-private const val MAX_QUERY = 500
+/** What the list shows. [badges] is each website's shop range; [price] is null while no range is known. */
+internal data class OthersView(
+    val list: ShelfList,
+    val badges: Map<Long, String> = emptyMap(),
+    val price: RangeFilter? = null,
+    val hiddenOtherCurrency: Int = 0,
+)
 
 /**
- * State of the Websites tab (PLAN 4.9). Search text, sort, chosen list, slider values and the selection live in
- * [handle], so they survive process death. Filtering runs on [computeOn].
+ * F17: puts the shop price range on top of [list]. The scale covers all [websites], so searching does not move it.
+ * The handles only hide things while [apply]; then links with an unknown range or another currency are hidden.
  */
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-internal class WebsitesViewModel(
-    private val services: AppServices,
-    private val handle: SavedStateHandle,
-    computeOn: CoroutineDispatcher = Dispatchers.Default,
-) : ViewModel() {
+internal fun shopView(
+    list: ShelfList,
+    websites: List<LinkItem>,
+    ranges: Map<String, SitePriceRange>,
+    low: Double?,
+    high: Double?,
+    currency: String?,
+    apply: Boolean,
+): OthersView {
+    val known = HashMap<Long, SitePriceRange>()
+    for (link in websites) siteRangeFor(ranges, link.domain)?.let { known[link.id] = it }
+    val currencies = StepRange.currencies(known.values.map { it.currency })
+    val chosen = currency?.takeIf { it in currencies } ?: currencies.firstOrNull()
+    val top = known.values.filter { it.currency == chosen }.maxOfOrNull { it.max } ?: 0.0
+    val range = StepRange.of(top)?.let { rangeOf(it.stops, low, high) }
+    val result = if (!apply || range == null || range.isFull) null else StepRange.filter(list.items, range, chosen) { link ->
+        known[link.id]?.let { Measure(it.min, it.max, it.currency) }
+    }
+    return OthersView(
+        if (result == null) list else list.copy(items = result.items),
+        known.mapValues { rangeBadge(it.value) },
+        range?.let { RangeFilter(it, chosen, currencies) },
+        result?.hiddenOtherCurrency ?: 0,
+    )
+}
 
-    /** What the search box shows right now; the list follows 220 ms later (F15). */
-    val typed: StateFlow<String> = handle.getStateFlow(QUERY, "")
+internal class WebsitesViewModel(private val services: AppServices, private val saved: SavedStateHandle) : ViewModel() {
+    val holder = ShelfHolder(services, Shelf.OTHERS, saved, viewModelScope)
 
-    private val attempt = MutableStateFlow(0)
-    fun retry() { attempt.value++ }
+    private fun <T> Flow<T>.held(start: T) =
+        catch { emit(start) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), start)
 
-    private val appliedQuery = typed.debounce { if (it.isBlank()) 0L else SEARCH_DELAY_MILLIS }.map { it.trim() }
-    private val sort = handle.getStateFlow(SORT, LinkSort.NEWEST.name)
-    private val menu = handle.getStateFlow(MENU, KEY_ALL)
-    private val low = handle.getStateFlow<Double?>(LOW, null)
-    private val high = handle.getStateFlow<Double?>(HIGH, null)
-    private val currency = handle.getStateFlow<String?>(CURRENCY, null)
+    /** Every item by type, filters aside. Null until the library is read. */
+    private val types = holder.groups(Facet.APP)
+    val empty = types.map<_, Boolean?> { it.isEmpty() }.held(null)
 
-    val view: StateFlow<WebsitesView> = combine(
-        attempt.flatMapLatest { services.links.observeNonProducts().asLoad() },
-        services.sitePrices.observeAll(),
-        combine(appliedQuery, sort, menu) { q, s, m -> Triple(q, s, m) },
-        combine(low, high, currency) { l, h, c -> Triple(l, h, c) },
-    ) { links, ranges, (q, s, m), (l, h, c) ->
-        val filters = Filters(q, LinkSort.entries.firstOrNull { it.name == s }?.takeIf { it in WebsiteSorts } ?: LinkSort.NEWEST, m, l, h, c)
-        when (links) {
-            Load.Loading -> WebsitesView(WebsitesState(query = q, sort = filters.sort))
-            is Load.Failed -> WebsitesView(WebsitesState(sites = links, query = q, sort = filters.sort))
-            is Load.Ready -> siteView(links.value, ranges, filters).let {
-                WebsitesView(WebsitesState(Load.Ready(it.sites), q, filters.sort, it.menu, ranges, it.price), it.hiddenOtherCurrency)
-            }
+    private val handles = combine(
+        saved.getStateFlow<Double?>(LOW, null),
+        saved.getStateFlow<Double?>(HIGH, null),
+        saved.getStateFlow<String?>(CURRENCY, null),
+    ) { low, high, currency -> Triple(low, high, currency) }
+
+    val view: StateFlow<Load<OthersView>> = combine(
+        holder.list,
+        types,
+        services.sitePrices.observeAll().catch { emit(emptyMap()) },
+        handles,
+        combine(holder.filter, holder.tag) { filter, tag -> tag == null && filter.picks[Facet.APP] == setOf(TYPE_WEBSITES) },
+    ) { load, groups, ranges, (low, high, currency), apply ->
+        when (load) {
+            is Load.Ready -> Load.Ready(
+                shopView(
+                    load.value,
+                    groups.firstOrNull { it.name == TYPE_WEBSITES }?.links.orEmpty(),
+                    ranges, low, high, currency, apply,
+                ),
+            )
+            is Load.Failed -> load
+            Load.Loading -> Load.Loading
         }
-    }.flowOn(computeOn).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WebsitesView())
-    val state: StateFlow<WebsitesState> = view.map { it.state }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WebsitesState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Load.Loading)
 
-    val selecting: StateFlow<Boolean> = handle.getStateFlow(SELECTING, false)
-    val selection: StateFlow<SelectionState> =
-        handle.getStateFlow(SELECTED, LongArray(0)).map { SelectionState(it.toSet()) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, SelectionState())
-
-    val folders: StateFlow<List<String>> = services.folders.observeAll().map { list -> list.map { it.path } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    private val noticeFlow = MutableStateFlow<Notice?>(null)
-    val notice: StateFlow<Notice?> = noticeFlow
-
-    // Searching, sorting and choosing a list.
-    fun setQuery(text: String) { handle[QUERY] = text.take(MAX_QUERY) }
-    fun setSort(value: LinkSort) { handle[SORT] = value.name }
-    fun setCategory(key: String) { handle[MENU] = key }
-    fun setCurrency(value: String) { handle[CURRENCY] = value }
-
-    /** F17: the slider moved. Full range clears it. */
-    fun setRange(range: StepRange) {
-        handle[LOW] = if (range.isFull) null else range.stops[range.low]
-        handle[HIGH] = if (range.high == range.stops.lastIndex) null else range.stops[range.high]
+    /** F18: the shops in the list, whose ranges are worth looking up. */
+    val shopDomains: Flow<List<String>> = view.map { load ->
+        (load as? Load.Ready)?.value?.list?.items.orEmpty()
+            .filter { it.kind == LinkKind.LINK && it.domain.isNotBlank() }.map { it.domain }.toSortedSet().toList()
     }
 
-    fun showAll() { setQuery(""); setCategory(KEY_ALL); clearRange() }
-    fun clearRange() { handle[LOW] = null; handle[HIGH] = null }
+    val waiting = services.pending.observeCount().held(0)
+    val problem = MutableStateFlow<Failure?>(null)
+    val dismissedNotice = MutableStateFlow<Long?>(null)
 
-    /** F18: while this screen is shown, the shops on it get their range 700 ms after the list settles. Never with AI. */
-    suspend fun watchShops() {
-        state.map { (it.sites as? Load.Ready)?.value.orEmpty().let(::shopDomains) }
-            .distinctUntilChanged()
-            .debounce(SHOP_DELAY_MILLIS)
-            .collect { if (it.isNotEmpty()) services.prices.refreshShopRangesSoon(it) }
+    /** Full range clears it. */
+    fun setRange(range: StepRange?) {
+        saved[LOW] = range?.takeUnless { it.isFull }?.let { it.stops[it.low] }
+        saved[HIGH] = range?.takeIf { it.high < it.stops.lastIndex }?.let { it.stops[it.high] }
     }
 
-    // Selection (PARITY E, multi-select).
-    fun startSelecting() { handle[SELECTING] = true }
-    fun toggle(id: Long) = select(ticked().toggle(id))
-    fun selectAll(ids: Collection<Long>) = select(ticked().selectAll(ids))
-    // Read from the handle, not from [selection], which lags a moment: two quick taps must both count.
-    private fun ticked() = SelectionState((handle.get<LongArray>(SELECTED) ?: LongArray(0)).toSet())
-    fun clearSelection() { handle[SELECTING] = false; handle[SELECTED] = LongArray(0) }
-    private fun select(next: SelectionState) { handle[SELECTED] = next.selectedIds.toLongArray() }
-
-    /** The ticked links that are still in the list. */
-    fun selectedIds(): Set<Long> {
-        val shown = (state.value.sites as? Load.Ready)?.value.orEmpty().mapTo(HashSet()) { it.id }
-        return ticked().selectedIds.filterTo(HashSet()) { it in shown }
+    // A new currency has its own stops, so the range starts again at full.
+    fun setCurrency(currency: String) {
+        saved[CURRENCY] = currency
+        setRange(null)
     }
 
-    fun noticeShown() { noticeFlow.value = null }
-
-    // Actions. Move and Add to folders need the picker, so the screen calls [moveTo] and [addToFolders] after it.
-    fun act(action: LinkAction, link: LinkItem) {
-        viewModelScope.launch {
-            when (action) {
-                LinkAction.OPEN -> open(link.url, OpenWith.AUTO)
-                LinkAction.OPEN_EXTERNAL -> open(link.url, OpenWith.EXTERNAL_BROWSER)
-                LinkAction.SEND_TO_AI -> services.organizer.sendToAi(listOf(link.id))
-                LinkAction.MOVE_TO_PRODUCTS -> services.links.setCategory(listOf(link.id), LinkCategory.PRODUCT)
-                LinkAction.MOVE_TO_WEBSITES -> services.links.setCategory(listOf(link.id), LinkCategory.WEBSITE)
-                LinkAction.REPROCESS -> (services.pipeline.reprocess(link.id) as? Outcome.Failed)?.let { problem(it.reason) }
-                LinkAction.DELETE -> services.links.delete(listOf(link.id))
-                // Not offered for a website: the sheet only lists what [linkActionsFor] allows.
-                else -> Unit
-            }
-        }
+    fun setType(name: String?) {
+        holder.setSource(name)
+        // "Not read yet" is only offered for websites, so it must not stay on unseen.
+        if (name != TYPE_WEBSITES) holder.update { it.copy(unseen = false) }
     }
 
-    fun editTitle(link: LinkItem, title: String) {
-        viewModelScope.launch { services.links.setTitle(link.id, title) }
+    fun clearAll() {
+        holder.clearAll()
+        setRange(null)
     }
 
-    fun moveTo(ids: Set<Long>, path: String) {
-        viewModelScope.launch { (services.links.moveToFolder(ids, path) as? Outcome.Failed)?.let { problem(it.reason) } }
-    }
-
-    fun addToFolders(ids: Set<Long>, paths: Set<String>) {
-        viewModelScope.launch {
-            for (path in paths) (services.links.addTag(ids, path, TagSource.USER) as? Outcome.Failed)?.let { problem(it.reason) }
+    /** Opens the page, map, dialler, email or file, and marks it as read. */
+    fun open(link: LinkItem) = launchSafely {
+        val outcome = services.opener.openItem(link)
+        if (outcome is Outcome.Failed) {
+            problem.value = outcome.reason
+        } else {
+            services.links.setSeen(listOf(link.id), System.currentTimeMillis())
         }
     }
 
-    /** A folder made in the picker is kept even when it is empty. */
-    fun createFolder(path: String) {
-        viewModelScope.launch { services.folders.ensure(path, FolderOrigin.USER) }
-    }
+    fun favourite(link: LinkItem) = launchSafely { services.links.setFavourite(listOf(link.id), !link.favourite) }
 
-    fun deleteSelected() {
-        val ids = selectedIds()
-        clearSelection()
-        viewModelScope.launch { services.links.delete(ids) }
-    }
-
-    fun add(url: String, title: String?) {
+    private fun launchSafely(block: suspend () -> Unit) {
         viewModelScope.launch {
-            noticeFlow.value = when (val r = services.pipeline.submit(SaveRequest(url, SaveSource.ADD_DIALOG, title))) {
-                SaveResult.Queued, is SaveResult.Saved -> Notice.Saved
-                is SaveResult.AlreadySaved -> Notice.AlreadySaved(r.title)
-                SaveResult.AlreadyWaiting -> Notice.Saved
-                SaveResult.NotALink -> Notice.Problem(Failure.INVALID_LINK)
-                is SaveResult.Failed -> Notice.Problem(r.reason)
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                problem.value = Failure.STORAGE
             }
         }
     }
-
-    private fun open(url: String, with: OpenWith) {
-        (services.opener.open(url, with) as? Outcome.Failed)?.let { problem(it.reason) }
-    }
-
-    private fun problem(reason: Failure) { noticeFlow.value = Notice.Problem(reason) }
 }

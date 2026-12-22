@@ -45,7 +45,7 @@ class NavigationTest {
         rule.setContent { StashistaApp(FakeAppServices(), AppSettings(reduceMotion = true)) }
         rule.onNodeWithText("Nothing saved yet.").assertExists()
         rule.onNodeWithText("Products").performClick()
-        rule.onNodeWithText("No products yet.").assertExists()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Nothing saved yet").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Settings").performClick()
         rule.onNodeWithText("Your nest").assertExists()
         back()

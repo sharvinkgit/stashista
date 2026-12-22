@@ -118,18 +118,18 @@ private val Sheet.facet: Facet?
 internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
     val vm: VideosViewModel = viewModel(factory = viewModelFactory { initializer { VideosViewModel(services, createSavedStateHandle()) } })
     val holder = vm.holder
-    val tab by vm.tab.collectAsStateWithLifecycle()
-    val filter by holder.filter.collectAsStateWithLifecycle()
-    val tag by holder.tag.collectAsStateWithLifecycle()
-    val list by holder.list.collectAsStateWithLifecycle()
-    val apps by vm.appGroups.collectAsStateWithLifecycle()
-    val tags by vm.tagGroups.collectAsStateWithLifecycle()
-    val creators by vm.creators.collectAsStateWithLifecycle()
-    val processing by vm.processing.collectAsStateWithLifecycle()
-    val waiting by vm.waiting.collectAsStateWithLifecycle()
-    val notice by vm.notice.collectAsStateWithLifecycle()
+    val tab = vm.tab.collectAsStateWithLifecycle().value
+    val filter = holder.filter.collectAsStateWithLifecycle().value
+    val tag = holder.tag.collectAsStateWithLifecycle().value
+    val list = holder.list.collectAsStateWithLifecycle().value
+    val apps = vm.appGroups.collectAsStateWithLifecycle().value
+    val tags = vm.tagGroups.collectAsStateWithLifecycle().value
+    val creators = vm.creators.collectAsStateWithLifecycle().value
+    val processing = vm.processing.collectAsStateWithLifecycle().value
+    val waiting = vm.waiting.collectAsStateWithLifecycle().value
+    val notice = vm.notice.collectAsStateWithLifecycle().value
 
-    val problem by vm.problem.collectAsStateWithLifecycle()
+    val problem = vm.problem.collectAsStateWithLifecycle().value
 
     val menu = rememberItemMenuState()
     val scroll = rememberLazyListState()
