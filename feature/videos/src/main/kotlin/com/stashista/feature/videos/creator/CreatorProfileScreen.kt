@@ -210,6 +210,10 @@ private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewMode
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
         )
+        val handles = person.creators.map { it.handle.removePrefix("@") }.filter { it.isNotBlank() && !it.equals(name, true) }.distinct()
+        if (handles.isNotEmpty()) {
+            Text(handles.joinToString("  ") { "@$it" }, color = colors.text2, style = MaterialTheme.typography.bodySmall)
+        }
         val apps = (person.apps + person.creators.map { it.platform }).distinctBy { it.lowercase(Locale.ROOT) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             apps.forEach { app -> App(app, person, vm::openProfile) }

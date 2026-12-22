@@ -1,6 +1,7 @@
 package com.stashista.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
+import androidx.test.uiautomator.By
 import org.junit.Rule
 import org.junit.Test
 
@@ -14,10 +15,13 @@ class BaselineProfileGenerator {
         pressHome()
         seed()
         startActivityAndWait()
+        skipFirstStart()
         scrollList(rounds = 2)
-        listOf("Products", "Websites", "Folders", "Settings").forEach {
+        listOf("Videos", "Others", "Shopping").forEach {
             openTab(it)
             scrollList(rounds = 2, required = false)
         }
+        device.findObject(By.desc("Settings")).click()
+        scrollList(rounds = 1, required = false)
     }
 }

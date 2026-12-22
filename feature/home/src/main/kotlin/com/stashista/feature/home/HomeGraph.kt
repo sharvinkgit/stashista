@@ -10,5 +10,5 @@ import kotlinx.serialization.Serializable
 data object HomeRoute
 
 fun NavGraphBuilder.homeGraph(services: AppServices, nav: AppNavigator) {
-    composable<HomeRoute> { HomeScreen(services, nav) }
+    composable<HomeRoute> { HomeScreen(services, nav, it.savedStateHandle) }
 }

@@ -165,6 +165,21 @@ class ShelfHolder(
         save()
     }
 
+    /** Takes [filter] from another page. A single tag in it shows as the tag chip. */
+    fun open(filter: ShelfFilter) {
+        dropTag()
+        val only = filter.picks[Facet.TAGS]?.singleOrNull()
+        if (only != null) {
+            before = filter.copy(picks = filter.picks - Facet.TAGS)
+            state["index_before"] = 0
+            state["offset_before"] = 0
+            _tag.value = only
+        }
+        _filter.value = filter.copy(query = filter.query.take(MAX_QUERY))
+        place = ScrollPlace()
+        save()
+    }
+
     /** A tapped tag replaces the other filters; [from] is where the list was, for [removeTag]. */
     fun pickTag(tag: String, from: ScrollPlace) {
         if (before == null) {
@@ -238,7 +253,7 @@ fun creatorLookup(creators: List<Creator>): (LinkItem) -> CreatorRef? {
 }
 
 // Saved state takes plain serializable values only.
-private fun encode(f: ShelfFilter): HashMap<String, Any?> = hashMapOf(
+internal fun encode(f: ShelfFilter): HashMap<String, Any?> = hashMapOf(
     "query" to f.query,
     "sort" to f.sort.name,
     "picks" to HashMap(f.picks.entries.associate { it.key.name to ArrayList(it.value) }),
@@ -251,7 +266,7 @@ private fun encode(f: ShelfFilter): HashMap<String, Any?> = hashMapOf(
 )
 
 @Suppress("UNCHECKED_CAST")
-private fun decode(m: Map<String, Any?>) = ShelfFilter(
+internal fun decode(m: Map<String, Any?>) = ShelfFilter(
     query = m["query"] as? String ?: "",
     sort = ShelfSort.entries.find { it.name == m["sort"] } ?: ShelfSort.NEWEST,
     picks = (m["picks"] as? Map<String, List<String>>).orEmpty().entries.mapNotNull { (name, values) ->

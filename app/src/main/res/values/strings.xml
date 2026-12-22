@@ -7,4 +7,7 @@
     <string name="incoming_already_waiting">Already waiting to be saved</string>
     <string name="incoming_no_link">No link found</string>
     <string name="incoming_failed">Could not save this link</string>
+    <string name="collections_not_ready">Collections are not ready yet</string>
+    <string name="too_new_title">Please update %1$s</string>
+    <string name="too_new_body">Your links were saved by a newer version of this app. Nothing was changed or deleted. Install the newest version to see them.</string>
 </resources>

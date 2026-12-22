@@ -101,12 +101,11 @@ interface SavePipeline {
      */
     suspend fun cancel(url: String, since: Long): Boolean
 
-    // T5-07 implements these and removes the default bodies.
     /** The user asked: one page, at most 10 s. Kept 10 minutes, so the worker does not read it again. */
-    suspend fun peek(url: String): Outcome<LinkPeek> = TODO("T5-07")
+    suspend fun peek(url: String): Outcome<LinkPeek>
     /** Adds to the waiting row for [url], else to the link created at or after [since]. False = neither was found. */
-    suspend fun addExtras(url: String, since: Long, extras: SaveExtras): Boolean = TODO("T5-07")
-    suspend fun saveItem(draft: ItemDraft): SaveResult = TODO("T5-07") // Saved, AlreadySaved or Failed; no queue
+    suspend fun addExtras(url: String, since: Long, extras: SaveExtras): Boolean
+    suspend fun saveItem(draft: ItemDraft): SaveResult // Saved, AlreadySaved or Failed; no queue
 }
 
 data class CopyResult(

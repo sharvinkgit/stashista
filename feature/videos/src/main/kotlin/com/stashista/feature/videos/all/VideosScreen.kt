@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -61,13 +62,14 @@ import com.stashista.core.model.shelf.ShelfList
 import com.stashista.core.model.shelf.ShelfSort
 import com.stashista.core.model.shelf.TagNames
 import com.stashista.core.ui.LoadContent
-import com.stashista.core.ui.failureText
 import com.stashista.core.ui.active
 import com.stashista.core.ui.cards.GroupTile
 import com.stashista.core.ui.cards.MediaCard
 import com.stashista.core.ui.cards.cardColumns
 import com.stashista.core.ui.cards.cardRows
+import com.stashista.core.ui.cards.newItemGlow
 import com.stashista.core.ui.cards.sourceIcon
+import com.stashista.core.ui.failureText
 import com.stashista.core.ui.filter.FilterChoices
 import com.stashista.core.ui.filter.RangeSheetContent
 import com.stashista.core.ui.filter.facetName
@@ -77,6 +79,7 @@ import com.stashista.core.ui.menu.ItemMenuState
 import com.stashista.core.ui.menu.ItemSelectionBar
 import com.stashista.core.ui.menu.rememberItemMenuState
 import com.stashista.core.ui.shelf.ScrollPlace
+import com.stashista.core.ui.shelf.ShelfRequests
 import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.ChipRow
@@ -116,7 +119,7 @@ private val Sheet.facet: Facet?
     }
 
 @Composable
-internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
+internal fun VideosScreen(services: AppServices, nav: AppNavigator, requests: SavedStateHandle? = null) {
     val vm: VideosViewModel = viewModel(factory = viewModelFactory { initializer { VideosViewModel(services, createSavedStateHandle()) } })
     val holder = vm.holder
     val tab = vm.tab.collectAsStateWithLifecycle().value
@@ -169,6 +172,16 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
         holder.update { ShelfFilter(sort = it.sort, currency = it.currency, picks = mapOf(facet to setOf(value))) }
         vm.setTab(TAB_ALL)
     }
+
+    var glow by rememberSaveable { mutableStateOf<Long?>(null) }
+    ShelfRequests(requests, onTop = { scroll.scrollToItem(0) }) { asked ->
+        menu.clearSelection()
+        asked.filter?.let(holder::open)
+        if (asked.filter != null || asked.glowId != null) vm.setTab(TAB_ALL)
+        glow = asked.glowId
+        scroll.requestScrollToItem(0)
+    }
+    val favouriteApps = me?.videoApps.orEmpty()
 
     Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize()) {
@@ -237,7 +250,8 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
                                 onAction = nav::openHowToSave,
                             )
                         }
-                        tab == TAB_APP -> appTiles(apps) { only(Facet.APP, it) }
+                        // Favourite video apps come first.
+                        tab == TAB_APP -> appTiles(apps.sortedByDescending { it.name in favouriteApps }) { only(Facet.APP, it) }
                         tab == TAB_TAGS -> tagTiles(tags) { only(Facet.TAGS, it) }
                         tab == TAB_CREATOR -> creatorList(creators, vm, nav)
                         else -> allVideos(
@@ -248,6 +262,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
                             matches = matching((creators as? Load.Ready)?.value?.all.orEmpty(), filter.query),
                             onCreator = { only(Facet.CREATOR, it) },
                             onClear = { change { holder.clearAll() } },
+                            ring = { Modifier.newItemGlow(it == glow) { glow = null } },
                         ) {
                             NoMatch(holder, nav, filter.query) { change { holder.clearAll() } }
                         }
@@ -414,6 +429,7 @@ private fun LazyListScope.allVideos(
     matches: List<Person>,
     onCreator: (String) -> Unit,
     onClear: () -> Unit,
+    ring: @Composable (Long) -> Modifier,
     noMatch: @Composable () -> Unit,
 ) {
     if (matches.isNotEmpty()) {
@@ -444,6 +460,7 @@ private fun LazyListScope.allVideos(
             onOptions = { menu.open(link) },
             onFavourite = { vm.favourite(link) },
             onTag = onTag,
+            modifier = ring(link.id),
             selected = link.id in menu.selection.selectedIds,
         )
     }

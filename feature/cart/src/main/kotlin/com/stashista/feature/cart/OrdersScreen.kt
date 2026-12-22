@@ -45,6 +45,7 @@ import com.stashista.core.model.LinkItem
 import com.stashista.core.model.Load
 import com.stashista.core.model.SelectionState
 import com.stashista.core.model.SourceAbility
+import com.stashista.core.ui.LocalAskBeforeRemoving
 import com.stashista.core.ui.LinkAction
 import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.failureText
@@ -88,6 +89,7 @@ internal fun OrdersContent(
     var menuFor by remember { mutableStateOf<LinkItem?>(null) }
     var picking by remember { mutableStateOf<Pair<Picker, Set<Long>>?>(null) }
     var deleting by remember { mutableStateOf<LinkItem?>(null) }
+    val ask = LocalAskBeforeRemoving.current
     val problemText = problem?.let { failureText(it) }
     LaunchedEffect(problemText) {
         if (problemText != null) {
@@ -140,7 +142,9 @@ internal fun OrdersContent(
                             onLongClick = { if (selection != null) actions.setSelection(selection.toggle(link.id)) else menuFor = link },
                             onOpen = { actions.perform(LinkAction.OPEN, setOf(link.id)) },
                             onRemove = { actions.perform(LinkAction.REMOVE_FROM_ORDERS, setOf(link.id)); say(removed) },
-                            onDelete = { deleting = link },
+                            onDelete = {
+                                if (ask) deleting = link else { actions.perform(LinkAction.DELETE, setOf(link.id)); say(deleted) }
+                            },
                         )
                     }
                 }

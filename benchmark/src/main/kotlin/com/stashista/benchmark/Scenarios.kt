@@ -13,6 +13,14 @@ fun MacrobenchmarkScope.seed() {
     device.executeShellCommand("am broadcast -n $APP_ID/.BenchmarkSeedReceiver")
 }
 
+/** A new install asks who you are first; the runs want the tabs. */
+fun MacrobenchmarkScope.skipFirstStart() {
+    device.wait(Until.findObject(By.text("Later")), 3_000)?.let {
+        it.click()
+        device.waitForIdle()
+    }
+}
+
 fun MacrobenchmarkScope.openTab(label: String) {
     device.wait(Until.hasObject(By.text(label)), 10_000)
     device.findObject(By.text(label)).click()

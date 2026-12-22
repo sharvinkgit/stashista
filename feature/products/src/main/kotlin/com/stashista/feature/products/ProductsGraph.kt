@@ -10,5 +10,5 @@ import kotlinx.serialization.Serializable
 data object ProductsRoute
 
 fun NavGraphBuilder.productsGraph(services: AppServices, nav: AppNavigator) {
-    composable<ProductsRoute> { ProductsScreen(services, nav) }
+    composable<ProductsRoute> { ProductsScreen(services, nav, it.savedStateHandle) }
 }
