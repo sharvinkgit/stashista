@@ -175,7 +175,7 @@ object Elevation {
  */
 @Immutable
 class GridSpec internal constructor(private val itemsPerRow: Int, private val textScale: Float) {
-    /** Narrowest card when 3 per row is chosen: 100.8 dp times the text size setting. */
+    /** Narrowest card when 3 per row is chosen: 100.8 dp times the text size (the phone's and the app's). */
     fun tileMinWidth(@Suppress("UNUSED_PARAMETER") windowWidth: Dp): Dp = 100.8.dp * textScale
 
     /** Home, folders and profiles. */

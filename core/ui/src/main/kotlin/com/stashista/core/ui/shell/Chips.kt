@@ -61,7 +61,8 @@ fun ChipRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> U
                 )
             }
             .horizontalScroll(rememberScrollState())
-            // Room above and below for the 48 dp touch area of the chips.
+            // Room above and below for the 48 dp touch area of the chips; the scrolling row would cut it off.
+            .heightIn(min = Spacing.touchTarget)
             .padding(start = Spacing.screenEdge, end = Sizes.chipFade, top = Sizes.chipGap, bottom = Sizes.chipGap),
         horizontalArrangement = Arrangement.spacedBy(Sizes.chipGap),
         verticalAlignment = Alignment.CenterVertically,

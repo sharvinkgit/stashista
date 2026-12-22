@@ -73,6 +73,7 @@ import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.core.ui.shell.ToastHost
 import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.R as UiR
+import com.stashista.core.ui.shell.shortWindow
 
 internal enum class Type(val label: Int, val icon: ImageVector) {
     VIDEO(R.string.add_type_video, StashistaIcons.YouTube),
@@ -114,8 +115,13 @@ private fun SheetFrame(
     content: @Composable () -> Unit,
 ) {
     val colors = StashistaTheme.colors
+    // On its side with the keyboard open there is room for little: then everything scrolls, the button too.
+    val short = shortWindow()
     Box {
-        Column(Modifier.fillMaxWidth().imePadding().semantics { paneTitle = title }) {
+        Column(
+            Modifier.fillMaxWidth().imePadding().semantics { paneTitle = title }
+                .then(if (short) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+        ) {
             Row(
                 Modifier.padding(start = SIDE, end = Sizes.chipGap, top = Spacing.m),
                 verticalAlignment = Alignment.CenterVertically,
@@ -129,12 +135,12 @@ private fun SheetFrame(
                 IconTouch(StashistaIcons.Close, stringResource(UiR.string.shell_close), onClose)
             }
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                (if (short) Modifier else Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()))
                     .padding(start = SIDE, end = SIDE, top = 2.dp, bottom = if (footer == null) Sizes.sheetBottom else Spacing.s),
             ) { content() }
             if (footer != null) {
                 HorizontalDivider(color = colors.line)
-                Box(Modifier.padding(start = SIDE, end = SIDE, top = 10.dp, bottom = 30.dp)) { footer() }
+                Box(Modifier.padding(start = SIDE, end = SIDE, top = 10.dp, bottom = if (short) 10.dp else 30.dp)) { footer() }
             }
         }
         ToastHost(toast, onToastDone, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.l))
@@ -237,7 +243,7 @@ private fun PasteBox(form: AddForm, actions: AddActions) {
             if (form.text.isEmpty()) {
                 PrimaryButton(stringResource(R.string.add_paste), actions.paste, icon = StashistaIcons.Paste, small = true)
             } else {
-                OutlineButton(stringResource(R.string.add_clear), { actions.type("") }, icon = StashistaIcons.Close, small = true)
+                OutlineButton(stringResource(R.string.add_clear), { actions.type("") }, icon = StashistaIcons.Close, small = true, soft = true)
             }
         },
     )
@@ -278,7 +284,7 @@ private fun TypeGrid(types: List<Type>, chosen: Type?, onChoose: (Type) -> Unit)
                                 .background(if (type == chosen) colors.container else colors.surface)
                                 .border(1.dp, if (type == chosen) colors.primary else colors.line, shape)
                                 .clickable(role = Role.Button) { onChoose(type) }
-                                .padding(4.dp),
+                                .padding(horizontal = 4.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                         ) {

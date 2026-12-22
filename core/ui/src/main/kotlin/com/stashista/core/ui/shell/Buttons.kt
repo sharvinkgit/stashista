@@ -39,7 +39,7 @@ fun PrimaryButton(
     ShellButton(label, onClick, modifier, enabled, icon, small, colors.action, colors.onAction, Color.Transparent)
 }
 
-/** The line button: "Open", "Edit profile"; with [danger], red, for deleting. */
+/** The line button: "Open", "Edit profile"; with [danger], red, for deleting; [soft] fills it instead of the line. */
 @Composable
 fun OutlineButton(
     label: String,
@@ -49,10 +49,13 @@ fun OutlineButton(
     icon: ImageVector? = null,
     small: Boolean = false,
     danger: Boolean = false,
+    soft: Boolean = false,
 ) {
     val colors = StashistaTheme.colors
     val ink = if (danger) colors.error else colors.text
-    ShellButton(label, onClick, modifier, enabled, icon, small, Color.Transparent, ink, if (danger) colors.error else colors.outline)
+    val fill = if (soft) colors.container else Color.Transparent
+    val line = if (soft) Color.Transparent else if (danger) colors.error else colors.outline
+    ShellButton(label, onClick, modifier, enabled, icon, small, fill, ink, line)
 }
 
 @Composable

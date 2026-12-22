@@ -102,6 +102,8 @@ import com.stashista.core.ui.shell.ToastHost
 import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.shell.WaitingStrip
 import com.stashista.core.ui.R as CoreR
+import com.stashista.core.ui.shell.controlsHeader
+import com.stashista.core.ui.shell.shortWindow
 
 private const val TOP_TAGS = 8
 
@@ -207,13 +209,14 @@ private fun Shopping(services: AppServices, nav: AppNavigator, vm: ProductsViewM
             if (selecting) ItemSelectionBar(menu, items)
             BoxWithConstraints(Modifier.weight(1f)) {
                 val columns = cardColumns(maxWidth)
+                val short = shortWindow()
                 LazyColumn(Modifier.fillMaxSize(), scroll, contentPadding = PaddingValues(bottom = Spacing.xxxl)) {
                     if (!selecting) {
                         item(key = "header") {
                             Header(services, nav, vm::refresh, processing.running || refresh.running, cartCount)
                         }
                     }
-                    stickyHeader(key = "controls") {
+                    controlsHeader(short) {
                         Column(Modifier.fillMaxWidth().background(StashistaTheme.colors.background)) {
                             SearchField(
                                 filter.query,

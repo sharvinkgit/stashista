@@ -3,7 +3,9 @@ package com.stashista.core.ui.cards
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.LinkCategory
@@ -89,6 +92,18 @@ class MediaCardTest {
         assertEquals("1:08", durationText(68))
         assertEquals("20:57", durationText(1257))
         assertEquals("1:02:03", durationText(3723))
+    }
+
+    @Test fun thePhonesOwnFontSizeAlsoWidensTheCards() {
+        var normal = 0
+        var large = 0
+        rule.setContent {
+            StashistaTheme { normal = cardColumns(412.dp) }
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale = 2f)) {
+                StashistaTheme { large = cardColumns(412.dp) }
+            }
+        }
+        rule.runOnIdle { assertEquals(listOf(3, 2), listOf(normal, large)) }
     }
 
     @Test fun cardsInARowAreEquallyHigh() {
