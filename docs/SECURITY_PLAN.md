@@ -529,7 +529,9 @@ Only HTML, XML, JSON and images are read. No SVG from the web. Regular expressio
 ## 10. Photos
 
 `PhotoSanitizer` (`:core:security`) handles gallery photos, fetched profile pictures and received photos:
-1. At most 20 MB, real type JPEG, PNG or WebP. Read the size first; refuse above 50 megapixels.
+1. At most 20 MB, real type JPEG, PNG, WebP or (Android 9 and newer) HEIC. Read the size first; refuse above 50
+   megapixels, or when the long side is over 10 times the short side (a thin strip would need 200 MB once decoded).
+   Never read our own content provider: another app could name one of our private files.
 2. Decode at reduced size, turn the image upright, crop and draw into a **new** 512 × 512 sRGB bitmap.
 3. Save as a new JPEG. Never copy the original file. This removes EXIF, GPS, camera data, thumbnails and video parts.
 4. The test uses a photo with GPS, XMP, an embedded thumbnail and a motion part, then searches the output.
