@@ -48,6 +48,7 @@ import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
+import com.stashista.core.model.Failure
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.Load
 import com.stashista.core.model.ProcessingState
@@ -60,6 +61,7 @@ import com.stashista.core.model.shelf.ShelfList
 import com.stashista.core.model.shelf.ShelfSort
 import com.stashista.core.model.shelf.TagNames
 import com.stashista.core.ui.LoadContent
+import com.stashista.core.ui.failureText
 import com.stashista.core.ui.active
 import com.stashista.core.ui.cards.GroupTile
 import com.stashista.core.ui.cards.MediaCard
@@ -81,6 +83,7 @@ import com.stashista.core.ui.shell.ChipRow
 import com.stashista.core.ui.shell.FilterChip
 import com.stashista.core.ui.shell.HeadingRow
 import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PlainSheet
 import com.stashista.core.ui.shell.SearchField
 import com.stashista.core.ui.shell.Segment
 import com.stashista.core.ui.shell.SegmentSwitch
@@ -88,6 +91,7 @@ import com.stashista.core.ui.shell.SheetChoice
 import com.stashista.core.ui.shell.SourceChip
 import com.stashista.core.ui.shell.StateMessage
 import com.stashista.core.ui.shell.ToastHost
+import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.shell.WaitingStrip
 import com.stashista.feature.videos.R
 import com.stashista.feature.videos.creator.CreatorSort
@@ -124,6 +128,8 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
     val processing by vm.processing.collectAsStateWithLifecycle()
     val waiting by vm.waiting.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
+
+    val problem by vm.problem.collectAsStateWithLifecycle()
 
     val menu = rememberItemMenuState()
     val scroll = rememberLazyListState()
@@ -246,6 +252,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
                 }
             }
         }
+        ProblemToast(problem, vm::problemShown, Modifier.align(Alignment.BottomCenter))
         ToastHost(menu.toast, menu::toastDone, Modifier.align(Alignment.BottomCenter))
     }
     ItemMenuHost(menu, onEdit = nav::editItem, onViewCart = nav::openCart, onCreateCollection = { nav.editProfile() })
@@ -256,7 +263,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
     val state = (creators as? Load.Ready)?.value
     when {
         open == null -> Unit
-        facet != null -> FilterSheet(close) {
+        facet != null -> PlainSheet(close) {
             val choices by remember(facet) { holder.choices(facet) }.collectAsState(emptyList())
             // Core's labels are English; the sheet shows ours and hands the core value back.
             val shown = choices.associateBy { coreLabel(it.value) }
@@ -288,7 +295,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
             }
         }
         open == Sheet.FOLLOWERS -> state.range?.let { range ->
-            FilterSheet(close) {
+            PlainSheet(close) {
                 // Held here while open, so a handle does not wait for the list to be worked out again.
                 var held by remember { mutableStateOf(range) }
                 fun set(next: StepRange) {
@@ -544,4 +551,11 @@ private fun LazyListScope.creatorList(load: Load<CreatorsState>, vm: VideosViewM
         }
     }
     creatorRows(state.shown, nav::openCreator)
+}
+
+/** Why something could not be opened, as a short message. */
+@Composable
+internal fun ProblemToast(problem: Failure?, onDone: () -> Unit, modifier: Modifier = Modifier) {
+    val text = problem?.let { failureText(it) }
+    ToastHost(remember(text) { text?.let { ToastMessage(it) } }, onDone, modifier)
 }

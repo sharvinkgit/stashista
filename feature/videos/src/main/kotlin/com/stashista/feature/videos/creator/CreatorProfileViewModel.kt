@@ -86,7 +86,9 @@ internal class CreatorProfileViewModel(
 
     fun shareProfile(url: String, name: String) = check(services.opener.sharePlain(url, name))
 
-    fun open(link: LinkItem) = openVideo(services, link)
+    fun open(link: LinkItem) {
+        problem.value = openVideo(services, link)
+    }
 
     fun favourite(link: LinkItem) = toggleFavourite(services, link)
 

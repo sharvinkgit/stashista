@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AppServices
+import com.stashista.core.model.Failure
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.Load
 import com.stashista.core.model.ProcessingState
@@ -131,7 +132,15 @@ internal class VideosViewModel(private val services: AppServices, private val sa
         dismissed.value = services.pipeline.state.value.notice?.id
     }
 
-    fun open(link: LinkItem) = openVideo(services, link)
+    val problem = MutableStateFlow<Failure?>(null)
+
+    fun open(link: LinkItem) {
+        problem.value = openVideo(services, link)
+    }
+
+    fun problemShown() {
+        problem.value = null
+    }
 
     fun favourite(link: LinkItem) = toggleFavourite(services, link)
 

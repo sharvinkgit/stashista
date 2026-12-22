@@ -73,7 +73,6 @@ import com.stashista.core.ui.cards.TopicCircle
 import com.stashista.core.ui.cards.cardColumns
 import com.stashista.core.ui.cards.cardRows
 import com.stashista.core.ui.cards.sourceIcon
-import com.stashista.core.ui.failureText
 import com.stashista.core.ui.menu.ItemMenuHost
 import com.stashista.core.ui.menu.ItemSelectionBar
 import com.stashista.core.ui.menu.rememberItemMenuState
@@ -82,8 +81,8 @@ import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.core.ui.shell.StateMessage
 import com.stashista.core.ui.shell.TitleBar
 import com.stashista.core.ui.shell.ToastHost
-import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.feature.videos.R
+import com.stashista.feature.videos.all.ProblemToast
 import java.util.Locale
 
 private const val TOPICS = 10
@@ -173,8 +172,7 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
                 }
             }
         }
-        val failed = problem?.let(::failureText)
-        ToastHost(remember(failed) { failed?.let { ToastMessage(it) } }, vm::problemShown, Modifier.align(Alignment.BottomCenter))
+        ProblemToast(problem, vm::problemShown, Modifier.align(Alignment.BottomCenter))
         ToastHost(menu.toast, menu::toastDone, Modifier.align(Alignment.BottomCenter))
     }
     ItemMenuHost(menu, onEdit = nav::editItem, onViewCart = nav::openCart, onCreateCollection = { nav.editProfile() })
