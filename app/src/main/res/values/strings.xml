@@ -2,6 +2,7 @@
 <resources>
     <string name="share_label">Save to Link Nest</string>
     <string name="open_with_label">Save link to Link Nest</string>
+    <string name="open_in_label">Open in Link Nest</string>
     <string name="incoming_saving">Saving link</string>
     <string name="incoming_already_saved">Already saved: %1$s</string>
     <string name="incoming_already_waiting">Already waiting to be saved</string>
@@ -15,7 +16,15 @@
     <string name="card_tags">Add a tag?</string>
     <string name="card_done">Done</string>
     <string name="card_done_video">Done, back to my video</string>
-    <string name="sending_not_ready">Sending from the app is not available yet</string>
+    <string name="card_many_files">Too many files at once. Share this one again.</string>
+    <string name="card_wrong_file">Only pictures and PDF files can be saved from Share.</string>
+    <string name="flood_title">Many links at once</string>
+    <plurals name="flood_body">
+        <item quantity="one">Another app sent many links. Keep the other %d?</item>
+        <item quantity="other">Another app sent many links. Keep the other %d?</item>
+    </plurals>
+    <string name="flood_keep">Keep them</string>
+    <string name="flood_drop">Do not keep them</string>
     <string name="too_new_title">Please update %1$s</string>
     <string name="too_new_body">Your links were saved by a newer version of this app. Nothing was changed or deleted. Install the newest version to see them.</string>
 </resources>

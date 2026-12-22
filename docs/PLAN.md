@@ -609,6 +609,7 @@ interface ShareSender {
     val hasWhatsApp: Boolean                                    // com.whatsapp or com.whatsapp.w4b installed (<queries>)
     fun sendText(text: String, subject: String?, target: ShareTarget): Outcome<Unit>      // NOT_FOUND = no app
     fun sendFile(contentUri: String, target: ShareTarget): Outcome<Unit>  // a SharePlanner.createFile address; read-only grant
+    suspend fun sendKept(id: String): Outcome<Unit>  // a kept file ("kept:<id>"), through the list of apps; NOT_FOUND = gone
 }
 object LinkPrivacyScanner {
     fun scan(url: String): PrivacyWarning?                      // pure; never fetches

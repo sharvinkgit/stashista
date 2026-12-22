@@ -25,7 +25,7 @@ class ItemMenuTest {
         assertEquals(listOf(MenuRow.EDIT, MenuRow.CART_ADD, MenuRow.SHARE, MenuRow.MORE, MenuRow.REMOVE), first(product))
         assertEquals(MenuRow.CART_REMOVE, first(product.copy(inCart = true))[1])
         assertEquals(others, first(item(LinkKind.PHONE, "tel:000")))
-        assertEquals(listOf(MenuRow.EDIT, MenuRow.MORE, MenuRow.REMOVE), first(item(LinkKind.FILE, "kept:abc")))
+        assertEquals(listOf(MenuRow.EDIT, MenuRow.SHARE, MenuRow.MORE, MenuRow.REMOVE), first(item(LinkKind.FILE, "kept:abc")))
     }
 
     @Test fun whatIsNotAWebPageIsNeverReadSentOrOpenedInTheBrowser() {
@@ -68,7 +68,7 @@ class ItemMenuTest {
             selectionRows(listOf(video, product), library),
         )
         assertEquals(
-            listOf(MenuRow.ADD_FOLDERS, MenuRow.MOVE_FOLDER, MenuRow.REMOVE),
+            listOf(MenuRow.SHARE, MenuRow.ADD_FOLDERS, MenuRow.MOVE_FOLDER, MenuRow.REMOVE),
             selectionRows(listOf(item(LinkKind.FILE, "kept:abc")), library),
         )
     }

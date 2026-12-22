@@ -4,7 +4,10 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -34,6 +37,7 @@ import com.stashista.core.model.fake.fakeLink
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -47,6 +51,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.fakes.RoboCursor
+import java.io.File
 
 /** REDESIGN 4.7 and SECURITY_PLAN 7: what a share does, seen through the card. */
 @RunWith(RobolectricTestRunner::class)
@@ -65,10 +71,11 @@ class ShareCardTest {
 
     private fun model(settings: AppSettings = AppSettings(), pipeline: SavePipeline = this.pipeline) = ShareCardModel(
         FakeAppServices(pending = pending, links = links, pipeline = pipeline, settings = FakeSettingsRepository(settings)), scope,
+        IncomingBox(RuntimeEnvironment.getApplication(), scope, pipeline),
     )
 
     private fun show(model: ShareCardModel, locked: Boolean = false) = rule.setContent {
-        StashistaTheme(reduceMotion = true) { ShareCardScreen(model.share!!, locked, model::toggle) { closed++ } }
+        StashistaTheme(reduceMotion = true) { ShareCardScreen(model.share!!, locked, model::toggle, { closed++ }) }
     }
 
     private fun waiting() = runBlocking { pending.observeAll().first() }
@@ -145,6 +152,13 @@ class ShareCardTest {
         assertEquals(listOf("https://example.org/a"), waiting().map { it.url })
     }
 
+    @Test fun oneOfOurOwnLinksIsHandedToThePreviewAndNotSaved() {
+        val model = model()
+        model.open(send("A title\nhttps://sharvinkgit.github.io/l#1abcz"))
+        assertEquals(ShareStep.OPEN to "1abcz", model.share!!.step to model.share!!.url)
+        assertEquals(0, pipeline.submitted.size)
+    }
+
     @Test fun aSecondShareKeepsTheFirstTagsAndASlowFirstShareNeverChangesTheCard() {
         val gate = CompletableDeferred<Unit>()
         val slow = object : SavePipeline by pipeline {
@@ -164,6 +178,34 @@ class ShareCardTest {
         assertEquals(ShareStep.FAILED, model.share!!.step)
         assertEquals(listOf("Recipes"), waiting().single { it.url.endsWith("first") }.extras.tags)
         assertTrue(waiting().any { it.url.endsWith("slow") })
+    }
+
+    /** The real parts: the file is copied, and one that is not what the other app said does not stay. */
+    @Test @Config(application = StashistaApplication::class)
+    fun aSharedPictureIsKeptAndAnAppFileCalledAPictureIsNot() {
+        val app = RuntimeEnvironment.getApplication() as StashistaApplication
+        val services = app.container.services
+        shadowOf(MimeTypeMap.getSingleton()).run {
+            addExtensionMimeTypeMapping("png", "image/png")
+            addExtensionMimeTypeMapping("apk", "application/vnd.android.package-archive")
+        }
+        fun share(name: String): Share {
+            val names = RoboCursor()
+            val uri = Uri.parse("content://com.chat.files/$name")
+            shadowOf(app.contentResolver).registerInputStream(uri, name.byteInputStream())
+            names.setColumnNames(listOf(OpenableColumns.DISPLAY_NAME))
+            names.setResults(arrayOf(arrayOf<Any>(name)))
+            shadowOf(app.contentResolver).setCursor(uri, names)
+            val model = ShareCardModel(services, app.container.scope, app.container.incoming)
+            model.open(Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri))
+            runBlocking(Dispatchers.Default) { withTimeout(10_000) { while (model.share!!.step == ShareStep.SAVING) delay(20) } }
+            return model.share!!
+        }
+        share("cat.png").run { assertEquals(ShareStep.SAVED to "cat.png", step to name) }
+        share("game.apk").run { assertEquals(ShareStep.FAILED to R.string.card_wrong_file, step to problem) }
+        val kept = runBlocking(Dispatchers.Default) { services.links.observeAll().first().map { it.title } }
+        assertEquals(listOf("cat.png"), kept)
+        assertEquals(1, File(app.filesDir, "saved_files").list()!!.size)
     }
 
     /** The real activity with the real parts. */

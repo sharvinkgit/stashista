@@ -3,6 +3,7 @@ package com.stashista.core.data
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
+import android.os.StrictMode
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
@@ -87,9 +88,15 @@ class AppFileKeeper(context: Context) : FileKeeper {
     /** For a shred: every copy, also one that no row names any more. False = something is left. */
     internal suspend fun deleteAll(): Boolean = withContext(Dispatchers.IO) { !dir.exists() || dir.deleteRecursively() }
 
+    /** Called for a tap on the item, on the main thread: this one quick look at the disk is allowed there. */
     override fun find(id: String): KeptFileRef? {
-        val file = folderOf(id)?.listFiles()?.singleOrNull() ?: return null
-        return KeptFileRef(file.name, mimeOf(file.name), FileProvider.getUriForFile(context, "${context.packageName}.kept", file).toString())
+        val rules = StrictMode.allowThreadDiskReads()
+        try {
+            val file = folderOf(id)?.listFiles()?.singleOrNull() ?: return null
+            return KeptFileRef(file.name, mimeOf(file.name), FileProvider.getUriForFile(context, "${context.packageName}.kept", file).toString())
+        } finally {
+            StrictMode.setThreadPolicy(rules)
+        }
     }
 
     /** [id] is data from the database, not a path: anything but our own random form is refused. */

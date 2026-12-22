@@ -130,8 +130,12 @@ internal class ItemActions(
         say(R.string.menu_copied)
     }
 
-    /** One web link gets the share sheet; everything else goes out as plain text, at most 50 items (PHASE4_DESIGN 7). */
+    /** One web link gets the share sheet; one kept file goes as a file; everything else goes out as plain text, at most 50 items (PHASE4_DESIGN 7). */
     private fun share(links: List<LinkItem>) {
+        links.singleOrNull()?.takeIf { it.kind == LinkKind.FILE }?.let { file ->
+            write { report(services.sender.sendKept(file.url.removePrefix("kept:"))) }
+            return
+        }
         val sendable = links.filter { it.kind != LinkKind.FILE }.take(ShareConfig.MAX_SELECTION_SHARE)
         val only = sendable.singleOrNull()
         if (only != null && only.isWeb) {

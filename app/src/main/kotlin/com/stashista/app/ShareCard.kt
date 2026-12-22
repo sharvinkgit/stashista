@@ -45,6 +45,7 @@ import com.stashista.core.designsystem.StashistaLogo
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.designsystem.ThevaFixed
 import com.stashista.core.model.shelf.Shelf
+import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.feature.add.TagChips
 import com.stashista.core.ui.R as UiR
@@ -52,7 +53,14 @@ import com.stashista.feature.add.R as AddR
 
 /** The share card at the bottom of a see-through page; a tap beside it closes it. [locked] = no names and no tags. */
 @Composable
-internal fun ShareCardScreen(share: Share, locked: Boolean, onToggle: (String) -> Unit, onClose: () -> Unit) {
+internal fun ShareCardScreen(
+    share: Share,
+    locked: Boolean,
+    onToggle: (String) -> Unit,
+    onClose: () -> Unit,
+    extras: Int = 0,
+    onAnswer: (Boolean) -> Unit = {},
+) {
     val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
     val rise = with(LocalDensity.current) { Motion.SheetRise.roundToPx() }
     AnimatedVisibility(shown, enter = fadeIn(Motion.spec(Motion.SHARE_CARD_IN))) {
@@ -62,7 +70,7 @@ internal fun ShareCardScreen(share: Share, locked: Boolean, onToggle: (String) -
             contentAlignment = Alignment.BottomCenter,
         ) {
             Card(
-                share, locked, onToggle, onClose,
+                share, locked, onToggle, onClose, extras, onAnswer,
                 Modifier.animateEnterExit(enter = slideInVertically(Motion.spec(Motion.SHARE_CARD_IN)) { rise }),
             )
         }
@@ -70,15 +78,23 @@ internal fun ShareCardScreen(share: Share, locked: Boolean, onToggle: (String) -
 }
 
 @Composable
-private fun Card(share: Share, locked: Boolean, onToggle: (String) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+private fun Card(
+    share: Share,
+    locked: Boolean,
+    onToggle: (String) -> Unit,
+    onClose: () -> Unit,
+    extras: Int,
+    onAnswer: (Boolean) -> Unit,
+    modifier: Modifier,
+) {
     val colors = StashistaTheme.colors
     val app = stringResource(UiR.string.app_name)
     val title = when (share.step) {
-        ShareStep.SAVING -> stringResource(R.string.incoming_saving)
+        ShareStep.SAVING, ShareStep.OPEN -> stringResource(R.string.incoming_saving)
         ShareStep.SAVED -> stringResource(R.string.card_saved, app)
         ShareStep.HAVE -> stringResource(AddR.string.add_have_title)
         ShareStep.NO_LINK -> stringResource(R.string.incoming_no_link)
-        ShareStep.FAILED -> stringResource(R.string.incoming_failed)
+        ShareStep.FAILED -> stringResource(share.problem)
         ShareStep.UPDATE -> stringResource(R.string.too_new_title, app)
     }
     val safe = share.step == ShareStep.SAVED || share.step == ShareStep.HAVE
@@ -106,6 +122,10 @@ private fun Card(share: Share, locked: Boolean, onToggle: (String) -> Unit, onCl
                 }
             }
         }
+        if (extras > 0) {
+            Box(Modifier.padding(top = Spacing.m)) { FloodQuestion(extras, onAnswer) }
+            return@Column
+        }
         if (!locked && share.tags.isNotEmpty()) {
             Text(
                 stringResource(R.string.card_tags),
@@ -121,6 +141,18 @@ private fun Card(share: Share, locked: Boolean, onToggle: (String) -> Unit, onCl
             Modifier.padding(top = Spacing.m).fillMaxWidth(),
         )
     }
+}
+
+/** Asked once, on the card or in the app, whichever is seen first. The links are already in the waiting queue. */
+@Composable
+internal fun FloodQuestion(extras: Int, onAnswer: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Text(
+        pluralStringResource(R.plurals.flood_body, extras, extras),
+        color = StashistaTheme.colors.text,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    PrimaryButton(stringResource(R.string.flood_keep), { onAnswer(true) }, Modifier.fillMaxWidth())
+    OutlineButton(stringResource(R.string.flood_drop), { onAnswer(false) }, Modifier.fillMaxWidth())
 }
 
 @Composable

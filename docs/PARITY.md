@@ -83,8 +83,8 @@ Owners such as `P5-06` or `P4-11` now mean the T5 or T6 task that names them the
 | C08 | Descriptions: max 20 words (200 characters for Chinese, Japanese, Korean) | Classifier.kt:295-312 | domain | TitleCleanerTest.descriptionsAreCutAtTwentyWords, descriptionsWithoutSpacesAreCutAt200Characters | done |
 | C09 | "Re-check classification" tool: 6 repair rules. "All links are correctly classified", "Fixed n links", "Re-check failed: …" | Reclassifier.kt:21-163, SettingsScreen.kt:343-363 | domain, f:settings | ReclassifierTest | domain done; settings screen later |
 | C10 | **[change FIX-10]** v1.2 re-checked all links at every start. Now only from Settings | LinkVaultApp.kt:28-32 | app | StartupWorkTest | partly: start-up steps tested (StartupWorkTest); that the full re-check is gone is not tested on a device |
-| C11 | **[new]** Flood limit: more than 20 links in 10 s asks once | – | app | IncomingIntentParserTest | todo (owner: P4-11) |
-| C12 | **[new]** "Open with" save offers Undo (not in v1.2) | – | app | – | todo (owner: P4-11; a Toast for now) |
+| C11 | **[new]** Flood limit: more than 20 links in 10 s asks once | – | app | FloodGateTest | done (T6-12) |
+| C12 | **[new]** "Open with" save offers Undo (not in v1.2) | – | app | FloodGateTest | done (T6-12) |
 
 ## D. Folders
 

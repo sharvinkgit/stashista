@@ -45,9 +45,54 @@ class IncomingIntentParserTest {
 
     @Test fun openWithTakesOnlyWebAddresses() {
         assertEquals(Incoming.SaveUrl("https://example.org/p", null, SaveSource.OPEN_WITH), IncomingIntentParser.parse(view("https://example.org/p")))
-        listOf("file:///data/data/com.stashista.app/databases/v1.db", "content://other/x", "intent://x#Intent;scheme=https;end", "javascript:alert(1)")
+        listOf("file:///data/data/com.stashista.app/databases/v1.db", "intent://x#Intent;scheme=https;end", "javascript:alert(1)")
             .forEach { assertEquals(it, Incoming.Ignore, IncomingIntentParser.parse(view(it))) }
         assertEquals(Incoming.NoLink, IncomingIntentParser.parse(view("https://user:pw@example.org/")))
+    }
+
+    private val payload = "1eJyrVkrLz1eyUkpKLFKqBQAhZQQnz"
+
+    @Test fun ourOwnLinksOpenAPreviewAndAreNeverSaved() {
+        val preview = Incoming.PreviewLink(payload)
+        val own = "https://sharvinkgit.github.io/l#$payload"
+        assertEquals(preview, IncomingIntentParser.parse(view(own)))
+        assertEquals(preview, IncomingIntentParser.parse(view("https://SHARVINKGIT.github.io/l#$payload")))
+        assertEquals(preview, IncomingIntentParser.parse(view("stashista://l/$payload")))
+        assertEquals("a web address in the title does not win", preview, IncomingIntentParser.parse(send("Look https://example.org/a\n$own")))
+        listOf("https://sharvinkgit.github.io/l", "https://sharvinkgit.github.io/l?x=1#$payload", "$own;S.x=1", "https://sharvinkgit.github.io/l#" + "a".repeat(1_501))
+            .forEach { assertEquals(it, Incoming.NoLink, IncomingIntentParser.parse(view(it))) }
+        listOf("stashista://l/a/b", "stashista://other/$payload", "stashista://l/a%2Fb", "stashista://l").forEach {
+            assertEquals(it, Incoming.Ignore, IncomingIntentParser.parse(view(it)))
+        }
+        listOf("https://sharvinkgit.github.io/login", "https://sharvinkgit.github.io.evil.example/l#$payload").forEach {
+            assertEquals(it, Incoming.SaveUrl(it, null, SaveSource.OPEN_WITH), IncomingIntentParser.parse(view(it)))
+        }
+    }
+
+    private fun sendFile(type: String, stream: Any?) = Intent(Intent.ACTION_SEND).setType(type).apply {
+        when (stream) {
+            is Uri -> putExtra(Intent.EXTRA_STREAM, stream)
+            is ArrayList<*> -> @Suppress("UNCHECKED_CAST") putParcelableArrayListExtra(Intent.EXTRA_STREAM, stream as ArrayList<Uri>)
+            is String -> putExtra(Intent.EXTRA_STREAM, stream)
+        }
+    }
+
+    @Test fun oneFileOfAnotherAppIsTakenAndOnlyByItsAddress() {
+        val file = Uri.parse("content://com.chat.files/doc/7")
+        assertEquals(Incoming.PreviewFile("$file"), IncomingIntentParser.parse(Intent(Intent.ACTION_VIEW).setDataAndType(file, "application/octet-stream")))
+        assertEquals(Incoming.PreviewFile("$file"), IncomingIntentParser.parse(sendFile("application/octet-stream", file)))
+        assertEquals(Incoming.PreviewFile("$file"), IncomingIntentParser.parse(sendFile("application/x-stashista", file)))
+        assertEquals(Incoming.KeepFile("$file"), IncomingIntentParser.parse(sendFile("image/png", file)))
+        assertEquals(Incoming.KeepFile("$file"), IncomingIntentParser.parse(sendFile("application/pdf", file)))
+        val own = BuildConfig.APPLICATION_ID
+        val bad = listOf(
+            Uri.parse("content://$own.kept/saved/x"), Uri.parse("content://0@$own.files/out/x"), Uri.parse("content://$own/x"), Uri.parse("content:///x"),
+            Uri.parse("file:///data/data/$own/databases/stashista.db"), Uri.parse("https://example.org/a.pdf"), arrayListOf(file, file), "$file", null,
+        )
+        for (type in listOf("application/octet-stream", "application/pdf")) {
+            bad.forEach { assertEquals("$type $it", Incoming.Ignore, IncomingIntentParser.parse(sendFile(type, it))) }
+        }
+        assertEquals(Incoming.Ignore, IncomingIntentParser.parse(sendFile("application/zip", file)))
     }
 
     @Test fun otherActionsAndFileTypesAreIgnored() {
