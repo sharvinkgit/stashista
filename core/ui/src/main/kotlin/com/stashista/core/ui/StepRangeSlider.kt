@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -96,6 +97,9 @@ private const val HAPTIC_GAP_NANOS = 40_000_000L
 private const val BIG_STEP = 5
 private val Target = Spacing.touchTarget
 private val LabelGap = Spacing.m
+private val HandleRadius = 9.dp
+private val CompactHeight = 25.dp
+private val CompactReach = 15.dp // half of Target less HandleRadius
 
 /**
  * The price or follower panel: kept label, the slider, Reset, Done and, with more than one currency, a currency
@@ -168,6 +172,7 @@ fun StepRangeSlider(
     modifier: Modifier = Modifier,
     currency: String? = null,
     onReset: () -> Unit = {},
+    compact: Boolean = false, // Theva's price box: thin line, small handles, no labels of its own
 ) {
     val haptic = LocalHapticFeedback.current
     val sliderState = remember(range.stops.size) {
@@ -226,18 +231,20 @@ fun StepRangeSlider(
     }
 
     Column(modifier.fillMaxWidth()) {
-        Labels(
-            short(range.low), short(range.high), range.low / last.toFloat(), range.high / last.toFloat(),
-            Modifier.padding(top = Spacing.s),
-        )
-        Box {
+        if (!compact) {
+            Labels(
+                short(range.low), short(range.high), range.low / last.toFloat(), range.high / last.toFloat(),
+                Modifier.padding(top = Spacing.s),
+            )
+        }
+        Box(if (compact) Modifier.overflowing() else Modifier) {
             RangeSlider(
                 state = sliderState,
                 onValueChange = { move(it.start.roundToInt(), it.endInclusive.roundToInt()) },
                 modifier = Modifier.clearAndSetSemantics { },
-                startThumb = { Handle() },
-                endThumb = { Handle() },
-                track = { Track(it) },
+                startThumb = { if (compact) SmallHandle() else Handle() },
+                endThumb = { if (compact) SmallHandle() else Handle() },
+                track = { if (compact) ThinTrack(it) else Track(it) },
             )
             HandlePositions(range.low / last.toFloat(), range.high / last.toFloat(), Modifier.matchParentSize()) {
                 Speaker(names.first, range.low) { move(current.low + it, current.high) }
@@ -257,6 +264,49 @@ private fun Handle() {
                 .border(5.dp, StashistaTheme.colors.primary, CircleShape),
         )
     }
+}
+
+/**
+ * Takes [CompactHeight] in the layout while the handles keep their 48 dp touch area, and reaches
+ * [CompactReach] past each side, so a resting handle sits at the edge of the content.
+ */
+private fun Modifier.overflowing() = layout { measurable, constraints ->
+    val reach = CompactReach.roundToPx()
+    val placeable = measurable.measure(Constraints.fixedWidth(constraints.maxWidth + 2 * reach))
+    val height = CompactHeight.roundToPx()
+    layout(constraints.maxWidth, height) { placeable.place(-reach, (height - placeable.height) / 2) }
+}
+
+@Composable
+private fun SmallHandle() {
+    Box(Modifier.size(Target), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(18.dp)
+                .background(StashistaTheme.colors.surface, CircleShape)
+                .border(2.5.dp, StashistaTheme.colors.primary, CircleShape),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThinTrack(state: RangeSliderState) {
+    val colors = StashistaTheme.colors
+    val reach = state.trackRange.endInclusive - state.trackRange.start
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .drawBehind {
+                val from = (state.startValue - state.trackRange.start) / reach * size.width
+                val to = (state.endValue - state.trackRange.start) / reach * size.width
+                val round = CornerRadius(size.height / 2)
+                val end = HandleRadius.toPx() // the line runs on to the outer edge of a resting handle
+                drawRoundRect(colors.line, Offset(-end, 0f), Size(size.width + 2 * end, size.height), round)
+                drawRoundRect(colors.action, Offset(from, 0f), Size(to - from, size.height), round)
+            },
+    )
 }
 
 /** Puts two [Target]-sized children where the handles are drawn. */

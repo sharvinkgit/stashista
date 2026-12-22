@@ -99,6 +99,9 @@ object ShelfQuery {
         return counts
     }
 
+    /** The `maxPrice` for "Under [limit]": the range includes its ends, "under" does not. */
+    fun priceUnder(limit: Double): Double = Math.nextDown(limit)
+
     /** Cheapest to dearest, in the steps of REDESIGN 5.2. */
     fun priceStops(prices: List<Double>): List<Double> {
         val known = prices.filter { it in 0.0..MAX_PRICE }

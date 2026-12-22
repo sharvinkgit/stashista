@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="filter_sort_by">Sort by</string>
+    <string name="filter_sort_newest">Newest</string>
+    <string name="filter_sort_oldest">Oldest</string>
+    <string name="filter_sort_longest">Longest</string>
+    <string name="filter_sort_shortest">Shortest</string>
+    <string name="filter_sort_price_low">Price: low to high</string>
+    <string name="filter_sort_price_high">Price: high to low</string>
+    <string name="filter_sort_name">Name: A to Z</string>
+    <string name="filter_sort_site">Site</string>
+
+    <string name="filter_app">App</string>
+    <string name="filter_creator">Creator</string>
+    <string name="filter_tags">Tags</string>
+    <string name="filter_length">Length</string>
+    <string name="filter_shop">Shop</string>
+    <string name="filter_type">Type</string>
+    <string name="filter_brand">Brand</string>
+    <string name="filter_occasion">Occasion</string>
+    <string name="filter_more_tags">More tags</string>
+    <string name="filter_stock">Stock</string>
+
+    <plurals name="filter_show_items">
+        <item quantity="one">Show %d item</item>
+        <item quantity="other">Show %d items</item>
+    </plurals>
+    <plurals name="filter_show_videos">
+        <item quantity="one">Show %d video</item>
+        <item quantity="other">Show %d videos</item>
+    </plurals>
+    <string name="filter_clear_all">Clear all</string>
+
+    <string name="filter_price">Price</string>
+    <string name="filter_price_range">%1$s to %2$s</string>
+    <string name="filter_currency">Currency, %1$s. Tap to switch</string>
+    <string name="filter_followers">Followers</string>
+    <string name="filter_shop_prices">Shop prices</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_done">Done</string>
+</resources>
