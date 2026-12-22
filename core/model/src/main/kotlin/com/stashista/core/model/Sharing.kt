@@ -102,4 +102,17 @@ data class SharePlan(
     val ref: FolderSourceRef,
     val tree: FolderTree,
     val warnings: Map<Long, PrivacyWarning>, // warned links start unticked
-)
+    val links: List<LinkItem> = emptyList(), // all that can be sent; createFile sends from this list, so what was shown is what goes
+    val leftOut: Int = 0, // phone numbers, emails, typed places and kept files: never sent
+) {
+    /**
+     * The links [SharePlanner.createFile] would send. A link goes when one of its own folders is ticked: a ticked parent does not
+     * count, so [folders] must name every ticked folder. "" stands for links without a folder.
+     */
+    fun chosen(folders: Set<String>, includeLinks: Set<Long>): List<LinkItem> {
+        val ticked = folders.mapTo(HashSet()) { it.lowercase() }
+        return links.filter { link ->
+            link.id in includeLinks && link.allFolderPaths.ifEmpty { listOf("") }.any { it.lowercase() in ticked }
+        }
+    }
+}

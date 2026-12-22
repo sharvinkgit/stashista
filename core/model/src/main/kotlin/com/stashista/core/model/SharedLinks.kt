@@ -3,6 +3,9 @@ package com.stashista.core.model
 /** What may leave the phone for one library or snapshot link (allow-list, SECURITY_PLAN 3.4). */
 object SharedLinks {
 
+    /** Only web links are shared. Phone numbers, emails, typed places and kept files have other schemes. */
+    fun canShare(link: LinkItem): Boolean = UrlSafety.withoutUserInfo(LinkPrivacyScanner.cleanForSharing(link.url)) != null
+
     /** Never reads id, keys, favicon, cart, order, locks, sorting marks, times, social app or isImage. */
     fun from(link: LinkItem): SharedLink = SharedLink(
         url = LinkPrivacyScanner.cleanForSharing(link.url),

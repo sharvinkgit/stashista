@@ -22,6 +22,7 @@ import com.stashista.core.model.SharePlanner
 import com.stashista.core.model.ShareSender
 import com.stashista.core.model.ShareTarget
 import com.stashista.core.model.SharedLink
+import com.stashista.core.model.SharedLinks
 import com.stashista.core.model.SharedProfile
 import com.stashista.core.model.ShredPart
 import com.stashista.core.model.ShredResult
@@ -84,7 +85,11 @@ class FakeSharePlanner(private val sources: FolderSources = FakeFolderSources())
     var warnings: Map<Long, PrivacyWarning> = emptyMap()
     var result: Outcome<String> = Outcome.Ok("content://fake/share.stashista")
 
-    override suspend fun plan(ref: FolderSourceRef) = SharePlan(ref, sources.open(ref).observeTree().first(), warnings)
+    override suspend fun plan(ref: FolderSourceRef): SharePlan {
+        val source = sources.open(ref)
+        val (links, others) = source.observeLinks(null).first().partition(SharedLinks::canShare)
+        return SharePlan(ref, source.observeTree().first(), warnings, links, others.size)
+    }
 
     override suspend fun createFile(
         plan: SharePlan,
