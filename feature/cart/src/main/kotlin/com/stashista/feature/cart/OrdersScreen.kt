@@ -1,13 +1,12 @@
 package com.stashista.feature.cart
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,22 +15,15 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,22 +45,29 @@ import com.stashista.core.model.LinkItem
 import com.stashista.core.model.Load
 import com.stashista.core.model.SelectionState
 import com.stashista.core.model.SourceAbility
-import com.stashista.core.ui.EmptyState
 import com.stashista.core.ui.LinkAction
 import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.failureText
+import com.stashista.core.ui.shell.AppSheet
+import com.stashista.core.ui.shell.HeadingRow
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PrimaryButton
+import com.stashista.core.ui.shell.SheetChoice
+import com.stashista.core.ui.shell.StateMessage
+import com.stashista.core.ui.shell.TitleBar
+import com.stashista.core.ui.shell.ToastHost
+import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.toggle
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
 @Composable
 fun OrdersScreen(services: AppServices, nav: AppNavigator) {
     val vm: OrdersViewModel = viewModel(factory = viewModelFactory { initializer { OrdersViewModel(services, createSavedStateHandle()) } })
-    val orders by vm.orders.collectAsStateWithLifecycle()
-    val selection by vm.selection.collectAsStateWithLifecycle()
-    val problem by vm.problem.collectAsStateWithLifecycle()
-    val folders by vm.folders.collectAsStateWithLifecycle()
+    val orders = vm.orders.collectAsStateWithLifecycle().value
+    val selection = vm.selection.collectAsStateWithLifecycle().value
+    val problem = vm.problem.collectAsStateWithLifecycle().value
+    val folders = vm.folders.collectAsStateWithLifecycle().value
     OrdersContent(orders, selection, vm.abilities, folders, problem, vm, onBack = nav::back, onCart = nav::openCart)
 }
 
@@ -85,15 +84,14 @@ internal fun OrdersContent(
     onCart: () -> Unit,
 ) {
     val colors = StashistaTheme.colors
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
+    var toast by remember { mutableStateOf<ToastMessage?>(null) }
     var menuFor by remember { mutableStateOf<LinkItem?>(null) }
     var picking by remember { mutableStateOf<Pair<Picker, Set<Long>>?>(null) }
     var deleting by remember { mutableStateOf<LinkItem?>(null) }
     val problemText = problem?.let { failureText(it) }
     LaunchedEffect(problemText) {
         if (problemText != null) {
-            snackbar.showSnackbar(problemText)
+            toast = ToastMessage(problemText)
             actions.problemShown()
         }
     }
@@ -101,22 +99,16 @@ internal fun OrdersContent(
     val list = (orders as? Load.Ready)?.value
     val removed = stringResource(R.string.orders_removed)
     val deleted = stringResource(R.string.orders_deleted)
-    fun say(text: String) { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(text) } }
+    fun say(text: String) { toast = ToastMessage(text) }
 
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+    Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (selection != null && list != null) {
                 SelectionBar(selection, list, listOf(LinkAction.REMOVE_FROM_ORDERS), abilities, actions) { picking = it }
             } else {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    BackButton(onBack)
-                    Text(stringResource(R.string.orders_title), style = MaterialTheme.typography.headlineSmall, color = colors.text, modifier = Modifier.weight(1f))
+                TitleBar(stringResource(R.string.orders_title), onBack) {
                     if (!list.isNullOrEmpty()) {
-                        TextButton(actions::startSelecting, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.cart_select)) }
+                        OutlineButton(stringResource(R.string.cart_select), actions::startSelecting, small = true)
                     }
                 }
             }
@@ -124,7 +116,7 @@ internal fun OrdersContent(
                 orders, actions::retry, stringResource(R.string.orders_error),
                 isEmpty = { it.isEmpty() },
                 empty = {
-                    EmptyState(
+                    StateMessage(
                         stringResource(R.string.orders_empty_title), stringResource(R.string.orders_empty_body),
                         actionLabel = stringResource(R.string.orders_empty_action), onAction = onCart,
                     )
@@ -137,10 +129,7 @@ internal fun OrdersContent(
                     verticalArrangement = Arrangement.spacedBy(Spacing.s),
                 ) {
                     item(key = "count") {
-                        Text(
-                            pluralStringResource(R.plurals.orders_count, rows.size, rows.size),
-                            style = MaterialTheme.typography.titleSmall, color = colors.text,
-                        )
+                        HeadingRow(pluralStringResource(R.plurals.orders_count, rows.size, rows.size), Modifier.padding(bottom = Spacing.xs))
                     }
                     items(rows, key = { it.id }) { link ->
                         OrderRow(
@@ -157,24 +146,26 @@ internal fun OrdersContent(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        ToastHost(toast, onDone = { toast = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s))
     }
 
     LinkMenus(menuFor, picking, abilities, folders, list.orEmpty(), actions, { menuFor = null }, { picking = it })
     deleting?.let { link ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.orders_delete_title)) },
-            text = { Text(stringResource(R.string.orders_delete_body, link.title)) },
-            confirmButton = {
-                TextButton({ deleting = null; actions.perform(LinkAction.DELETE, setOf(link.id)); say(deleted) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                    Text(stringResource(R.string.orders_delete), color = colors.error)
-                }
-            },
-            dismissButton = {
-                TextButton({ deleting = null }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(android.R.string.cancel)) }
-            },
-        )
+        AppSheet(stringResource(R.string.orders_delete_title), { deleting = null }) {
+            Text(
+                stringResource(R.string.orders_delete_body, link.title),
+                Modifier.padding(vertical = Spacing.s),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.text2,
+            )
+            PrimaryButton(stringResource(android.R.string.cancel), { deleting = null }, Modifier.fillMaxWidth())
+            OutlineButton(
+                stringResource(R.string.orders_delete),
+                { deleting = null; actions.perform(LinkAction.DELETE, setOf(link.id)); say(deleted) },
+                Modifier.fillMaxWidth().padding(top = Spacing.s),
+                danger = true,
+            )
+        }
     }
 }
 
@@ -199,10 +190,12 @@ private fun OrderRow(
                 IconButton({ menu = true }, Modifier.size(Spacing.touchTarget)) {
                     Icon(StashistaIcons.More, stringResource(R.string.orders_more), tint = colors.text)
                 }
-                DropdownMenu(menu, { menu = false }, shape = StashistaTheme.shapes.menu) {
-                    DropdownMenuItem({ Text(stringResource(R.string.orders_open)) }, { menu = false; onOpen() })
-                    DropdownMenuItem({ Text(stringResource(R.string.orders_remove)) }, { menu = false; onRemove() })
-                    DropdownMenuItem({ Text(stringResource(R.string.orders_delete), color = colors.error) }, { menu = false; onDelete() })
+                if (menu) {
+                    AppSheet(stringResource(R.string.orders_more), { menu = false }) {
+                        SheetChoice(stringResource(R.string.orders_open), { menu = false; onOpen() })
+                        SheetChoice(stringResource(R.string.orders_remove), { menu = false; onRemove() })
+                        SheetChoice(stringResource(R.string.orders_delete), { menu = false; onDelete() }, danger = true)
+                    }
                 }
             } else Box(Modifier.size(Spacing.s))
         },

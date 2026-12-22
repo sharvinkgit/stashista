@@ -1,13 +1,13 @@
 package com.stashista.feature.cart
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,25 +16,16 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,20 +49,25 @@ import com.stashista.core.model.LinkItem
 import com.stashista.core.model.MainTab
 import com.stashista.core.model.SelectionState
 import com.stashista.core.model.SourceAbility
-import com.stashista.core.ui.EmptyState
 import com.stashista.core.ui.LinkAction
 import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.failureText
+import com.stashista.core.ui.shell.AppSheet
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PrimaryButton
+import com.stashista.core.ui.shell.StateMessage
+import com.stashista.core.ui.shell.TitleBar
+import com.stashista.core.ui.shell.ToastHost
+import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.toggle
-import kotlinx.coroutines.launch
 
 @Composable
 fun CartScreen(services: AppServices, nav: AppNavigator) {
     val vm: CartViewModel = viewModel(factory = viewModelFactory { initializer { CartViewModel(services, createSavedStateHandle()) } })
-    val state by vm.state.collectAsStateWithLifecycle()
-    val selection by vm.selection.collectAsStateWithLifecycle()
-    val problem by vm.problem.collectAsStateWithLifecycle()
-    val folders by vm.folders.collectAsStateWithLifecycle()
+    val state = vm.state.collectAsStateWithLifecycle().value
+    val selection = vm.selection.collectAsStateWithLifecycle().value
+    val problem = vm.problem.collectAsStateWithLifecycle().value
+    val folders = vm.folders.collectAsStateWithLifecycle().value
     CartContent(
         state, selection, vm.abilities, folders, problem, vm,
         onBack = nav::back, onOrders = nav::openOrders, onProducts = { nav.openTab(MainTab.PRODUCTS) },
@@ -93,15 +89,14 @@ internal fun CartContent(
     startWithCheckout: Boolean = false,
 ) {
     val colors = StashistaTheme.colors
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
+    var toast by remember { mutableStateOf<ToastMessage?>(null) }
     var menuFor by remember { mutableStateOf<LinkItem?>(null) }
     var picking by remember { mutableStateOf<Pair<Picker, Set<Long>>?>(null) }
     var checkout by rememberSaveable { mutableStateOf(startWithCheckout) }
     val problemText = problem?.let { failureText(it) }
     LaunchedEffect(problemText) {
         if (problemText != null) {
-            snackbar.showSnackbar(problemText)
+            toast = ToastMessage(problemText)
             actions.problemShown()
         }
     }
@@ -113,38 +108,29 @@ internal fun CartContent(
     val moved = pluralStringResource(R.plurals.cart_moved, items?.size ?: 0, items?.size ?: 0)
     // Says how many moved, with a way to see them (PARITY H03). The text is made before the list changes.
     fun showMoved(text: String) {
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            if (snackbar.showSnackbar(text, view) == SnackbarResult.ActionPerformed) onOrders()
-        }
+        toast = ToastMessage(text, view, onOrders)
     }
 
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+    Box(Modifier.fillMaxSize().background(colors.background).windowInsetsPadding(WindowInsets.statusBars)) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (selection != null && items != null) {
                 SelectionBar(selection, items, listOf(LinkAction.REMOVE_FROM_CART, LinkAction.MARK_ORDERED), abilities, actions) { picking = it }
             } else {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = Spacing.xs, end = Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    BackButton(onBack)
-                    Text(stringResource(R.string.cart_title), style = MaterialTheme.typography.headlineSmall, color = colors.text, modifier = Modifier.weight(1f))
+                TitleBar(stringResource(R.string.cart_title), onBack) {
                     if (!items.isNullOrEmpty()) {
-                        TextButton(actions::startSelecting, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.cart_select)) }
+                        OutlineButton(stringResource(R.string.cart_select), actions::startSelecting, small = true)
                     }
-                    TextButton(onOrders, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                        Icon(StashistaIcons.Check, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.cart_orders), Modifier.padding(start = Spacing.xs))
-                    }
+                    OutlineButton(
+                        stringResource(R.string.cart_orders), onOrders, Modifier.padding(start = Spacing.xs),
+                        icon = StashistaIcons.Check, small = true,
+                    )
                 }
             }
             LoadContent(
                 state.items, actions::retry, stringResource(R.string.cart_error),
                 isEmpty = { it.isEmpty() },
                 empty = {
-                    EmptyState(
+                    StateMessage(
                         stringResource(R.string.cart_empty_title), stringResource(R.string.cart_empty_body),
                         actionLabel = stringResource(R.string.cart_empty_action), onAction = onProducts,
                     )
@@ -171,12 +157,12 @@ internal fun CartContent(
             }
             if (!items.isNullOrEmpty()) CheckoutBar(items.size, state) { checkout = true }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        ToastHost(toast, onDone = { toast = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s))
     }
 
     LinkMenus(menuFor, picking, abilities, folders, items.orEmpty(), actions, { menuFor = null }, { picking = it })
     if (checkout && !items.isNullOrEmpty()) {
-        CheckoutDialog(
+        CheckoutSheet(
             items, onOpenShop = actions::openShop, onDismiss = { checkout = false },
             onConfirm = { checkout = false; actions.markOrdered(items.map { it.id }.toSet()); showMoved(moved) },
         )
@@ -202,10 +188,7 @@ private fun CartRow(
         },
     ) {
         PriceLine(link)
-        if (!selecting) TextButton(onOrdered, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), contentPadding = PaddingValues(0.dp)) {
-            Icon(StashistaIcons.Check, null, Modifier.size(16.dp))
-            Text(stringResource(R.string.cart_mark_ordered), Modifier.padding(start = Spacing.xs))
-        }
+        if (!selecting) OutlineButton(stringResource(R.string.cart_mark_ordered), onOrdered, small = true, icon = StashistaIcons.Check)
     }
 }
 
@@ -213,30 +196,31 @@ private fun CartRow(
 @Composable
 private fun CheckoutBar(count: Int, state: CartState, onCheckout: () -> Unit) {
     val colors = StashistaTheme.colors
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(pluralStringResource(R.plurals.cart_items, count, count), style = MaterialTheme.typography.labelMedium, color = colors.text2)
-            if (state.total != null) {
-                Text(state.total!!, style = MaterialTheme.typography.titleLarge, color = colors.primary)
-                if (state.pricedCount < count) {
+    Column(Modifier.fillMaxWidth().background(colors.surface)) {
+        HorizontalDivider(color = colors.line)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge, vertical = Spacing.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(pluralStringResource(R.plurals.cart_items, count, count), style = MaterialTheme.typography.labelMedium, color = colors.text2)
+                if (state.total != null) {
+                    Text(state.total!!, style = MaterialTheme.typography.titleLarge, color = colors.primary)
+                    if (state.pricedCount < count) {
+                        Text(
+                            stringResource(R.string.cart_estimated, state.pricedCount, count),
+                            style = MaterialTheme.typography.labelSmall, color = colors.text2,
+                        )
+                    }
+                } else {
                     Text(
-                        stringResource(R.string.cart_estimated, state.pricedCount, count),
-                        style = MaterialTheme.typography.labelSmall, color = colors.text2,
+                        stringResource(if (state.mixedCurrencies) R.string.cart_mixed else R.string.cart_total_unavailable),
+                        style = MaterialTheme.typography.bodyMedium, color = colors.text,
                     )
                 }
-            } else {
-                Text(
-                    stringResource(if (state.mixedCurrencies) R.string.cart_mixed else R.string.cart_total_unavailable),
-                    style = MaterialTheme.typography.bodyMedium, color = colors.text,
-                )
             }
-        }
-        Button(onCheckout, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), shape = StashistaTheme.shapes.button) {
-            Text(stringResource(R.string.cart_checkout))
+            PrimaryButton(stringResource(R.string.cart_checkout), onCheckout)
         }
     }
 }
@@ -247,36 +231,28 @@ private fun CheckoutBar(count: Int, state: CartState, onCheckout: () -> Unit) {
  * several items opens the next one each time.
  */
 @Composable
-private fun CheckoutDialog(items: List<LinkItem>, onOpenShop: (String) -> Unit, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+private fun CheckoutSheet(items: List<LinkItem>, onOpenShop: (String) -> Unit, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val colors = StashistaTheme.colors
     val shops = remember(items) { shopsOf(items) }
     var opened by rememberSaveable { mutableStateOf(mapOf<String, Int>()) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.cart_checkout)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                Text(pluralStringResource(R.plurals.cart_checkout_body, items.size, items.size), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.cart_handoff), style = MaterialTheme.typography.bodyMedium, color = StashistaTheme.colors.text2)
-                shops.forEach { shop ->
-                    val next = (opened[shop.name] ?: 0) % shop.urls.size
-                    OutlinedButton(
-                        { onOpenShop(shop.urls[next]); opened = opened + (shop.name to next + 1) },
-                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.touchTarget),
-                        shape = StashistaTheme.shapes.button,
-                    ) {
-                        Text(
-                            if (shop.urls.size == 1) stringResource(R.string.cart_open_shop, shop.name)
-                            else stringResource(R.string.cart_open_shop_n, shop.name, next + 1, shop.urls.size),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onConfirm, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.cart_move_to_orders)) }
-        },
-        dismissButton = {
-            TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+    AppSheet(stringResource(R.string.cart_checkout), onDismiss) {
+        Text(
+            pluralStringResource(R.plurals.cart_checkout_body, items.size, items.size),
+            Modifier.padding(vertical = Spacing.s),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.text,
+        )
+        Text(stringResource(R.string.cart_handoff), style = MaterialTheme.typography.bodyMedium, color = colors.text2)
+        shops.forEach { shop ->
+            val next = (opened[shop.name] ?: 0) % shop.urls.size
+            OutlineButton(
+                if (shop.urls.size == 1) stringResource(R.string.cart_open_shop, shop.name)
+                else stringResource(R.string.cart_open_shop_n, shop.name, next + 1, shop.urls.size),
+                { onOpenShop(shop.urls[next]); opened = opened + (shop.name to next + 1) },
+                Modifier.fillMaxWidth().padding(top = Spacing.s),
+            )
+        }
+        PrimaryButton(stringResource(R.string.cart_move_to_orders), onConfirm, Modifier.fillMaxWidth().padding(top = Spacing.s))
+        OutlineButton(stringResource(android.R.string.cancel), onDismiss, Modifier.fillMaxWidth().padding(top = Spacing.s))
+    }
 }
