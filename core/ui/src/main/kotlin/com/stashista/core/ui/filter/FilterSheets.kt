@@ -111,18 +111,6 @@ fun FilterChoices(
     }
 }
 
-/** For the list's heading, while anything is filtered. */
-@Composable
-fun ClearAllButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier.heightIn(min = Spacing.touchTarget).clip(StashistaTheme.shapes.filter)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = Spacing.s),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(stringResource(R.string.filter_clear_all), style = MaterialTheme.typography.labelMedium, color = StashistaTheme.colors.primary)
-    }
-}
-
 @Composable
 internal fun SheetTitle(text: String) {
     Text(

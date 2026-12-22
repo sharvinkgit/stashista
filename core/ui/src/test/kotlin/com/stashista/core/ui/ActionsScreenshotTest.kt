@@ -86,7 +86,6 @@ private fun Dialogs() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
         FolderNamePanel("Cooking", listOf("Soups"), {}, {})
         FolderDeletePanel("Cooking/South Indian", FolderDeleteImpact(2, 12, 4), {}, {})
-        AddLinkPanel(true, { null }, { _, _ -> }, {})
         DeleteLinkPanel(product.title, {}, {})
     }
 }

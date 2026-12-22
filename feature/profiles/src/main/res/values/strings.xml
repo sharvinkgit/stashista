@@ -46,7 +46,6 @@
     <string name="coll_load_pictures">Load pictures</string>
     <string name="coll_load_pictures_note">Loading pictures goes to the internet. The sender may be able to tell.</string>
     <string name="coll_tick">Choose %1$s</string>
-    <string name="coll_open">Open</string>
     <string name="coll_share_link">Share %1$s</string>
     <string name="coll_copy_all">Save all to my links</string>
     <string name="coll_copy_some">Save %1$d to my links</string>

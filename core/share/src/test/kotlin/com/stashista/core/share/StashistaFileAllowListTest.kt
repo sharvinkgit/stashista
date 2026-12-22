@@ -44,7 +44,7 @@ class StashistaFileAllowListTest {
         val id = (profiles.create("MARK-name", "MARK-about", "MARK-photoFile") as Outcome.Ok).value
         val sources = FakeFolderSources()
         val settings = AppSettings(
-            username = "MARK_username", photoFile = "MARK-settingsPhoto", avatar = "MARK-avatar", paletteId = "MARK-paletteId", accent = 7_000_011,
+            username = "MARK_username", photoFile = "MARK-settingsPhoto", avatar = "MARK-avatar",
             aiProvider = "MARK-aiProvider", aiDailyLimit = 7_000_012, videoApps = setOf("MARK-videoApps"), language = "MARK-language",
             aiCompanies = setOf("MARK-aiCompanies"),
         )
