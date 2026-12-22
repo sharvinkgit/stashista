@@ -91,9 +91,6 @@ dependencies {
     implementation(project(":feature:add"))
     implementation(project(":feature:you"))
 
-    // shortcut: services without a real version yet are the in-memory fakes, so they ship in the APK. Each one is replaced in its own task; delete this line with the last one.
-    implementation(testFixtures(project(":core:model")))
-
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
@@ -109,6 +106,7 @@ dependencies {
     implementation(libs.profileinstaller)
     "baselineProfile"(project(":benchmark"))
 
+    testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.robolectric)
     testImplementation(libs.orgjson) // the Android jar's org.json is empty in plain unit tests
     testImplementation(libs.compose.ui.test.junit4)

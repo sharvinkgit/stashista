@@ -5,6 +5,8 @@ import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.stashista.core.data.AppFileKeeper
 import com.stashista.core.data.DataFolderSources
+import com.stashista.core.data.DataShredTarget
+import com.stashista.core.data.DeletedKeys
 import com.stashista.core.data.SqliteProfileRepository
 import com.stashista.core.data.LibraryFolderSource
 import com.stashista.core.data.SqliteCreatorRepository
@@ -16,6 +18,7 @@ import com.stashista.core.ai.OpenAiCompatibleProvider
 import com.stashista.core.data.SqlitePendingRepository
 import com.stashista.core.data.SqliteAiKeyRepository
 import com.stashista.core.data.SqliteAiStore
+import com.stashista.core.data.SqliteBackupContent
 import com.stashista.core.data.SqlitePersonalDetailsRepository
 import com.stashista.core.data.SqliteSettingsRepository
 import com.stashista.core.data.SqliteSitePriceRepository
@@ -39,47 +42,56 @@ import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.KeyState
 import com.stashista.core.model.LinkCategory
-import com.stashista.core.model.fake.FakeAppServices
+import com.stashista.core.model.ShredPart
+import com.stashista.core.model.ShredResult
+import com.stashista.core.model.ShredTarget
 import com.stashista.core.security.AndroidPhotoSanitizer
+import com.stashista.core.security.AndroidShredService
+import com.stashista.core.security.FileBackupService
+import com.stashista.core.security.FolderShredTarget
 import com.stashista.core.security.KeystoreSecretStore
 import com.stashista.core.share.DefaultImportInbox
 import com.stashista.core.share.DefaultLinkPayloadCodec
 import com.stashista.core.share.DefaultSharePlanner
 import com.stashista.core.share.DefaultStashistaFileReader
 import com.stashista.core.share.previewSource
+import com.stashista.feature.browser.WebShredTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
  * Builds every service once (PLAN section 3). Nothing here touches the disk on the calling thread: the database opens on
- * first use, on its own threads. [scope] belongs to the app and lives as long as the process.
- *
- * shortcut: backup and shred are not wired; they stay the in-memory fakes from `:core:model` test fixtures, and each task
- * that builds one swaps it in below. Sending says it is not available ([NotReadySender]).
+ * first use, on its own threads. [scope] belongs to the app and lives as long as the process; jobs that change data run in
+ * [work], which an erase stops and starts again. Sending says it is not available ([NotReadySender]).
  */
 class AppContainer(
     context: Context,
     aiProvider: com.stashista.core.model.AiProvider? = null, // tests only: a counting provider instead of the real ones, and no built-in keys
     private val secretStore: com.stashista.core.model.SecretStore = KeystoreSecretStore(),
+    private val closeApp: () -> Unit = { android.os.Process.killProcess(android.os.Process.myPid()) },
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val work = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     /** Set by the screen while it is shown: opens a safe link in the in-app browser. Null when no screen is up. */
     @Volatile
     var browserOpener: ((String) -> Boolean)? = null
 
     private val appContext = context.applicationContext
-    private val database = StashistaDatabase(context)
-    private val folders = SqliteFolderRepository(database)
+    private val database = StashistaDatabase(context, held = true) // released in init
+    private val deleted = DeletedKeys()
+    private val folders = SqliteFolderRepository(database, deleted)
     private val files = AppFileKeeper(appContext)
-    private val links = SqliteLinkRepository(database, scope, files)
+    private val links = SqliteLinkRepository(database, scope, files, deleted)
     private val pending = SqlitePendingRepository(database)
     private val creators = SqliteCreatorRepository(database)
     private val settings = SqliteSettingsRepository(database, scope)
@@ -87,10 +99,10 @@ class AppContainer(
     private val http = GuardedHttp()
     private val throttle = HostThrottle()
     private val scraper = Scraper(http)
-    private val creatorResolver = CreatorResolver(scope, http, creators, links, throttle)
-    private val scheduler = WorkSaveScheduler(appContext, scope)
+    private val creatorResolver = CreatorResolver(work, http, creators, links, throttle)
+    private val scheduler = WorkSaveScheduler(appContext, work)
     private val sitePriceRepo = SqliteSitePriceRepository(database)
-    private val shopRanges = SitePrices(scope, http, links, sitePriceRepo, throttle)
+    private val shopRanges = SitePrices(work, http, links, sitePriceRepo, throttle)
     private val librarySource = LibraryFolderSource(database, links)
 
     /** Profile pictures. Built from a string, so asking for it never touches the disk. */
@@ -99,11 +111,13 @@ class AppContainer(
 
     // Folders are functions: asking Android for them touches the disk. `cache/import` is used for nothing else.
     private val importDir = { File(appContext.cacheDir, "import") }
+    private val shareOutDir = { File(appContext.cacheDir, "share_out") }
+    private val creatorPhotosDir = { File(appContext.cacheDir, "profile_photos") }
     private val inbox = DefaultImportInbox(appContext, DefaultStashistaFileReader(importDir), importDir)
     private val sources = DataFolderSources(librarySource, database, links) { previewSource(inbox, it) }
     private val planner = DefaultSharePlanner(
         sources, profiles, settings,
-        outDir = { File(appContext.cacheDir, "share_out") },
+        outDir = shareOutDir,
         // shortcut: no FileProvider before T6-12, and [NotReadySender] never opens this address.
         toContentUri = { "content://${appContext.packageName}.share/${it.name}" },
         photos = { photosDir },
@@ -127,14 +141,35 @@ class AppContainer(
         aiReady = { aiJobs.ready.first() },
         afterSave = { id, page -> creatorResolver.resolveForLink(id, page) }, // v1.2 did this on save (PARITY I02)
     )
-    val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders)) // one queue worker only
+    private val waitingPipeline = WaitingPipeline(pipeline)
+    private val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders)) // one queue worker only
 
     /** Pictures load through the same guarded client as pages (SECURITY_PLAN 9). */
     val imageLoader: ImageLoader = ImageLoader.Builder(appContext)
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
         .build()
 
-    val services: AppServices = FakeAppServices(
+    private val backup = FileBackupService(
+        appContext, SqliteBackupContent(database, secretStore, files, { photosDir }, deleted), settings, onImported = scheduler::startWorker,
+    )
+    private val web = WebShredTarget(appContext)
+
+    /** Everyone who owns data. The database is first: its gate closes before the jobs stop and opens before they start. */
+    internal val shredTargets: List<ShredTarget> = listOf(
+        DataShredTarget(database, files, { photosDir }, deleted),
+        backup,
+        PictureShredTarget(imageLoader),
+        FolderShredTarget(setOf(ShredPart.LINKS, ShredPart.PROFILES), shareOutDir, importDir),
+        FolderShredTarget(setOf(ShredPart.PROFILES), creatorPhotosDir, { File(appContext.cacheDir, "photo_clean") }),
+        web,
+        WorkShredTarget(appContext, work, ::startWork),
+    )
+    private val shred = AndroidShredService(appContext, secretStore, shredTargets, ::endApp)
+
+    /** What an erase that was cut off could not remove at this start. The screen shows it and sets it back to empty. */
+    val leftToErase = MutableStateFlow(emptySet<ShredPart>())
+
+    val services: AppServices = RealAppServices(
         pending = pending,
         links = links,
         folders = folders,
@@ -146,10 +181,10 @@ class AppContainer(
         aiStore = aiStore,
         ai = aiJobs,
         settings = settings,
-        pipeline = pipeline,
-        organizer = DefaultLinkOrganizer(scope, links, folders, aiJobs),
-        prices = DefaultPriceService(PriceRefresher(scope, links, scraper, throttle, aiJobs), shopRanges),
-        creatorService = DefaultCreatorService(creatorResolver, creators, http, throttle, { File(appContext.cacheDir, "profile_photos") }),
+        pipeline = waitingPipeline,
+        organizer = DefaultLinkOrganizer(work, links, folders, aiJobs),
+        prices = DefaultPriceService(PriceRefresher(work, links, scraper, throttle, aiJobs), shopRanges),
+        creatorService = DefaultCreatorService(creatorResolver, creators, http, throttle, creatorPhotosDir),
         tools = Reclassifier(links, folders),
         opener = DefaultLinkOpener(
             AndroidLinkLauncher(appContext),
@@ -162,18 +197,42 @@ class AppContainer(
         sharing = planner,
         imports = inbox,
         sender = NotReadySender(appContext),
+        backup = backup,
+        shred = shred,
         photos = AndroidPhotoSanitizer(appContext, { photosDir }),
         linkCodec = DefaultLinkPayloadCodec(),
     )
 
     init {
+        scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
+        scope.launch {
+            web.deleteLeftovers()
+            // An erase that was cut off is finished first. Until release() the database answers nobody, so no screen, job or
+            // shared link gets in between; a shared link is saved right after it.
+            val result = shred.finishInterrupted()
+            if (result == null) startWork() // otherwise the shred has started it
+            if (result is ShredResult.Incomplete) leftToErase.value = result.parts
+            database.release()
+        }
+    }
+
+    /** One pass of the save queue. An erase stops it, and so does whoever called it. */
+    suspend fun runQueue() {
+        val run = work.launch { pendingWorker.run() }
+        try {
+            run.join()
+        } finally {
+            run.cancel()
+        }
+    }
+
+    private fun startWork() {
         // AI switched on or a key added: rows that wait for it start now, not after their 6 h wait (PROGRESS P3-04).
         // A working key added later counts too: built-in keys make AI ready from the start, but may all be resting.
         val working = aiKeys.observeAll().map { list -> list.filter { it.enabled && it.state == KeyState.OK }.map { it.id }.toSet() }
-        scope.launch { combine(aiJobs.ready, working, ::Pair).distinctUntilChanged().collect { (ready, _) -> if (ready) { aiStore.wake(AiJob.SORT, System.currentTimeMillis()); scheduler.startWorker() } } }
-        scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
+        work.launch { combine(aiJobs.ready, working, ::Pair).distinctUntilChanged().collect { (ready, _) -> if (ready) { aiStore.wake(AiJob.SORT, System.currentTimeMillis()); scheduler.startWorker() } } }
         StartupWork(
-            scope,
+            work,
             seedFolders = folders::seedDefaults,
             sweepEmptyFolders = { folders.cleanupEmptyAutoFolders() },
             resumeQueue = { if (pending.observeCount().first() > 0) scheduler.startWorker() },
@@ -187,5 +246,14 @@ class AppContainer(
                 planner.deleteOldFiles()
             },
         ).run()
+    }
+
+    /** After an erase of everything that Android did not end itself. A link shared meanwhile first goes into the new, empty database. */
+    private fun endApp() {
+        scope.launch {
+            database.release()
+            withTimeoutOrNull(3_000) { waitingPipeline.idle() }
+            closeApp()
+        }
     }
 }

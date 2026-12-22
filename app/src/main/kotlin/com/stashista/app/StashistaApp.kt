@@ -285,7 +285,7 @@ internal class ControllerNavigator(
     override fun openProfiles(saved: Boolean) = page(ProfilesRoute(saved))
     override fun editProfile(id: Long?) = page(EditProfileRoute(id))
     override fun openShare(ref: FolderSourceRef) = page(ShareRoute(FolderSourceRefs.encode(ref)))
-    override fun openSettings(group: SettingsGroup?) = page(SettingsRoute(personal = group == SettingsGroup.PERSONAL_DETAILS))
+    override fun openSettings(group: SettingsGroup?) = page(SettingsRoute(personal = group == SettingsGroup.PERSONAL_DETAILS, backup = group == SettingsGroup.BACKUP))
     override fun openAdd(text: String?) = onAdd(text)
     override fun editItem(id: Long) = onEdit(id)
 

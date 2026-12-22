@@ -15,6 +15,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.stashista.core.designsystem.StashistaTheme
+import com.stashista.feature.settings.ShredUnfinishedScreen
 import com.stashista.feature.you.needsFirstStart
 import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
@@ -46,6 +47,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val settings by services.settings.settings.collectAsStateWithLifecycle()
+            val left by container.leftToErase.collectAsStateWithLifecycle()
+            if (left.isNotEmpty()) {
+                StashistaTheme { ShredUnfinishedScreen(services, left) { container.leftToErase.value = emptySet() } }
+                return@setContent
+            }
             settings?.let {
                 StashistaApp(
                     services, it, container.imageLoader, firstStart, onFirstStartDone = { firstStart = false }, container.photosDir,

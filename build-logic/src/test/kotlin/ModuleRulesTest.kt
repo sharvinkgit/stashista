@@ -67,6 +67,15 @@ class ModuleRulesTest {
     }
 
     @Test
+    fun `build fails when fakes would ship, and not when a test uses them`() {
+        val fakes = "(testFixtures(project(\":core:model\")))"
+        val result = sample("implementation$fakes").buildAndFail()
+
+        assertTrue(result.output, result.output.contains("`:feature:home` ships the test fixtures"))
+        assertEquals(TaskOutcome.SUCCESS, sample("testImplementation$fakes").build().task(":feature:home:checkModuleRules")?.outcome)
+    }
+
+    @Test
     fun `build passes when a feature uses the model`() {
         val result = sample("implementation(project(\":core:model\"))").build()
 
@@ -80,7 +89,7 @@ class ModuleRulesTest {
 
         write("settings.gradle.kts", """include(":core:model", ":feature:home", ":feature:folders")""")
         write("build.gradle.kts", """plugins { id("stashista.module-rules") }""")
-        write("core/model/build.gradle.kts", "plugins { `java-library` }")
+        write("core/model/build.gradle.kts", "plugins { `java-library`; `java-test-fixtures` }")
         write("feature/folders/build.gradle.kts", "plugins { `java-library` }")
         write("feature/home/build.gradle.kts", "plugins { `java-library` }\ndependencies { $dependency }")
         return GradleRunner.create()

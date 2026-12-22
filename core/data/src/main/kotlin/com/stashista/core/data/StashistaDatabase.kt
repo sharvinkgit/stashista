@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteOpenHelper
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,8 +39,10 @@ class WritesRefusedException : CancellationException("Data is being erased")
  * - [write] runs one immediate transaction on a single writer thread, so there is one writer at a time and
  *   no thread hop inside a transaction. Tables are announced to [observe] only after the commit.
  * - [read] runs on the IO pool; with write-ahead logging reads run in parallel with the writer.
+ *
+ * With [held] true all three wait for [release]: an erase that was cut off is finished first. The shred itself does not wait.
  */
-class StashistaDatabase(context: Context, name: String = FILE_NAME) :
+class StashistaDatabase(context: Context, name: String = FILE_NAME, held: Boolean = false) :
     SQLiteOpenHelper(context.applicationContext, name, null, VERSION) {
 
     init {
@@ -61,6 +65,11 @@ class StashistaDatabase(context: Context, name: String = FILE_NAME) :
 
     private val gate = MutableStateFlow(Gate.OPEN)
     private val holder = Mutex()
+    private val released = CompletableDeferred<Unit>().apply { if (!held) complete(Unit) }
+
+    fun release() {
+        released.complete(Unit)
+    }
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -90,6 +99,7 @@ class StashistaDatabase(context: Context, name: String = FILE_NAME) :
      * [WritesRefusedException].
      */
     suspend fun <T> write(vararg tables: String, block: (SQLiteDatabase) -> T): T {
+        released.await()
         if (gate.value == Gate.WAIT) gate.first { it != Gate.WAIT }
         return transaction(tables, gated = true, block)
     }
@@ -147,7 +157,10 @@ class StashistaDatabase(context: Context, name: String = FILE_NAME) :
     }
 
     /** Runs [block] on the IO pool against the database. Use for queries only. */
-    suspend fun <T> read(block: (SQLiteDatabase) -> T): T = withContext(Dispatchers.IO) { block(readableDatabase) }
+    suspend fun <T> read(block: (SQLiteDatabase) -> T): T {
+        released.await()
+        return withContext(Dispatchers.IO) { block(readableDatabase) }
+    }
 
     /** Announces that [tables] changed. Called by [write]; call it yourself only after a commit made some other way. */
     fun notifyChanged(vararg tables: String) {
@@ -163,6 +176,7 @@ class StashistaDatabase(context: Context, name: String = FILE_NAME) :
     fun <T> observe(vararg tables: String, query: (SQLiteDatabase) -> T): Flow<T> {
         val watched = tables.toList()
         return versions
+            .onStart { released.await() }
             .map { map -> watched.map { map[it] ?: 0L } }
             .distinctUntilChanged()
             .map { query(readableDatabase) }
