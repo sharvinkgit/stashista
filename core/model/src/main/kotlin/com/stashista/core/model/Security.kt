@@ -3,6 +3,7 @@ package com.stashista.core.model
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.CharBuffer
 
 enum class SecretPurpose { API_KEYS, PERSONAL_DETAILS } // one Keystore key each, so Shred can destroy one
 
@@ -42,11 +43,36 @@ sealed interface BackupResult<out T> {
     data class Failed(val error: BackupError) : BackupResult<Nothing>
 }
 
-interface BackupService { // addresses are content:// strings from the system file picker
+/** The rule for a backup password, here so that the screen can use it before [BackupService.export] does. */
+object BackupPassword {
+    const val MIN_LENGTH = 10 // code points
+    private val COMMON = listOf(
+        "1234567890", "0123456789", "0987654321", "9876543210", "12345678910", "123456789a", "1234567890a", "a123456789",
+        "qwertyuiop", "qwerty1234", "qwerty12345", "qwerty123456", "1q2w3e4r5t", "1qaz2wsx3edc", "abcdefghij", "abcd123456",
+        "password12", "password123", "password1234", "password12345", "passw0rd123", "iloveyou12", "iloveyou123", "welcome123",
+        "welcome1234", "admin12345", "india12345", "linknest123",
+    )
+
+    /** Too short, nearly one letter repeated, or one of the most used passwords. */
+    fun isWeak(password: CharArray): Boolean =
+        Character.codePointCount(password, 0, password.size) < MIN_LENGTH || password.distinct().size < 4 ||
+            COMMON.any { it.contentEquals(CharBuffer.wrap(password), ignoreCase = true) }
+}
+
+/**
+ * Addresses are content:// strings from the system file picker. A password array is overwritten before the call returns.
+ * STORAGE = the file or the phone's storage cannot be read or written, or the token is no longer known: choose the file again.
+ */
+interface BackupService {
+    /**
+     * Ok only after the finished file was read back and checked; [AppSettings.lastBackupAt] is stored then.
+     * After a failure the unfinished file is deleted, so the person picks a place again.
+     */
     suspend fun export(target: String, password: CharArray): BackupResult<DataCounts>
     suspend fun check(source: String): BackupResult<String> // before the password; returns a token
     suspend fun preview(token: String, password: CharArray): BackupResult<DataCounts> // what would be added
-    suspend fun import(token: String): BackupResult<DataCounts>
+    suspend fun import(token: String): BackupResult<DataCounts> // after a preview; merges, nothing is deleted
+    suspend fun discard(token: String) // the person left before importing: forgets the key and the copy of the file
 }
 
 /** Thrown by [BackupContent]; nothing was changed. */
@@ -68,14 +94,16 @@ enum class ShredPart { LINKS, PROFILES, API_KEYS, PERSONAL_DETAILS, HISTORY, IMA
 
 sealed interface ShredResult {
     data object Done : ShredResult
-    data object AppWillClose : ShredResult
+    data object AppWillClose : ShredResult // the app ends in a moment; if anything is left, the next start erases it
     data class Incomplete(val parts: Set<ShredPart>) : ShredResult
 }
 
 interface ShredService {
     suspend fun shredEverything(): ShredResult
     suspend fun shred(parts: Set<ShredPart>): ShredResult
-    suspend fun finishInterrupted() // at start, before the database opens
+
+    /** At start, before a WebView or anything else uses the data. Null = no shred was interrupted. */
+    suspend fun finishInterrupted(): ShredResult?
 }
 
 /** In :core:model, so data, domain, share and :app can each register what they own. Must be safe to run twice. */

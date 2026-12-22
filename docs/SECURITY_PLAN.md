@@ -296,7 +296,8 @@ recommends **600,000** rounds for PBKDF2-HMAC-SHA256. It prefers Argon2id, which
 2. Password of at least 10 characters (code points), typed twice, with a strength hint. Reject very common ones.
 3. Stream: database → JSON → gzip → pieces → SHA-256 → chosen file. **Never write plain data to disk.**
 4. Reopen the file and check the SHA-256 and all tags before saying "Backup saved".
-5. On failure, delete the part-written file and say so.
+5. On failure, delete the part-written file and say so. An older backup under the chosen name stays if nothing was
+   written to it yet.
 6. Apply the import limits too, so the app never makes a backup it cannot read: 256 MB file, 1 GB expanded.
 
 Secrets are decrypted from Keystore one at a time. Keep the password in a `CharArray` and wipe it. Honest limit:
@@ -390,7 +391,13 @@ The app **closes**; the next open is first launch. Say so before the last tap.
 3. `PRAGMA secure_delete = ON` and read it back. Delete the rows in one transaction.
 4. Delete the files, temporary files and memory caches in the table.
 5. Close other database connections. `VACUUM`, then `PRAGMA wal_checkpoint(TRUNCATE)`; require `busy = 0`.
-6. Reset in-memory state, call `resume()` on every target (opens the gate, restarts work), remove the marker last.
+6. Reset in-memory state, remove the marker, then call `resume()` on every target (opens the gate, restarts work). The marker
+   goes first: from `resume()` on new things can be saved, and a crash must not have them erased.
+
+As built (T6-10), different from the steps above: for a selected part the Keystore key goes after rows and files. A part that no
+target owns, or whose owner fails or does not stop within 5 s, is reported as not erased, and the marker goes, so a later start
+never erases what was saved since. If Android refuses `clearApplicationUserData()`, or a shred of everything was cut off, every file
+of the app is deleted by hand and the app closes.
 
 | Choice | Deletes |
 |---|---|
@@ -566,12 +573,14 @@ Photos are off by default in each share.
 | `LinkPrivacyScannerTest`, `PreviewLoadsNothingTest` | `:core:share`, `:feature:profiles` | 4 |
 | `PhotoSanitizerTest` | `:core:security` | 4 |
 | `AdultSiteFilterTest` (short links, redirects, unsure → hidden) | `:core:domain` | 4 |
-| `BackupFormatVectorTest` (fixed example bytes) | `:core:security` | 5 |
-| `BackupWrongPasswordTest`, `BackupOtherPhoneTest`, `BackupDamagedTest` (every header byte, swapped, missing last piece) | `:core:security` | 5 |
-| `BackupDeviceCheckTest` (new salt each time, no raw ID in file), `BackupMemoryTest` (200 MB) | `:core:security` | 5 |
-| `BackupImportRollbackTest` (stop at each step), `BackupNoPlainTempTest` | `:core:security` | 5 |
-| `ShredSelectedTest` (search all files, `-wal` and free pages for markers) | `:core:security` | 5 |
-| `ShredCrashResumeTest` (stop after each step), `ShredKeystoreTest`, `ShredWebViewTest` | `:core:security` | 5 |
+| `BackupFormatVectorTest` (fixed values from another program; PC and phone) | `:core:security` | 5 |
+| `BackupServiceTest`: wrong password, other phone, damaged (every header byte, swapped, missing last piece), new salts and no raw ID, 200 MB, no plain text on disk, faults while saving | `:core:security` | 5 |
+| `BackupMergeTest` (a failure in the middle of an import changes nothing) | `:core:data` | 5 |
+| `BackupOnPhoneTest` (another app's file, real cryptography) | `:core:security`, phone | 5 |
+| `BackupShredRestoreTest` (the real parts together, 5,000 links) | `:app` | 5 |
+| `ShredSelectedTest` (search all files, `-wal` and free pages for markers) | `:core:data` | 5 |
+| `ShredCrashResumeTest` (stop at each step), `WipeAppFoldersTest`, `ShredKeystoreTest` (phone) | `:core:security` | 5 |
+| `ShredWebViewTest` | `:app` | 5 |
 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest` | `:app` | 5 |
 | `ReleaseApkScanTest` (not debuggable, no key patterns, no debug certificate) | CI | 6 |
 

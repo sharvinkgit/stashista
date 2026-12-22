@@ -127,6 +127,7 @@ class FakeBackupService : BackupService {
     override suspend fun check(source: String) = answer("backup-token")
     override suspend fun preview(token: String, password: CharArray) = answer(counts)
     override suspend fun import(token: String) = answer(counts)
+    override suspend fun discard(token: String) = Unit
 }
 
 class FakeShredService : ShredService {
@@ -143,7 +144,7 @@ class FakeShredService : ShredService {
         return result
     }
 
-    override suspend fun finishInterrupted() = Unit
+    override suspend fun finishInterrupted(): ShredResult? = null
 }
 
 /** Returns a new name for the cleaned photo, unless [result] is set. */

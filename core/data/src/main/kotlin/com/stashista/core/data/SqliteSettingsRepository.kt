@@ -81,6 +81,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
             videoSort = ShelfSort.entries.firstOrNull { it.name == r["video_sort"] } ?: d.videoSort,
             language = r["language"]?.takeIf { it.isNotBlank() },
             aiCompanies = r["ai_companies"]?.lines()?.filter { it.isNotBlank() }?.toSet() ?: d.aiCompanies,
+            lastBackupAt = r[LAST_BACKUP]?.toLongOrNull(),
         )
     }
 
@@ -108,15 +109,18 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
         put("video_sort", s.videoSort.name)
         s.language?.let { put("language", it) }
         put("ai_companies", s.aiCompanies.joinToString("\n"))
+        s.lastBackupAt?.let { put(LAST_BACKUP, it.toString()) }
     }
 
     internal companion object {
         const val MODEL = "ai_model."
-        val KNOWN = listOf(
+        private const val LAST_BACKUP = "last_backup_at"
+        val IN_BACKUP = listOf(
             "username", "photo_file", "avatar", "theme_mode", "text_scale",
             "reduce_motion", "ai_on", "ai_auto_sort", "ai_sort_reels", "ai_provider", "ai_daily_limit",
             "open_links_in_apps", "app_lock", "hide_in_recents",
             "items_per_row", "start_tab", "ask_before_removing", "video_apps", "video_sort", "language", "ai_companies",
         ) + AiJob.entries.map { MODEL + it.name }
+        val KNOWN = IN_BACKUP + LAST_BACKUP
     }
 }
