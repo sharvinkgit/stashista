@@ -90,7 +90,7 @@ object StashistaIcons {
     val Company by lazy { icon("Company", "M5 20V4h10v16M15 9h4v11M3 20h18M8.5 8h3M8.5 12h3M8.5 16h3") }
     val Notes by lazy { icon("Notes", "M5 6h14M5 11h14M5 16h9") }
 
-    // Theva
+    // More icons (docs/REDESIGN.md section 2.5)
     val Grid by lazy { icon("Grid", "M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z") }
     val Store by lazy { icon("Store", "M4 10v10h16V10M3 9l2-5h14l2 5ZM9 20v-6h6v6") }
     val PlayCircle by lazy { icon("PlayCircle", circle(12f, 12f, 9f) + "M10 8.5v7l5.5-3.5Z") }

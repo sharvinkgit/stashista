@@ -1,5 +1,7 @@
 # Stashista design specification
 
+> **The current design is [docs/REDESIGN.md](../REDESIGN.md).** This file describes the old look (Stashista, palettes, custom accent) and is kept for reference only. Where they differ, REDESIGN.md wins.
+
 **Chosen on 15 December 2026: look B Shelf, default palette Harbour, logo C1 Magpie.** Build only the B column;
 the A and C columns below are kept for reference. Built in `:core:designsystem` (task P1-09). Two differences there:
 the icons are the app's own set (`StashistaIcons`), not Material Symbols, and a custom accent uses the surfaces of the
