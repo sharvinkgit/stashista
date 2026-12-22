@@ -11,9 +11,12 @@ import java.util.Locale
  * - [keywords]: whole words only, found in the host's labels (split on `.` and `-`), the path and the page title.
  *   "sex" does not match "sussex" or "sexy-socks".
  */
-class AdultSiteFilter(list: Set<String>, keywords: Set<String>) {
-    private val domains = list.map { it.trim().lowercase(Locale.ROOT).removePrefix("www.") }.filter { it.isNotEmpty() }.toSet()
-    private val words = keywords.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.toSet()
+class AdultSiteFilter private constructor(list: () -> Set<String>, keywords: () -> Set<String>) {
+    constructor(list: Set<String>, keywords: Set<String>) : this({ list }, { keywords })
+
+    // Read on first use: the app builds this on the main thread at start, and the lists are files in the app.
+    private val domains by lazy { list().map { it.trim().lowercase(Locale.ROOT).removePrefix("www.") }.filter { it.isNotEmpty() }.toSet() }
+    private val words by lazy { keywords().map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.toSet() }
 
     /** True when [url] (or the page [title], when known) is adult. An address that cannot be read is not judged here. */
     fun isAdult(url: String, title: String?): Boolean {
@@ -46,11 +49,9 @@ class AdultSiteFilter(list: Set<String>, keywords: Set<String>) {
         private val LABEL = Regex("""RTA-5042-1996-1400-1577-RTA|<meta[^>]+name=["']rating["'][^>]+content=["']adult["']""", RegexOption.IGNORE_CASE)
         private const val MAX_LABEL_SCAN = 200_000
 
-        private val bundled: AdultSiteFilter by lazy {
-            AdultSiteFilter(resource("adult_domains.txt"), resource("adult_words.txt"))
-        }
+        private val bundled = AdultSiteFilter({ resource("adult_domains.txt") }, { resource("adult_words.txt") })
 
-        /** The hand-made list shipped in the app (`adult_domains.txt`, `adult_words.txt`). Read once. */
+        /** The hand-made list shipped in the app (`adult_domains.txt`, `adult_words.txt`). Read once, at first use. */
         fun bundled(): AdultSiteFilter = bundled
 
         internal fun resource(name: String): Set<String> {

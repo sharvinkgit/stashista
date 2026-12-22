@@ -68,7 +68,7 @@ fun ItemMenuHost(state: ItemMenuState, onEdit: (Long) -> Unit, onViewCart: () ->
         onDispose { state.viewCart = {} }
     }
     val actions = remember(state, services) { ItemActions(services, context, state) }
-    val abilities = remember(state.source) { services.folderSources.open(state.source).abilities }
+    val abilities = remember(state.source) { services.folderSources.open(state.source).abilities.forMenu(state.source) }
 
     state.menu?.let { open ->
         key(open) {

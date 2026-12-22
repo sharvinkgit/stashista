@@ -43,7 +43,7 @@ fun ItemSelectionBar(state: ItemMenuState, visible: List<LinkItem>, modifier: Mo
     val services = LocalAppServices.current
     val context = LocalContext.current.applicationContext
     val actions = remember(state, services) { ItemActions(services, context, state) }
-    val abilities = remember(state.source) { services.folderSources.open(state.source).abilities }
+    val abilities = remember(state.source) { services.folderSources.open(state.source).abilities.forMenu(state.source) }
     val ticked = visible.filter { it.id in state.selection.selectedIds }
     SelectionPanel(
         state.selection.selectedIds.size,
