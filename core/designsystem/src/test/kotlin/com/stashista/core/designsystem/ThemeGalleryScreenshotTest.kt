@@ -208,5 +208,7 @@ private fun allIcons() = with(StashistaIcons) {
         Person, People, Mail, Phone, Place, Company, Notes,
         Grid, Store, PlayCircle, Clock, Tag, Device, File, Gift, Paste, Undo, Copy, Bring, Download, Cloud, Moon,
         TextSize, Columns, Shield, Help, Tune, MoreAcross, Spark, YouTube, Instagram, Pinterest, TikTok,
+        Food, Cup, Plane, Music, Shirt, Flower, Dumbbell, Code, Book, Paw, Newspaper, Palette, Film, Graduation, Coin, Controller,
+        Smile, Briefcase,
     )
 }

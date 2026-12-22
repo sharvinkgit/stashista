@@ -129,6 +129,26 @@ object StashistaIcons {
     val Pinterest by lazy { icon("Pinterest", "M9 4h6M10 4v6l-3 4h10l-3-4V4M12 14v6") }
     val Facebook by lazy { People }
     val TikTok by lazy { icon("TikTok", "M14 4v12M14 4c.5 3 2.5 4.5 5 5" + circle(10f, 16f, 4f)) }
+
+    // Folder icons by name (FolderIcon.kt).
+    val Food by lazy { icon("Food", "M5 3v5a2 2 0 0 0 4 0V3M7 10v11M17 21V3c-2 1-3 4-3 8h3") }
+    val Cup by lazy { icon("Cup", "M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5ZM17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1 1 1 1 2M12 3c0 1 1 1 1 2") }
+    val Plane by lazy { icon("Plane", "M3 13l7-1.5L13 4h2l-1.5 7.5L21 13v2l-6.5-.5L13 20h-2l-1.5-6L3 15Z") }
+    val Music by lazy { icon("Music", "M9 18V6l10-2v12" + circle(6.5f, 18f, 2.5f) + circle(16.5f, 16f, 2.5f)) }
+    val Shirt by lazy { icon("Shirt", "M8 4 4 6l-2 4 3 2 1-2v10h12V10l1 2 3-2-2-4-4-2c-1 1.5-3 2-4 2s-3-.5-4-2Z") }
+    val Flower by lazy { icon("Flower", circle(12f, 7.5f, 3f) + circle(8f, 12f, 3f) + circle(16f, 12f, 3f) + "M12 15v6M9 18h6") }
+    val Dumbbell by lazy { icon("Dumbbell", "M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12") }
+    val Code by lazy { icon("Code", "M8 7 3 12l5 5M16 7l5 5-5 5M14 4l-4 16") }
+    val Book by lazy { icon("Book", "M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2.5Z") }
+    val Paw by lazy { icon("Paw", circle(5f, 11.5f, 1.3f) + circle(9.2f, 6.5f, 1.3f) + circle(14.8f, 6.5f, 1.3f) + circle(19f, 11.5f, 1.3f) + "M12 12c-2.6 0-5 2.8-5 5.2a2.4 2.4 0 0 0 3 2.3c1.3-.3 2.7-.3 4 0a2.4 2.4 0 0 0 3-2.3c0-2.4-2.4-5.2-5-5.2Z") }
+    val Newspaper by lazy { icon("Newspaper", "M4 5h13v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM17 9h3v8a2 2 0 0 1-2 2M7 9h6M7 13h6M7 17h4") }
+    val Palette by lazy { icon("Palette", "M12 3a9 9 0 0 0 0 18c1.5 0 2-1 1.5-2.5S13.5 16 15 16h2a4 4 0 0 0 4-4 9 9 0 0 0-9-9Z", dots = "M7.5 10.5h.01M11 7h.01M15.5 8.5h.01", dotWidth = 3f) }
+    val Film by lazy { icon("Film", "M4 4h16v16H4ZM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4") }
+    val Graduation by lazy { icon("Graduation", "M2 9l10-5 10 5-10 5ZM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v5") }
+    val Coin by lazy { icon("Coin", circle(12f, 12f, 9f) + "M8.5 7.5h7M8.5 10.5h7M8.5 7.5h3a3 3 0 0 1 0 6h-3l5 4") }
+    val Controller by lazy { icon("Controller", "M7 9h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.5 1.5L14 14h-4l-1.5 1.5A3 3 0 0 1 3 14v-1a4 4 0 0 1 4-4ZM7 12v2M6 13h2") }
+    val Smile by lazy { icon("Smile", circle(12f, 12f, 9f) + "M8.5 14.5c.8 1.2 2 2 3.5 2s2.7-.8 3.5-2", dots = "M9 9.5h.01M15 9.5h.01") }
+    val Briefcase by lazy { icon("Briefcase", "M3 7h18v12H3ZM9 7V4.5h6V7M3 12h18") }
 }
 
 private fun circle(cx: Float, cy: Float, r: Float) = "M${cx - r} ${cy}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0"
