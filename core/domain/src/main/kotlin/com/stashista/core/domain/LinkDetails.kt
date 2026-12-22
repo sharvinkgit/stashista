@@ -3,10 +3,26 @@
 import com.stashista.core.model.CanonicalKeys
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.LinkMerge
+import com.stashista.core.model.LinkPeek
 import com.stashista.core.model.PriceText
 import com.stashista.core.model.UrlUtils
+import com.stashista.core.model.shelf.Detected
+import com.stashista.core.model.shelf.SmartInput
 import java.util.Locale
+
+internal const val MAPS_FOLDER = "Maps"
+
+/** MAP for a web map link, else LINK. [url] must be a web address. */
+internal fun webKind(url: String): LinkKind =
+    if ((SmartInput.detect(url).singleOrNull() as? Detected.Link)?.kind == LinkKind.MAP) LinkKind.MAP else LinkKind.LINK
+
+/**
+ * The one test before a page is read or anything about it is sent to AI. Phone numbers, emails, street addresses and
+ * files never pass.
+ */
+internal fun LinkItem.mayBeRead(): Boolean = kind == LinkKind.LINK || kind == LinkKind.MAP && url.startsWith("https://")
 
 /** Rules that turn a read page into a link row (v1.2 `LinkProcessor`, without AI). Pure. */
 internal object LinkDetails {
@@ -26,28 +42,32 @@ internal object LinkDetails {
     }
 
     /** A new link. [page] is null when nothing could be read; the address alone then gives a title. [folderPath] is the user's choice. */
-    fun fresh(url: String, page: ScrapeResult?, userTitle: String?, folderPath: String?, now: Long): LinkItem {
+    fun fresh(url: String, page: ScrapeResult?, userTitle: String?, folderPath: String?, now: Long, isMap: Boolean = false): LinkItem {
         val domain = UrlUtils.domainOf(url)
         val social = UrlUtils.socialAppFor(url)
         val isImage = page?.isImage == true || UrlUtils.isImageUrl(url)
-        val price = if (isImage) null else page?.price
-        val category = Classifier.classify(url, price, null)
+        val map = isMap || webKind(url) == LinkKind.MAP
+        val price = if (isImage || map) null else page?.price
+        val category = if (map) LinkCategory.WEBSITE else Classifier.classify(url, price, null)
         val product = category == LinkCategory.PRODUCT
         return LinkItem(
             url = url,
             canonicalKey = CanonicalKeys.keyOf(url),
-            title = userTitle ?: fallbackTitle(page, url, domain, social, isImage),
+            title = userTitle ?: if (map) mapTitle(page, url, domain) else fallbackTitle(page, url, domain, social, isImage),
+            kind = if (map) LinkKind.MAP else LinkKind.LINK,
             description = TitleCleaner.shortDescription(page?.description),
             imageUrl = if (isImage) url else page?.imageUrl,
             faviconUrl = page?.faviconUrl,
             domain = domain,
             category = category,
-            folderPath = folderPath ?: Classifier.defaultFolder(category, url),
+            folderPath = folderPath ?: if (map) MAPS_FOLDER else Classifier.defaultFolder(category, url),
             socialApp = social.takeIf { category == LinkCategory.SOCIAL },
             isImage = isImage,
             price = price.takeIf { product },
             originalPrice = pageOriginal(page, price).takeIf { product },
             soldOut = product && page?.soldOut == true,
+            brand = page?.brand.takeIf { product },
+            durationSec = page?.durationSec,
             userSorted = folderPath != null,
             createdAt = now,
             updatedAt = now,
@@ -64,7 +84,7 @@ internal object LinkDetails {
         val social = UrlUtils.socialAppFor(url)
         val isImage = link.isImage || page.isImage
         val pagePrice = if (isImage) null else page.price
-        var category = Classifier.classify(url, pagePrice ?: link.price, null)
+        var category = if (link.kind == LinkKind.MAP) link.category else Classifier.classify(url, pagePrice ?: link.price, null)
         val lockHolds = link.categoryLocked &&
             !(link.category == LinkCategory.PRODUCT && !Classifier.canBeProduct(url)) &&
             !(social != null && link.category != LinkCategory.SOCIAL)
@@ -88,6 +108,8 @@ internal object LinkDetails {
             isImage = isImage,
             price = if (product) pagePrice ?: link.price else null,
             originalPrice = if (!product) null else if (pagePrice != null) pageOriginal(page, pagePrice) else link.originalPrice,
+            brand = link.brand ?: page.brand.takeIf { product },
+            durationSec = page.durationSec ?: link.durationSec,
             soldOut = product && (if (pagePrice != null || page.soldOut) page.soldOut else link.soldOut),
             priceApprox = product && pagePrice == null && link.priceApprox,
             inCart = product && link.inCart,
@@ -98,6 +120,24 @@ internal object LinkDetails {
     private fun pageOriginal(page: ScrapeResult?, price: String?): String? {
         val original = page?.originalPrice ?: return null
         return original.takeIf { price != null && PriceText.isHigher(original, price) }
+    }
+
+    private fun mapTitle(page: ScrapeResult?, url: String, domain: String): String =
+        TitleCleaner.shortTitle(page?.title, domain).takeIf { !page?.title.isNullOrBlank() && it.isNotBlank() }
+            ?: SmartInput.nameFrom(url).ifEmpty { page?.finalUrl?.let(SmartInput::nameFrom).orEmpty() }.ifEmpty { "Map" }
+
+    /** What [page] can fill in before Save is tapped; null = not found. */
+    fun peek(url: String, page: ScrapeResult): LinkPeek {
+        val link = fresh(url, page, userTitle = null, folderPath = null, now = 0)
+        val named = !page.title.isNullOrBlank() || link.isImage || link.kind == LinkKind.MAP
+        return LinkPeek(
+            title = link.title.takeIf { named },
+            imageUrl = link.imageUrl,
+            creatorName = page.authorName,
+            price = link.price,
+            brand = link.brand,
+            durationSec = link.durationSec,
+        )
     }
 
     /** Titles for pages without one (PARITY A23). */

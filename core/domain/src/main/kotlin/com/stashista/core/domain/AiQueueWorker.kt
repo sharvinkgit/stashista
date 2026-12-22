@@ -51,9 +51,9 @@ class AiQueueWorker(
 
     /** Null to go on; otherwise the time the run ends for. */
     private suspend fun runBatch(batch: List<QueuedAi>): Long? {
-        val rows = batch.mapNotNull { q -> links.get(q.item.linkId)?.takeIf { !it.userSorted && it.aiSortedAt == null }?.let { q to it } }
+        val rows = batch.mapNotNull { q -> links.get(q.item.linkId)?.takeIf { it.mayBeRead() && !it.userSorted && it.aiSortedAt == null }?.let { q to it } }
         val skipped = batch.map { it.item.linkId } - rows.map { it.first.item.linkId }.toSet()
-        if (skipped.isNotEmpty()) store.finish(skipped, AiJob.SORT) // deleted, sorted by the user or by AI meanwhile
+        if (skipped.isNotEmpty()) store.finish(skipped, AiJob.SORT) // deleted, not a web page, or sorted by the user or by AI meanwhile
         if (rows.isEmpty()) return null
         val known = folders.paths().toCollection(LinkedHashSet())
         val first = ask(rows) ?: return failedCall(rows)

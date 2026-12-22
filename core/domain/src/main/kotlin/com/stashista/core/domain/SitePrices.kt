@@ -299,7 +299,7 @@ class SitePrices(
         fun localRanges(all: List<LinkItem>): Map<String, SitePriceRange> {
             val byDomain = HashMap<String, MutableList<Pair<Double, String?>>>()
             for (link in all) {
-                if (link.category != LinkCategory.PRODUCT) continue
+                if (link.category != LinkCategory.PRODUCT || !link.mayBeRead()) continue
                 val amount = PriceText.amountOf(link.price)?.takeIf { it > 0.0 } ?: continue
                 val domain = domainKey(link.domain.ifBlank { link.url })
                 if (domain.isBlank()) continue

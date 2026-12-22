@@ -88,7 +88,7 @@ class CreatorResolver(
 
     /** Resolves the creator of a saved link and stores its ID on the link, keeping any edit made meanwhile. */
     suspend fun resolveForLink(linkId: Long, scraped: ScrapeResult? = null): Creator? {
-        val link = links.get(linkId)?.takeIf { it.category == LinkCategory.SOCIAL } ?: return null
+        val link = links.get(linkId)?.takeIf { it.category == LinkCategory.SOCIAL && it.mayBeRead() } ?: return null
         val creator = resolve(link.url, scraped) ?: return null
         if (link.creatorId != creator.id) links.mutate(linkId) { if (it.creatorId == creator.id) null else it.copy(creatorId = creator.id) }
         return creator
@@ -97,7 +97,7 @@ class CreatorResolver(
     /** Up to [limit] saved social links without a creator; those readable from the address alone go first. How many got one. */
     suspend fun resolveMissing(limit: Int = MISSING_PER_PASS): Int {
         val candidates = links.observeAll().first()
-            .filter { it.category == LinkCategory.SOCIAL && it.creatorId == null && supports(UrlUtils.socialAppFor(it.url)) }
+            .filter { it.category == LinkCategory.SOCIAL && it.mayBeRead() && it.creatorId == null && supports(UrlUtils.socialAppFor(it.url)) }
         val (local, remote) = candidates.partition { resolveLocal(it.url, null) != null }
         var resolved = 0
         for (link in local + remote.take(limit)) if (resolveForLink(link.id) != null) resolved++
