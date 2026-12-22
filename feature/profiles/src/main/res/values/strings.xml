@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coll_mine">My collections</string>
+    <string name="coll_received">Received collections</string>
+    <string name="coll_new">New collection</string>
+    <string name="coll_edit">Edit collection</string>
+    <string name="coll_none_title">No collection yet</string>
+    <string name="coll_none_body">A collection is a set of your links that you can share. You can have 3.</string>
+    <string name="coll_received_none_title">Nothing received yet</string>
+    <string name="coll_received_none_body">When someone sends you a collection file and you save it, it shows here.</string>
+    <string name="coll_from">From %1$s, %2$s</string>
+    <string name="coll_options">Options for %1$s</string>
+    <string name="coll_share">Share</string>
+    <string name="coll_edit_action">Edit</string>
+    <string name="coll_delete">Delete</string>
+    <string name="coll_delete_title">Delete this collection?</string>
+    <string name="coll_delete_mine">\"%1$s\" will be deleted. Your links stay saved.</string>
+    <string name="coll_delete_received">\"%1$s\" will be deleted. Links you copied stay saved.</string>
+    <string name="coll_keep">Keep it</string>
+    <string name="coll_failed">That did not work. Try again.</string>
+
+    <string name="coll_name">Name</string>
+    <string name="coll_about">About (optional)</string>
+    <string name="coll_picture_choose">Choose a picture</string>
+    <string name="coll_picture_remove">Remove picture</string>
+    <string name="coll_save">Save</string>
+
+    <plurals name="coll_links">
+        <item quantity="one">%d link</item>
+        <item quantity="other">%d links</item>
+    </plurals>
+    <plurals name="coll_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <string name="coll_by">From %1$s, saved %2$s</string>
+    <string name="coll_from_only">From %1$s</string>
+    <string name="coll_read_only">Read only</string>
+    <string name="coll_not_saved">Not saved yet</string>
+    <string name="coll_add_links">Add links</string>
+    <string name="coll_all_folders">All folders</string>
+    <string name="coll_leave_folder">Leave folder %1$s</string>
+    <string name="coll_folder_count">%1$s (%2$d)</string>
+    <string name="coll_empty_title">No links here</string>
+    <string name="coll_empty_body">Add some of your saved links to this collection.</string>
+    <string name="coll_load_pictures">Load pictures</string>
+    <string name="coll_load_pictures_note">Loading pictures goes to the internet. The sender may be able to tell.</string>
+    <string name="coll_tick">Choose %1$s</string>
+    <string name="coll_open">Open</string>
+    <string name="coll_share_link">Share %1$s</string>
+    <string name="coll_copy_all">Save all to my links</string>
+    <string name="coll_copy_some">Save %1$d to my links</string>
+    <string name="coll_copy_where">Where to save</string>
+    <string name="coll_copy_sort">Sort them for me</string>
+    <string name="coll_copy_choose">Choose a folder</string>
+    <string name="coll_copy_note">Folders deeper than 5 levels are joined at level 5.</string>
+    <string name="coll_copied_title">Saved to your links</string>
+    <string name="coll_copied">Added: %1$d. Already saved: %2$d.</string>
+    <string name="coll_to_collection">Add to a collection</string>
+    <string name="coll_done">Done</string>
+    <string name="coll_search">Search your links</string>
+    <string name="coll_add_none">There are no more web links to add.</string>
+    <string name="coll_add_some">Add %1$d</string>
+
+    <string name="share_title">Share</string>
+    <string name="share_sends">%1$s and %2$s will be sent.</string>
+    <plurals name="share_left_out">
+        <item quantity="one">%d thing is left out because it is not a web link.</item>
+        <item quantity="other">%d things are left out because they are not web links.</item>
+    </plurals>
+    <string name="share_not_locked">The file is not locked: anyone who gets it can read it.</string>
+    <string name="share_also">Also sent</string>
+    <string name="share_your_name">Your name: %1$s</string>
+    <string name="share_maker">Made by: %1$s</string>
+    <string name="share_collection_name">Collection name: %1$s</string>
+    <string name="share_about">About: %1$s</string>
+    <string name="share_photo">Include the picture</string>
+    <string name="share_folders">Folders</string>
+    <string name="share_no_folder">Links without a folder</string>
+    <string name="share_private">Check these first</string>
+    <string name="share_private_note">They are not sent unless you tick them.</string>
+    <string name="share_warn_secret">May contain a private code.</string>
+    <string name="share_warn_local">Points to a device on your own network.</string>
+    <string name="share_whatsapp">Send file by WhatsApp</string>
+    <string name="share_more">Send file with another app</string>
+    <string name="share_one_link">Send as one link</string>
+    <string name="share_making">Making the file</string>
+    <string name="share_nothing">Nothing is chosen, or the collection is gone.</string>
+    <string name="share_too_big">This is too big to share. Untick some folders.</string>
+    <string name="share_no_app">No app on this phone can send it.</string>
+    <string name="share_name_title">Your name</string>
+    <string name="share_name_body">People who get your links see this name.</string>
+    <string name="share_name_rule">3 to 20 letters, numbers, dot or underline.</string>
+    <string name="share_name_save">Save and send</string>
+
+    <string name="import_title">Received link</string>
+    <string name="import_unchecked">Someone shared this link. %1$s has not checked it.</string>
+    <string name="import_folder">Folder: %1$s</string>
+    <string name="import_create">Create \"%1$s\"</string>
+    <string name="import_choose">Choose one of my folders</string>
+    <string name="import_save">Save</string>
+    <string name="import_cancel">Do not save</string>
+    <string name="import_added">Added</string>
+    <string name="import_added_body">It is in your links.</string>
+    <string name="import_queued_body">It is saved. The page is read next.</string>
+    <string name="import_already">You already have this link.</string>
+    <string name="import_waiting">This link is already waiting to be read.</string>
+    <string name="import_failed">This link could not be saved.</string>
+    <string name="import_bad_title">Cannot open this</string>
+
+    <string name="file_title">Received file</string>
+    <string name="file_reading">Opening the file</string>
+    <string name="file_gone">Open the file again.</string>
+    <string name="file_library">Links from %1$s</string>
+    <string name="file_picture">It has a picture. It shows after you save.</string>
+    <string name="file_contains">%1$s and %2$s</string>
+    <plurals name="file_skipped">
+        <item quantity="one">%d link was skipped because it is not a web link.</item>
+        <item quantity="other">%d links were skipped because they are not web links.</item>
+    </plurals>
+    <string name="file_look">See the links and pick some</string>
+    <string name="file_save">Save as \"%1$s\"</string>
+    <string name="file_discard">Discard</string>
+    <string name="file_added_body">\"%1$s\" is in your received collections.</string>
+    <string name="file_open">Open it</string>
+</resources>
