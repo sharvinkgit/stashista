@@ -46,10 +46,10 @@ If you agree, the app sends these things to the AI companies named on the screen
 
 The app does not send your personal details, API keys, browsing history or shopping cart.
 
-The companies that receive this depend on the version and on your settings. AI companies other than Groq are asked for by name before anything is sent to them.
+The companies that receive this depend on the version and on your settings. Each company is named on the screen before you say yes, and the AI sorting page lets you switch off every company except Groq.
 
 - **Groq:** the app's built-in AI. Groq does not use this text to train its models. Groq may keep the text for up to 30 days to look into faults or abuse.
-- **Google Gemini:** part of the app's built-in AI. On Google's free plan, Google may use the text to improve its products, and people at Google may read it. The app tells you this before you say yes. If you want to avoid this, do not turn on AI, or use a paid key of your own.
+- **Google Gemini:** part of the app's built-in AI. On Google's free plan, Google may use the text to improve its products, and people at Google may read it. The app tells you this before you say yes. If you want to avoid this, do not turn on AI, or switch Google Gemini off on the AI sorting page.
 - **OpenRouter, with Decart as the model provider:** only if the build includes it. The app asks only for the provider that does not store or train on the text.
 - **Cloudflare Workers AI:** supported, but this version has no built-in key for it, so it gets nothing unless you add a key of your own. Cloudflare does not keep the text or train on it.
 
@@ -57,7 +57,7 @@ If you paste your own AI key, the text goes to that company under its own rules.
 
 ## Your own API keys
 
-Keys you paste are stored encrypted on your phone. The app shows only the last 4 characters and does not write keys to its logs. If you make a backup, your keys are in it, encrypted (see Backups).
+Keys you paste are stored encrypted on your phone. The app never shows a saved key again and does not write keys to its logs. If you make a backup, your keys are in it, encrypted (see Backups).
 
 ## Backups
 
