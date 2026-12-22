@@ -79,15 +79,15 @@ internal class ItemActions(
                 state.clearSelection()
                 say(text(R.string.menu_cart_added), text(R.string.menu_view_cart), state.viewCart)
             }
-            MenuRow.CART_REMOVE -> write { services.links.setInCart(ids, false); say(R.string.menu_cart_removed) }
+            MenuRow.CART_REMOVE -> write { services.links.setInCart(ids, false); state.clearSelection(); say(R.string.menu_cart_removed) }
             MenuRow.SEEN -> write { services.links.setSeen(ids, System.currentTimeMillis()) }
             MenuRow.NOT_SEEN -> write { services.links.setSeen(ids, null) }
             MenuRow.REMOVE_TAG -> if (tag != null) write { services.links.removeTag(ids, tag) }
             MenuRow.TO_SHOPPING -> write { services.links.setCategory(ids, LinkCategory.PRODUCT); say(R.string.menu_moved) }
             MenuRow.TO_OTHERS -> write { services.links.setCategory(ids, LinkCategory.WEBSITE); say(R.string.menu_moved) }
             MenuRow.REPROCESS -> write { report(services.pipeline.reprocess(one.id), R.string.menu_reading) }
-            MenuRow.ORDERED -> write { services.links.markOrdered(ids); say(R.string.menu_ordered) }
-            MenuRow.NOT_ORDERED -> write { services.links.unmarkOrdered(ids) }
+            MenuRow.ORDERED -> write { services.links.markOrdered(ids); state.clearSelection(); say(R.string.menu_ordered) }
+            MenuRow.NOT_ORDERED -> write { services.links.unmarkOrdered(ids); state.clearSelection(); say(R.string.menu_not_ordered) }
             MenuRow.REMOVE_FROM_COLLECTION -> write {
                 val source = state.source as? FolderSourceRef.MyProfile ?: return@write
                 services.profiles.removeLinks(source.id, ids)

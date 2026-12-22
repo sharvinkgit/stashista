@@ -1,5 +1,6 @@
 package com.stashista.feature.add
 
+import com.stashista.core.ui.shownTag
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
@@ -91,7 +92,7 @@ fun TagChips(tags: List<String>, chosen: Collection<String>, onToggle: (String) 
                 ) {
                     val ink = if (on) colors.onAction else colors.text
                     if (on) Icon(StashistaIcons.Check, null, Modifier.size(Sizes.filterChipIcon), tint = ink)
-                    Text(tag, color = ink, style = MaterialTheme.typography.labelMedium)
+                    Text(shownTag(tag), color = ink, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

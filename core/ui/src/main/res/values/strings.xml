@@ -1,33 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cancel">Cancel</string>
-    <string name="save">Save</string>
 
     <!-- Link actions -->
-    <string name="action_open">Open</string>
-    <string name="action_open_external">Open in external browser</string>
     <string name="action_share">Share</string>
     <string name="action_send_to_ai">Send to AI</string>
     <string name="action_move">Move to folder</string>
     <string name="action_add_to_folders">Add to other folders</string>
     <string name="action_remove_tag">Remove from %1$s</string>
-    <string name="action_to_products">Move to Products</string>
-    <string name="action_to_websites">Move to Websites</string>
-    <string name="action_edit_title">Edit title</string>
-    <string name="action_reprocess">Reprocess</string>
     <string name="action_refresh_price">Refresh price</string>
     <string name="action_add_cart">Add to cart</string>
     <string name="action_remove_cart">Remove from cart</string>
     <string name="action_mark_ordered">Mark as ordered</string>
     <string name="action_remove_orders">Remove from orders</string>
-    <string name="action_remove_profile">Remove from collection</string>
-    <string name="action_copy_library">Add to my library</string>
     <string name="action_delete">Delete</string>
-    <string name="link_actions_sheet">Actions for %1$s</string>
-    <string name="delete_link_title">Delete link?</string>
-    <string name="delete_link_body">“%1$s” moves to Recently removed. You can bring it back.</string>
-    <string name="edit_title_title">Edit title</string>
-    <string name="edit_title_label">Title</string>
 
     <!-- Folder picker -->
     <string name="picker_filter">Filter folders</string>
@@ -77,11 +63,6 @@
     </plurals>
 
     <!-- Selection -->
-    <plurals name="delete_links_title">
-        <item quantity="one">Delete %d link?</item>
-        <item quantity="other">Delete %d links?</item>
-    </plurals>
-    <string name="delete_links_body">They move to Recently removed. You can bring them back.</string>
     <plurals name="selection_count">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
@@ -109,7 +90,6 @@
     <string name="banner_already_saved">Already saved: %1$s</string>
     <string name="banner_stopped">Processing stopped: %1$s</string>
     <!-- Link actions added in Phase 4 -->
-    <string name="action_add_to_profile">Add to a collection</string>
 
     <!-- Avatar -->
     <string name="avatar_title">Draw your avatar</string>
@@ -159,4 +139,5 @@
     <string name="import_file_too_large">This file is too large to open safely.</string>
     <string name="import_file_damaged">This file is damaged. Ask the sender to share it again.</string>
     <string name="import_file_nothing">This file has no links the app can open.</string>
+    <string name="ai_can_be_wrong">AI can be wrong. The AI companies are not responsible for Link Nest.</string>
 </resources>

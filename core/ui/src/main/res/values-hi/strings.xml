@@ -1,31 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cancel">रहने दें</string>
-    <string name="save">सेव करें</string>
-    <string name="action_open">खोलें</string>
-    <string name="action_open_external">बाहर के ब्राउज़र में खोलें</string>
     <string name="action_share">शेयर करें</string>
     <string name="action_send_to_ai">AI को भेजें</string>
     <string name="action_move">फ़ोल्डर में ले जाएँ</string>
     <string name="action_add_to_folders">और फ़ोल्डर में भी रखें</string>
     <string name="action_remove_tag">%1$s से हटाएँ</string>
-    <string name="action_to_products">सामान में भेजें</string>
-    <string name="action_to_websites">वेबसाइट में भेजें</string>
-    <string name="action_edit_title">नाम बदलें</string>
-    <string name="action_reprocess">दोबारा पढ़ें</string>
     <string name="action_refresh_price">दाम दोबारा देखें</string>
     <string name="action_add_cart">कार्ट में डालें</string>
     <string name="action_remove_cart">कार्ट से निकालें</string>
     <string name="action_mark_ordered">ऑर्डर हो गया</string>
     <string name="action_remove_orders">ऑर्डर से हटाएँ</string>
-    <string name="action_remove_profile">कलेक्शन से हटाएँ</string>
-    <string name="action_copy_library">मेरे लिंक में जोड़ें</string>
     <string name="action_delete">डिलीट करें</string>
-    <string name="link_actions_sheet">%1$s के लिए विकल्प</string>
-    <string name="delete_link_title">लिंक डिलीट करें?</string>
-    <string name="delete_link_body">“%1$s” हाल में हटाए गए में चला जाएगा। आप इसे वापस ला सकते हैं।</string>
-    <string name="edit_title_title">नाम बदलें</string>
-    <string name="edit_title_label">नाम</string>
     <string name="picker_filter">फ़ोल्डर खोजें</string>
     <string name="picker_new_folder">नया फ़ोल्डर</string>
     <string name="picker_new_folder_in">%1$s में नया फ़ोल्डर</string>
@@ -69,11 +55,6 @@
         <item quantity="one">%d लिंक हमेशा के लिए डिलीट होगा।</item>
         <item quantity="other">%d लिंक हमेशा के लिए डिलीट होंगे।</item>
     </plurals>
-    <plurals name="delete_links_title">
-        <item quantity="one">%d लिंक डिलीट करें?</item>
-        <item quantity="other">%d लिंक डिलीट करें?</item>
-    </plurals>
-    <string name="delete_links_body">ये हाल में हटाए गए में चले जाएँगे। आप इन्हें वापस ला सकते हैं।</string>
     <plurals name="selection_count">
         <item quantity="one">%d चुना</item>
         <item quantity="other">%d चुने</item>
@@ -96,7 +77,6 @@
     <string name="banner_done_partial">%2$d में से %1$d हो गए – %3$d बाकी हैं (दोबारा करने के लिए “अभी करें” दबाएँ)</string>
     <string name="banner_already_saved">पहले से सेव है: %1$s</string>
     <string name="banner_stopped">काम रुक गया: %1$s</string>
-    <string name="action_add_to_profile">कलेक्शन में जोड़ें</string>
     <string name="avatar_title">अपना चेहरा बनाएँ</string>
     <string name="avatar_preview">बना हुआ चेहरा</string>
     <string name="avatar_done">हो गया</string>
@@ -137,4 +117,5 @@
     <string name="import_file_too_large">यह फ़ाइल इतनी बड़ी है कि इसे खोलना ठीक नहीं।</string>
     <string name="import_file_damaged">यह फ़ाइल खराब है। भेजने वाले से दोबारा शेयर करने को कहें।</string>
     <string name="import_file_nothing">इस फ़ाइल में ऐप के खोलने लायक कोई लिंक नहीं है।</string>
+    <string name="ai_can_be_wrong">AI से गलती हो सकती है। Link Nest की ज़िम्मेदारी AI कंपनियों की नहीं है।</string>
 </resources>

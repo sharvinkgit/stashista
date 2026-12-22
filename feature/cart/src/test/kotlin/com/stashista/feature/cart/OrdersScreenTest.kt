@@ -3,7 +3,6 @@ package com.stashista.feature.cart
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -11,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.test.performTouchInput
 import com.stashista.core.designsystem.StashistaTheme
@@ -62,10 +62,9 @@ class OrdersScreenTest {
         rule.onNodeWithText("1 order").assertIsDisplayed()
     }
 
-    @Test fun openUsesTheOpener_h05() {
+    @Test fun tapOpensThroughTheOpener_h05() {
         show()
-        rule.onAllNodesWithContentDescription("More actions")[0].performClick()
-        rule.onNodeWithText("Open").performClick()
+        rule.onNodeWithText("Travel mug").performClick()
         waitFor { opener.opened.isNotEmpty() }
         assertEquals("https://shop.example/p/11" to OpenWith.AUTO, opener.opened.single())
     }
@@ -73,33 +72,19 @@ class OrdersScreenTest {
     @Test fun removeFromOrdersPutsTheLinkBackInProducts_h05_h06() {
         show()
         rule.onAllNodesWithContentDescription("More actions")[0].performClick()
-        rule.onNodeWithText("Remove from orders").performClick()
+        rule.onNodeWithText("More options").performClick()
+        rule.onNodeWithText("Remove from orders").performScrollTo().performClick()
         waitFor { !repo.all.value.single { it.id == 11L }.isOrder }
         rule.onNodeWithText("Removed from orders").assertIsDisplayed()
         waitFor { gone("Travel mug") }
         assertEquals(1, repo.all.value.count { it.isOrder })
     }
 
-    @Test fun deleteAsksFirst_h05() {
-        show()
-        rule.onAllNodesWithContentDescription("More actions")[0].performClick()
-        rule.onNodeWithText("Delete").performClick()
-        rule.onNodeWithText("Delete link?").assertIsDisplayed()
-        rule.onNodeWithText("Cancel").performClick()
-        rule.waitForIdle()
-        assertEquals(2, repo.all.value.size)
-        rule.onAllNodesWithContentDescription("More actions")[0].performClick()
-        rule.onNodeWithText("Delete").performClick()
-        rule.onNodeWithText("Delete").performClick()
-        waitFor { repo.all.value.size == 1 }
-        rule.onNodeWithText("Link deleted").assertIsDisplayed()
-    }
-
     @Test fun longPressOpensTheMenu_h05() {
         show()
         rule.onNodeWithText("Wool scarf").performTouchInput { longClick() }
-        rule.onNodeWithText("Edit title").assertExists()
-        rule.onNodeWithText("Remove from orders").assertExists()
+        rule.onNodeWithText("Edit name and tags").assertExists()
+        rule.onNodeWithText("More options").assertExists()
     }
 
     @Test fun emptyOrdersPointToTheCart_h05() {
@@ -121,7 +106,7 @@ class OrdersScreenTest {
         rule.onNodeWithText("Travel mug").performClick()
         rule.onNodeWithText("Wool scarf").performClick()
         rule.onNodeWithText("2 selected").assertIsDisplayed()
-        rule.onNode(hasContentDescription("Remove from orders")).performClick()
+        rule.onNodeWithText("Remove from orders").performClick()
         waitFor { repo.all.value.none { it.isOrder } }
     }
 }

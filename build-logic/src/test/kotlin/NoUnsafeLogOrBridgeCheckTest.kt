@@ -41,6 +41,8 @@ class NoUnsafeLogOrBridgeCheckTest {
         assertEquals(1, found(main, "webView.addJavascriptInterface(bridge, \"app\")").size)
         assertEquals(1, found("x/feature/browser/src/test/kotlin/T.kt", "view.addJavascriptInterface(o, \"n\")").size)
         assertEquals(1, found("x/${UnsafeCalls.ANDROID_LOG_SINK}", "addJavascriptInterface").size)
+        assertEquals(1, found(main, "WebViewCompat.addWebMessageListener(view, \"app\", all, l)").size)
+        assertEquals(0, found("x/${UnsafeCalls.FILL_WORLD}", "WebViewCompat.addWebMessageListener(view, \"app\", all, world, l)").size)
     }
 
     @Test

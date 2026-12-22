@@ -34,6 +34,55 @@ internal fun appFolderRes(path: String): Int? {
     }
 }
 
+private val BUILT_IN_TAGS: Map<String, Int> = mapOf(
+    "Saree" to R.string.tag_saree,
+    "Kurta" to R.string.tag_kurta,
+    "Set" to R.string.tag_set,
+    "Shoes" to R.string.tag_shoes,
+    "T-shirt" to R.string.tag_tshirt,
+    "Makeup" to R.string.tag_makeup,
+    "Skincare" to R.string.tag_skincare,
+    "Lamp" to R.string.tag_lamp,
+    "Decor" to R.string.tag_decor,
+    "Audio" to R.string.tag_audio,
+    "Tech" to R.string.tag_tech,
+    "Kitchen" to R.string.tag_kitchen,
+    "Storage" to R.string.tag_storage,
+    "Study" to R.string.tag_study,
+    "Bottle" to R.string.tag_bottle,
+    "Bedroom" to R.string.tag_bedroom,
+    "Bathroom" to R.string.tag_bathroom,
+    "Fitness" to R.string.tag_fitness,
+    "Yoga" to R.string.tag_yoga,
+    "Party" to R.string.tag_party,
+    "Festive" to R.string.tag_festive,
+    "Daily" to R.string.tag_daily,
+    "Gift" to R.string.tag_gift,
+    "Winter" to R.string.tag_winter,
+    "Travel" to R.string.tag_travel,
+    "Office" to R.string.tag_office,
+    "Puja" to R.string.tag_puja,
+    "Gym" to R.string.tag_gym,
+    "Recipes" to R.string.tag_recipes,
+    "Fashion" to R.string.tag_fashion,
+    "Beauty" to R.string.tag_beauty,
+    "Finance" to R.string.tag_finance,
+    "Music" to R.string.tag_music,
+    "Education" to R.string.tag_education,
+    "Programming" to R.string.tag_programming,
+    "Home" to R.string.tag_home,
+    "Comedy" to R.string.tag_comedy,
+    "Pets" to R.string.tag_pets,
+)
+
+/** The words for a tag the app itself suggests; null = the person's own, which is shown as typed. */
+@StringRes
+fun tagRes(name: String): Int? = BUILT_IN_TAGS[name]
+
+/** A tag in the language of the screen. Only for showing: the folder keeps its English name. */
+@Composable
+fun shownTag(name: String): String = tagRes(name)?.let { stringResource(it) } ?: name
+
 /** The name of the folder at [path]. */
 @Composable
 fun shownFolderName(path: String, name: String = path.substringAfterLast('/')): String =

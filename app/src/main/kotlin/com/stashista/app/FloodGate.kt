@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.stashista.core.ui.TITLE_CUT
 import com.stashista.core.model.SafeLog
 import com.stashista.core.model.SavePipeline
 import com.stashista.core.model.SaveRequest
@@ -95,7 +96,7 @@ class IncomingBox(
             toast = when (result) {
                 SaveResult.Queued, is SaveResult.Saved ->
                     ToastMessage(context.getString(R.string.incoming_saving), context.getString(UiR.string.menu_undo)) { undo(link.url, since) }
-                is SaveResult.AlreadySaved -> ToastMessage(context.getString(R.string.incoming_already_saved, result.title))
+                is SaveResult.AlreadySaved -> ToastMessage(context.getString(R.string.incoming_already_saved, result.title.take(TITLE_CUT)))
                 SaveResult.AlreadyWaiting -> ToastMessage(context.getString(R.string.incoming_already_waiting))
                 SaveResult.NotALink -> ToastMessage(context.getString(R.string.incoming_no_link))
                 is SaveResult.Failed, null -> ToastMessage(context.getString(R.string.incoming_failed))

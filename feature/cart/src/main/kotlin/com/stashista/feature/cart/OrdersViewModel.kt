@@ -1,6 +1,5 @@
 package com.stashista.feature.cart
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.LinkItem
@@ -17,8 +16,7 @@ internal interface OrdersActions : LinkOps
 
 /** Orders, newest first (the repository sorts them). */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class OrdersViewModel(services: AppServices, saved: SavedStateHandle = SavedStateHandle()) :
-    LinkOpsViewModel(services, saved), OrdersActions {
+internal class OrdersViewModel(services: AppServices) : LinkOpsViewModel(services), OrdersActions {
     private val reload = MutableStateFlow(0)
 
     val orders: StateFlow<Load<List<LinkItem>>> = reload

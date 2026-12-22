@@ -11,8 +11,11 @@
 
     <string name="settings_applock">ॲप लॉक</string>
     <string name="settings_applock_hint">ॲप उघडताना तुमचा अंगठ्याचा ठसा किंवा PIN विचारतं</string>
+    <string name="settings_applock_on">ॲप लॉक लावा</string>
+    <string name="settings_applock_off">ॲप लॉक काढा</string>
+    <string name="settings_applock_none">आधी फोनच्या सेटिंगमध्ये PIN किंवा अंगठ्याचा ठसा लावा.</string>
     <string name="settings_hide_recents">अलीकडच्या ॲपमध्ये लपवा</string>
-    <string name="settings_hide_recents_hint">उघड्या ॲपच्या यादीत हे ॲप दिसत नाही</string>
+    <string name="settings_hide_recents_hint">उघड्या ॲपच्या यादीत या ॲपमधलं काही दिसत नाही</string>
     <string name="settings_delete">डिलीट</string>
 
     <string name="backup_title">एक कॉपी ठेवा</string>

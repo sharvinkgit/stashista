@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -98,6 +99,17 @@ class FoldersScreenTest {
         assertEquals(listOf("openFolders(Library, Cooking)"), nav.calls)
     }
 
+    @Test fun thePageSplitsProductsFromLinksAndNarrowsToASubfolder_d24_d26() {
+        val mixed = library + link(5, "Pan", "Cooking", LinkCategory.PRODUCT)
+        showPage(services(links = mixed), "Cooking")
+        rule.onNodeWithText("Products · 1").assertExists()
+        rule.onNodeWithText("Links · 3").assertExists()
+        rule.onNodeWithContentDescription("Subfolder, All").performClick()
+        rule.onNodeWithText("Desserts (1)").performClick()
+        rule.onNodeWithText("Links · 1").assertExists()
+        rule.onNodeWithText("Products · 1").assertDoesNotExist()
+    }
+
     @Test fun aUsersFolderOpensTheCreatorListInsteadOfAFolder_i11() {
         val tree = FolderTree(
             listOf(
@@ -134,6 +146,21 @@ class FoldersScreenTest {
         rule.onNode(nameField).performTextReplacement("a/b")
         rule.onNodeWithText("Create").performClick()
         rule.onNodeWithText("A name can't contain “/”. Create a subfolder instead.").assertIsDisplayed()
+    }
+
+    @Test fun theRenameDialogSurvivesRotationAndSaysRenamed_d17() {
+        val services = services("Cooking/Desserts" to FolderOrigin.USER)
+        val rotation = StateRestorationTester(rule)
+        rotation.setContent { StashistaTheme { CompositionLocalProvider(LocalAppServices provides services) { FoldersScreen(services, nav) } } }
+        await("Show empty folders")
+        rule.onNodeWithContentDescription("Expand Cooking").performClick()
+        rule.onNodeWithContentDescription("Menu for Desserts").performClick()
+        rule.onNodeWithText("Rename").performClick()
+        rotation.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Rename folder").assertExists() // still open, on the same folder
+        rule.onNode(nameField).performTextReplacement("Sweets")
+        rule.onNodeWithText("Rename").performClick()
+        await("Renamed to “Sweets”")
     }
 
     @Test fun deleteAsksFirstThenRemovesTheFolderKeepingLinks_d13_d15() {

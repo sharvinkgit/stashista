@@ -219,6 +219,13 @@ class NavigatorRoutesTest {
         assertEquals(listOf("add x", "edit 3"), said)
     }
 
+    @Test fun backFromAnInnerPageWithNothingBehindGoesHome_f21() {
+        start()
+        rule.runOnUiThread { controller.navigate(FolderPageRoute("Cooking")) { popUpTo(HomeRoute) { inclusive = true } } }
+        go({}, "folder Cooking")
+        go({ nav.back() }, "home false")
+    }
+
     @Test fun aListAskedForFromHomeShowsOnHomeAndFromElsewhereOnItsTab() {
         start()
         go({ nav.openShelf(Shelf.SHOPPING, ShelfFilter(query = "cup")) }, "home true")

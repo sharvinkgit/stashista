@@ -1,5 +1,6 @@
 package com.stashista.feature.products
 
+import com.stashista.core.ui.shownTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -375,6 +376,8 @@ private fun Shopping(services: AppServices, nav: AppNavigator, vm: ProductsViewM
     }
 }
 
+private val TAG_FACETS = setOf(Facet.TAGS, Facet.TYPE, Facet.OCCASION, Facet.MORE_TAGS)
+
 /** The fixed English labels of `ShelfQuery`, translated. Names of shops, brands and tags pass through. */
 @Composable
 private fun coreLabel(value: String): String {
@@ -414,7 +417,7 @@ private fun Chips(
     ChipRow {
         FilterChip(stringResource(sortName(filter.sort)), onSort, icon = StashistaIcons.Sort, trailing = StashistaIcons.ChevronDown)
         if (tag != null) {
-            FilterChip(tag, onRemoveTag, selected = true, trailing = StashistaIcons.Close, spoken = stringResource(R.string.products_remove_tag, tag))
+            FilterChip(shownTag(tag), onRemoveTag, selected = true, trailing = StashistaIcons.Close, spoken = stringResource(R.string.products_remove_tag, shownTag(tag)))
         }
         FACETS.forEach { (facet, icon) ->
             val picked = filter.picks[facet]?.size ?: 0
@@ -445,11 +448,12 @@ private fun LazyListScope.allProducts(
 ) {
     item(key = "heading") {
         // With one filter alone, what was picked is the heading.
-        val one = filter.picks.values.singleOrNull()?.singleOrNull()
+        val only = filter.picks.entries.singleOrNull()
+        val one = only?.value?.singleOrNull()
         val count = list.items.size
         val filtered = filter.picks.isNotEmpty() || filter.favourites || filter.minPrice != null || filter.maxPrice != null
         HeadingRow(
-            if (one != null) coreLabel(one) else stringResource(R.string.products_heading),
+            if (one != null) { if (only.key in TAG_FACETS) shownTag(one) else coreLabel(one) } else stringResource(R.string.products_heading),
             count = pluralStringResource(R.plurals.products_count, count, count),
             onClear = onClear.takeIf { filtered },
         )
@@ -517,12 +521,13 @@ private fun NoMatch(holder: ShelfHolder, nav: AppNavigator, query: String, onCle
 private fun LazyListScope.tiles(
     groups: List<Group>,
     icon: (String) -> androidx.compose.ui.graphics.vector.ImageVector?,
+    name: @Composable (String) -> String = { coreLabel(it) },
     onPick: (String) -> Unit,
 ) {
     // Prefixed: a shop or brand may be called like one of the list's own keys.
     cardRows(groups, 2, { "group:" + it.name }, gap = 10.dp) { group ->
         GroupTile(
-            coreLabel(group.name),
+            name(group.name),
             pluralStringResource(R.plurals.products_count, group.links.size, group.links.size),
             remember(group) { group.links.asSequence().mapNotNull { it.imageUrl }.take(4).toList() },
             { onPick(group.name) },
@@ -540,7 +545,7 @@ private fun LazyListScope.tagTiles(tags: List<Group>, onPick: (String) -> Unit) 
     item(key = "heading") {
         HeadingRow(stringResource(R.string.products_top_tags), count = pluralStringResource(R.plurals.products_tag_count, tags.size, tags.size))
     }
-    tiles(tags.take(TOP_TAGS), { null }, onPick)
+    tiles(tags.take(TOP_TAGS), { null }, { shownTag(it) }, onPick)
     val more = tags.drop(TOP_TAGS).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     if (more.isEmpty()) return
     item(key = "moreTitle") {
@@ -555,7 +560,7 @@ private fun LazyListScope.tagTiles(tags: List<Group>, onPick: (String) -> Unit) 
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            more.forEach { SourceChip("${it.name}  ${it.links.size}", false, { onPick(it.name) }) }
+            more.forEach { SourceChip("${shownTag(it.name)}  ${it.links.size}", false, { onPick(it.name) }) }
         }
     }
 }

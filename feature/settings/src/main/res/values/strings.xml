@@ -114,6 +114,8 @@
 
     <string name="about_version">Version %1$s</string>
     <string name="about_made_by">Made by Kandregula Sharvin</string>
+    <string name="about_new">What\'s new</string>
+    <string name="about_new_points">• A new look, with Videos, Shopping and Others.\n• You can lock the app with your phone\'s screen lock.\n• The app speaks Hindi and Marathi.</string>
     <string name="about_licences">Licences</string>
     <string name="about_open_keys">Open the key page</string>
     <plurals name="about_taps_left">

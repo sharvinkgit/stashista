@@ -51,6 +51,7 @@
     <string name="menu_moved">हलवलं</string>
     <string name="menu_added_folders">फोल्डरमध्ये जोडलं</string>
     <string name="menu_ordered">ऑर्डर केलं म्हणून खूण केली</string>
+    <string name="menu_not_ordered">ऑर्डरमधून काढलं</string>
     <string name="menu_saved_to_links">तुमच्या लिंकमध्ये जोडलं</string>
     <string name="menu_sent_ai">AI ला पाठवलं</string>
     <string name="menu_reading">पान पुन्हा वाचत आहे</string>

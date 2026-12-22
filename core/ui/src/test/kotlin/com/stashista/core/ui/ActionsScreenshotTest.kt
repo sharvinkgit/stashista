@@ -19,11 +19,9 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.FolderDeleteImpact
-import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.ProcessingNotice
 import com.stashista.core.model.ProcessingState
-import com.stashista.core.model.SelectionState
-import com.stashista.core.model.SourceAbility
+import com.stashista.core.ui.shell.WaitingStrip
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,11 +33,6 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w360dp-h3000dp-mdpi")
 class ActionsScreenshotTest {
-
-    @Test fun sheet_light_1x() = shot("sheet", false, 1f) { Sheet() }
-    @Test fun sheet_dark_1x() = shot("sheet", true, 1f) { Sheet() }
-    @Test fun sheet_light_2x() = shot("sheet", false, 2f) { Sheet() }
-    @Test fun sheet_dark_2x() = shot("sheet", true, 2f) { Sheet() }
 
     @Test fun dialogs_light_1x() = shot("dialogs", false, 1f) { Dialogs() }
     @Test fun dialogs_dark_1x() = shot("dialogs", true, 1f) { Dialogs() }
@@ -73,20 +66,11 @@ class ActionsScreenshotTest {
     }
 }
 
-private val product = sampleLink(2, "Steel pressure cooker 5 litre induction base", "https://www.amazon.in/dp/1", "amazon.in", LinkCategory.PRODUCT, "Shopping/Kitchen")
-
-@Composable
-private fun Sheet() {
-    val actions = linkActionsFor(product, SourceAbility.entries.toSet(), tag = "Cooking")
-    LinkActionsContent(product, actions, "Cooking") {}
-}
-
 @Composable
 private fun Dialogs() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
         FolderNamePanel("Cooking", listOf("Soups"), {}, {})
         FolderDeletePanel("Cooking/South Indian", FolderDeleteImpact(2, 12, 4), {}, {})
-        DeleteLinkPanel(product.title, {}, {})
     }
 }
 
@@ -103,9 +87,8 @@ private fun Picker() {
 @Composable
 private fun Bars() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-        SelectionTopBar(SelectionState(setOf(1, 2, 3)), 9, selectionActionsFor(SourceAbility.entries.toSet()), {}, {}, {})
-        ProcessingBanner(ProcessingState(running = true, current = 3, total = 7), 4, {}, {})
-        ProcessingBanner(ProcessingState(), 3, {}, {})
-        ProcessingBanner(ProcessingState(notice = ProcessingNotice.Done(1, 2, 3)), 3, {}, {})
+        WaitingStrip(ProcessingState(running = true, current = 3, total = 7), 4, {}, {})
+        WaitingStrip(ProcessingState(), 3, {}, {})
+        WaitingStrip(ProcessingState(notice = ProcessingNotice.Done(1, 2, 3)), 3, {}, {})
     }
 }

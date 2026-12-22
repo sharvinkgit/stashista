@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 /** [personal] opens the personal-details page first, [howToSave] the How to save page (`AppNavigator.openHowToSave`), [backup] Keep a copy. */
 data class SettingsRoute(val personal: Boolean = false, val howToSave: Boolean = false, val backup: Boolean = false)
 
-/** [appLockReady]: :app passes true once it really locks and hides the app (T6-13); until then the two rows are not shown. */
+/** [appLockReady]: :app passes true because it really locks and hides the app; without it the two rows are not shown. */
 fun NavGraphBuilder.settingsGraph(services: AppServices, nav: AppNavigator, appLockReady: Boolean = false) {
     composable<SettingsRoute> {
         val route = it.toRoute<SettingsRoute>()

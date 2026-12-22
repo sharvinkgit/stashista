@@ -11,6 +11,10 @@ object TagNames {
     private val APP_ROOTS = setOf("social", "shopping", "shopping/products", "websites", "maps", "phone numbers", "emails", "files")
     private val APP_SUBFOLDERS = setOf("reels", "users", "channels")
 
+    /** The word a built-in tag is shown as, so that search finds it too. :app sets it; nothing is stored. */
+    @Volatile
+    var shownAs: (String) -> String? = { null }
+
     /** Main folder last; folders the app makes for itself are left out. */
     fun of(link: LinkItem): List<String> {
         val paths = link.tags.map { it.folderPath } + link.folderPath

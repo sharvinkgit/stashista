@@ -12,11 +12,15 @@ import java.io.File
 /**
  * SECURITY_PLAN 6.3 and 8. Logging goes through `SafeLog` only: `android.util.Log`, `println`, `print`, `System.out`,
  * `System.err` and `printStackTrace` are banned outside tests and the one Android sink. `addJavascriptInterface` is
- * banned everywhere: the browser has no JavaScript bridge. Comment lines are skipped.
+ * banned everywhere: the browser has no JavaScript bridge. `addWebMessageListener` is one too, except in the one file that keeps it
+ * in a JavaScript world pages cannot reach. Comment lines are skipped.
  */
 object UnsafeCalls {
     /** The only file allowed to call `android.util.Log`, wired in `:app`. */
     const val ANDROID_LOG_SINK = "app/src/main/kotlin/com/stashista/app/AndroidLogSink.kt"
+
+    /** The only file allowed to call `addWebMessageListener`. */
+    const val FILL_WORLD = "feature/browser/src/main/kotlin/com/stashista/feature/browser/WebViewFillPage.kt"
 
     private val logging = listOf(
         Regex("""\bandroid\.util\.(Log\b|\*)""") to "android.util.Log",
@@ -26,6 +30,7 @@ object UnsafeCalls {
         Regex("""\bprintStackTrace\b""") to "printStackTrace",
     )
     private val bridge = Regex("""\baddJavascriptInterface\b""")
+    private val listener = Regex("""\baddWebMessageListener\b""")
     private val testSource = Regex("""/src/(test|androidTest)[^/]*/""")
 
     /** "path:line: uses X" for each banned call in [text]. [path] uses `/`. */
@@ -36,6 +41,7 @@ object UnsafeCalls {
             if (code.startsWith("//") || code.startsWith("*") || code.startsWith("/*")) return@flatMapIndexed emptyList()
             val found = buildList {
                 if (bridge.containsMatchIn(line)) add("addJavascriptInterface (no JavaScript bridge, SECURITY_PLAN 8)")
+                if (listener.containsMatchIn(line) && !path.endsWith(FILL_WORLD)) add("addWebMessageListener (no JavaScript bridge, SECURITY_PLAN 8)")
                 if (!loggingAllowed) logging.filter { it.first.containsMatchIn(line) }.forEach { add("${it.second} (use SafeLog)") }
             }
             found.map { "$path:${index + 1}: uses $it" }

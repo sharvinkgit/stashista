@@ -1,6 +1,7 @@
 package com.stashista.feature.browser
 
 import android.annotation.SuppressLint
+import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -188,6 +189,16 @@ internal class BrowserChromeClient(
 
     override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message?): Boolean = false
 }
+
+/**
+ * What a page's file field gets: only files of other apps. The app that answered the picker is not trusted either: it could name our own
+ * database (`file:`) or a kept file, which this process may read, and the page would then upload it (threat T5).
+ */
+internal fun filesForPage(context: Context, picked: Array<Uri>?): Array<Uri>? = picked?.filter { uri ->
+    val owner = uri.authority?.substringAfterLast('@').orEmpty() // "0@authority" names a user
+    uri.scheme == ContentResolver.SCHEME_CONTENT && owner.isNotEmpty() && !owner.startsWith(context.packageName) &&
+        context.packageManager.resolveContentProvider(owner, 0)?.packageName != context.packageName
+}?.toTypedArray()?.takeIf { it.isNotEmpty() }
 
 @SuppressLint("ClickableViewAccessibility")
 internal fun createBrowserWebView(context: Context): WebView = WebView(context).apply {

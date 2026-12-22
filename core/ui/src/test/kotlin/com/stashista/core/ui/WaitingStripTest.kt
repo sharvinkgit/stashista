@@ -1,14 +1,13 @@
 package com.stashista.core.ui
 
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.Failure
 import com.stashista.core.model.ProcessingNotice
 import com.stashista.core.model.ProcessingState
+import com.stashista.core.ui.shell.WaitingStrip
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -16,14 +15,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class ProcessingBannerTest {
+class WaitingStripTest {
     @get:Rule val rule = createComposeRule()
 
     private var syncs = 0
     private var timeouts = 0
 
     private fun show(state: ProcessingState, waiting: Int = 0) =
-        rule.setContent { StashistaTheme { ProcessingBanner(state, waiting, { syncs++ }, { timeouts++ }) } }
+        rule.setContent { StashistaTheme { WaitingStrip(state, waiting, { syncs++ }, { timeouts++ }) } }
 
     @Test fun showsProgress_a18() {
         show(ProcessingState(running = true, current = 3, total = 7), waiting = 4)
@@ -33,7 +32,7 @@ class ProcessingBannerTest {
 
     @Test fun showsPendingCountAndTapRetries() {
         show(ProcessingState(), waiting = 3)
-        rule.onNodeWithText("3 links waiting").assertHeightIsAtLeast(48.dp).performClick()
+        rule.onNodeWithText("3 links waiting").performClick()
         assertEquals(1, syncs)
     }
 

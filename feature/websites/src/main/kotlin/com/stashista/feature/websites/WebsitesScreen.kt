@@ -1,5 +1,7 @@
 package com.stashista.feature.websites
 
+import com.stashista.core.ui.shownTag
+import com.stashista.core.ui.cards.filterMotion
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -247,7 +249,7 @@ private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewMod
                     else -> {
                         item(key = "heading") {
                             HeadingRow(
-                                tag ?: TYPES.firstOrNull { it.first == type }?.let { stringResource(it.second) }
+                                tag?.let { shownTag(it) } ?: TYPES.firstOrNull { it.first == type }?.let { stringResource(it.second) }
                                     ?: stringResource(R.string.websites_heading),
                                 count = pluralStringResource(R.plurals.websites_count, items.size, items.size),
                                 onClear = ::clearAll.takeIf { filtered },
@@ -283,7 +285,7 @@ private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewMod
                                     holder.pickTag(name, ScrollPlace(scroll.firstVisibleItemIndex, scroll.firstVisibleItemScrollOffset))
                                     top()
                                 },
-                                modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap)
+                                modifier = filterMotion().padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap)
                                     .newItemGlow(link.id == glow) { glow = null },
                                 selected = link.id in menu.selection.selectedIds,
                                 detail = detailOf(link, badge),

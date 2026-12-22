@@ -51,6 +51,7 @@
     <string name="menu_moved">Moved</string>
     <string name="menu_added_folders">Added to folders</string>
     <string name="menu_ordered">Marked as ordered</string>
+    <string name="menu_not_ordered">Removed from orders</string>
     <string name="menu_saved_to_links">Added to your links</string>
     <string name="menu_sent_ai">Sent to AI</string>
     <string name="menu_reading">Reading the page again</string>

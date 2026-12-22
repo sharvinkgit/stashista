@@ -42,6 +42,7 @@ internal sealed interface SettingsNotice {
     data class RecheckDone(val fixed: Int) : SettingsNotice
     data class RecheckFailed(val reason: Failure) : SettingsNotice
     data object SaveFailed : SettingsNotice
+    data object NoScreenLock : SettingsNotice
 }
 
 internal interface SettingsActions {

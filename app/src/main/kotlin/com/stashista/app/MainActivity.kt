@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         }
         container.start()
         val services = container.services
+        hideInRecents(services.settings.settings)
         // Keeps the splash screen until settings are read, so the theme does not flash.
         splash.setKeepOnScreenCondition { services.settings.settings.value == null || firstStart == null }
         lifecycleScope.launch { firstStart = needsFirstStart(applicationContext, services) }
@@ -66,10 +67,28 @@ class MainActivity : ComponentActivity() {
             settings?.let {
                 StashistaApp(
                     services, it, container.imageLoader, firstStart, onFirstStartDone = { firstStart = false }, container.photosDir,
-                    container.incoming,
+                    container.incoming, container.appLock,
                 ) { opener -> container.browserOpener = opener }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // With the lock off the app stays open, so that switching it on does not lock at once.
+        if (!app.newerData && container.services.settings.settings.value?.appLock != false) container.appLock.returned()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!app.newerData && !isChangingConfigurations) container.appLock.left()
+    }
+
+    @Deprecated("Android's own way to hand over results; the pages use launchers")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (app.newerData) super.onActivityResult(requestCode, resultCode, data)
+        else container.appLock.deliver { super.onActivityResult(requestCode, resultCode, data) }
     }
 
     override fun onNewIntent(intent: Intent) {

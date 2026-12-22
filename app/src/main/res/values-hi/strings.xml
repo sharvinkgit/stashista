@@ -25,6 +25,11 @@
     </plurals>
     <string name="flood_keep">रख लें</string>
     <string name="flood_drop">न रखें</string>
+    <string name="lock_title">%1$s पर ताला लगा है</string>
+    <string name="lock_ask">%1$s खोलें</string>
+    <string name="lock_open">ताला खोलें</string>
+    <string name="lock_waiting">इस ऐप में कुछ भेजा गया है। देखने के लिए ताला खोलें।</string>
+    <string name="lock_off">ऐप का ताला हट गया है, क्योंकि इस फ़ोन पर अब स्क्रीन लॉक नहीं है।</string>
     <string name="too_new_title">%1$s को अपडेट करें</string>
     <string name="too_new_body">आपके लिंक इस ऐप के नए वर्शन से सेव हुए थे। कुछ भी बदला या डिलीट नहीं हुआ है। उन्हें देखने के लिए नया वर्शन इंस्टॉल करें।</string>
 </resources>

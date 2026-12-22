@@ -1,5 +1,6 @@
 package com.stashista.feature.home
 
+import com.stashista.core.ui.shownTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -413,12 +414,12 @@ private fun Controls(
                 )
                 ui.tag?.let { tag ->
                     FilterChip(
-                        tag,
+                        shownTag(tag),
                         removeTag,
                         selected = true,
                         icon = StashistaIcons.Tag,
                         trailing = StashistaIcons.Close,
-                        spoken = stringResource(R.string.home_remove_tag, tag),
+                        spoken = stringResource(R.string.home_remove_tag, shownTag(tag)),
                     )
                 }
                 if (ui.shelf == Shelf.VIDEOS) {
@@ -491,7 +492,7 @@ private fun chipIcon(shelf: Shelf, name: String): ImageVector = when (name) {
 private fun LazyListScope.heading(ui: ShelfUi, list: ShelfList, onClear: () -> Unit) {
     item(key = "heading") {
         HeadingRow(
-            ui.tag ?: ui.source?.let { sourceLabel(it) } ?: stringResource(
+            ui.tag?.let { shownTag(it) } ?: ui.source?.let { sourceLabel(it) } ?: stringResource(
                 when (ui.shelf) {
                     Shelf.VIDEOS -> R.string.home_all_videos
                     Shelf.SHOPPING -> R.string.home_all_shopping

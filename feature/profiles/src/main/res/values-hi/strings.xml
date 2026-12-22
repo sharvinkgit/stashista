@@ -116,4 +116,5 @@
     <string name="file_discard">रहने दें</string>
     <string name="file_added_body">“%1$s” आपके मिले हुए कलेक्शन में है।</string>
     <string name="file_open">खोलें</string>
+    <string name="coll_import_file">मिली हुई फ़ाइल खोलें</string>
 </resources>

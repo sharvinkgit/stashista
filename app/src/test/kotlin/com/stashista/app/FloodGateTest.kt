@@ -1,5 +1,8 @@
 package com.stashista.app
 
+import com.stashista.core.model.SaveResult
+import com.stashista.core.model.SaveRequest
+import com.stashista.core.model.SavePipeline
 import com.stashista.core.model.SaveSource
 import com.stashista.core.model.fake.FakePendingRepository
 import com.stashista.core.model.fake.FakeSavePipeline
@@ -69,5 +72,15 @@ class FloodGateTest {
         box.toast!!.onAction()
         assertEquals(0, waiting().size)
         assertEquals("Not saved", box.toast!!.text)
+    }
+
+    @Test fun openWithCutsALongTitleTo60_a13() {
+        val known = object : SavePipeline by pipeline {
+            override suspend fun submit(request: SaveRequest) = SaveResult.AlreadySaved(1, "x".repeat(60) + "tail")
+        }
+        val box = IncomingBox(RuntimeEnvironment.getApplication(), CoroutineScope(Dispatchers.Unconfined), known)
+        box.openWith(link(1).copy(source = SaveSource.OPEN_WITH))
+        assertTrue(box.toast!!.text.contains("x".repeat(60)))
+        assertFalse(box.toast!!.text.contains("tail"))
     }
 }

@@ -42,20 +42,9 @@
     </plurals>
     <string name="orders_ordered">ऑर्डर केली %1$s</string>
     <string name="orders_more">आणखी पर्याय</string>
-    <string name="orders_open">उघडा</string>
-    <string name="orders_remove">ऑर्डरमधून काढा</string>
-    <string name="orders_removed">ऑर्डरमधून काढलं</string>
-    <string name="orders_delete">डिलीट करा</string>
-    <string name="orders_deleted">लिंक डिलीट झाली</string>
-    <string name="orders_delete_title">लिंक डिलीट करायची?</string>
-    <string name="orders_delete_body">\"%1$s\" तुमच्या संग्रहातून काढली जाईल.</string>
     <string name="orders_error">ऑर्डर लोड झाल्या नाहीत.</string>
     <string name="orders_empty_title">अजून एकही ऑर्डर नाही.</string>
     <string name="orders_empty_body">कार्टमधून चेकआउट केलेल्या किंवा ऑर्डर केली अशी खूण केलेल्या वस्तू इथे दिसतात.</string>
     <string name="orders_empty_action">कार्ट उघडा</string>
 
-    <string name="links_move_title">फोल्डरमध्ये हलवा</string>
-    <string name="links_move_confirm">हलवा</string>
-    <string name="links_tags_title">इतर फोल्डरमध्ये जोडा</string>
-    <string name="links_tags_confirm">जोडा</string>
 </resources>
