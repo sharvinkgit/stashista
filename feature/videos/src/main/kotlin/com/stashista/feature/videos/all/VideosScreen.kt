@@ -81,6 +81,7 @@ import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.ChipRow
 import com.stashista.core.ui.shell.FilterChip
+import com.stashista.core.ui.shell.HeaderPicture
 import com.stashista.core.ui.shell.HeadingRow
 import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.PlainSheet
@@ -131,6 +132,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
 
     val problem = vm.problem.collectAsStateWithLifecycle().value
 
+    val me = services.settings.settings.collectAsStateWithLifecycle().value
     val menu = rememberItemMenuState()
     val scroll = rememberLazyListState()
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
@@ -182,6 +184,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator) {
                                 onRefresh = vm::refresh,
                                 onProfile = nav::openProfilePage,
                                 refreshing = processing.running,
+                                picture = { HeaderPicture(me) },
                             )
                         }
                     }

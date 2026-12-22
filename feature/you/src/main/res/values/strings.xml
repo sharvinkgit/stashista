@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="you_title">Profile</string>
+    <string name="you_no_name">Your name</string>
+    <string name="you_on_phone">On this phone</string>
+    <string name="you_edit">Edit profile</string>
+    <string name="you_favourites">Favourites</string>
+    <string name="you_unwatched">Not watched yet</string>
+    <string name="you_removed">Recently removed</string>
+    <string name="you_copy">Keep a copy of my links</string>
+    <string name="you_settings">Settings</string>
+    <string name="you_folders">Folders</string>
+    <string name="you_my_collections">My collections</string>
+    <string name="you_received">Received collections</string>
+    <string name="you_cart">Cart</string>
+    <string name="you_orders">Orders</string>
+    <string name="you_browser">Browser</string>
+
+    <string name="you_name">Your name</string>
+    <string name="you_name_rule">Use 3 to 20 letters, numbers, dots or underlines, without spaces.</string>
+    <string name="you_save">Save</string>
+    <string name="you_picture_choose">Choose picture</string>
+    <string name="you_picture_draw">Draw one</string>
+    <string name="you_picture_remove">Remove picture</string>
+    <string name="you_picture_link">Or a link to your profile page</string>
+    <string name="you_picture_get">Get</string>
+    <string name="you_working">Getting the picture</string>
+
+    <string name="you_welcome">Welcome to %1$s</string>
+    <string name="you_how_title">How to save from other apps</string>
+    <string name="you_how_body">1. Open a video, product or page in any app.\n2. Tap Share. If you cannot see %1$s, tap More.\n3. Choose %1$s.</string>
+    <string name="you_ai_title">Sorting with AI</string>
+    <string name="you_ai_use">Use AI</string>
+    <string name="you_ai_sent">AI writes short titles and picks folders. To do that, the app sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to these companies: %1$s. If you leave this off, nothing is sent to them.</string>
+    <string name="you_ai_later">You can change this later in Settings, under AI sorting.</string>
+    <string name="you_continue">Continue</string>
+    <string name="you_later">Later</string>
+
+    <string name="you_videos">Videos</string>
+    <string name="you_shopping">Shopping</string>
+    <string name="you_others">Others</string>
+    <string name="you_fav_empty_title">No favourites yet</string>
+    <string name="you_fav_empty_body">Tap the heart on anything you like. It will show here.</string>
+
+    <string name="you_removed_note">Removed things stay here until you delete them.</string>
+    <string name="you_removed_empty_title">Nothing removed</string>
+    <string name="you_empty">Empty</string>
+    <string name="you_bring_back">Bring back</string>
+    <string name="you_bring_back_of">Bring back %1$s</string>
+    <string name="you_brought_back">Brought back</string>
+    <string name="you_delete">Delete for ever</string>
+    <string name="you_delete_of">Delete %1$s for ever</string>
+    <string name="you_ask_one">Delete this for ever?</string>
+    <string name="you_ask_all">Delete all of these for ever?</string>
+    <string name="you_ask_body">You cannot get it back after this.</string>
+    <string name="you_keep">Keep</string>
+</resources>

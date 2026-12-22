@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -64,8 +63,6 @@ import com.stashista.core.model.shelf.ShelfSort
 import com.stashista.core.model.shelf.TagNames
 import com.stashista.core.ui.LoadingBlocks
 import com.stashista.core.ui.active
-import com.stashista.core.ui.avatar.UserAvatar
-import com.stashista.core.ui.avatar.avatarRecipeOf
 import com.stashista.core.ui.cards.MediaCard
 import com.stashista.core.ui.cards.OtherRow
 import com.stashista.core.ui.cards.cardColumns
@@ -84,6 +81,7 @@ import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.ChipRow
 import com.stashista.core.ui.shell.FilterChip
+import com.stashista.core.ui.shell.HeaderPicture
 import com.stashista.core.ui.shell.HeadingRow
 import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.SearchField
@@ -246,16 +244,7 @@ private fun Home(
                     refreshing = processing.running || (shelf == Shelf.SHOPPING && priceRefresh.running),
                     cartCount = if (shelf == Shelf.SHOPPING) cartCount else null,
                     onCart = { nav.openCart() },
-                    picture = {
-                        val me = settings
-                        if (me?.username == null && me?.photoFile == null && me?.avatar == null) {
-                            Icon(StashistaIcons.Person, null, Modifier.size(Sizes.headerIcon), tint = StashistaTheme.colors.text)
-                        } else {
-                            Box(Modifier.clearAndSetSemantics {}) {
-                                UserAvatar(me.photoFile, avatarRecipeOf(me.avatar), me.username.orEmpty(), Sizes.avatar)
-                            }
-                        }
-                    },
+                    picture = { HeaderPicture(settings) },
                 )
             }
             stickyHeader(key = "controls") {

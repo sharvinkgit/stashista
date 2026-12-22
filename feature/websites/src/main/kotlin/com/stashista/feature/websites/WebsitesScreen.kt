@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -54,8 +53,6 @@ import com.stashista.core.model.shelf.TagNames
 import com.stashista.core.ui.LoadContent
 import com.stashista.core.ui.RangeKind
 import com.stashista.core.ui.active
-import com.stashista.core.ui.avatar.UserAvatar
-import com.stashista.core.ui.avatar.avatarRecipeOf
 import com.stashista.core.ui.cards.OtherRow
 import com.stashista.core.ui.cards.otherDetail
 import com.stashista.core.ui.failureText
@@ -68,6 +65,7 @@ import com.stashista.core.ui.shelf.ScrollPlace
 import com.stashista.core.ui.shell.AppHeader
 import com.stashista.core.ui.shell.ChipRow
 import com.stashista.core.ui.shell.FilterChip
+import com.stashista.core.ui.shell.HeaderPicture
 import com.stashista.core.ui.shell.HeadingRow
 import com.stashista.core.ui.shell.OutlineButton
 import com.stashista.core.ui.shell.PlainSheet
@@ -339,15 +337,6 @@ private fun Header(services: AppServices, nav: AppNavigator, onRefresh: () -> Un
         onRefresh = onRefresh,
         onProfile = nav::openProfilePage,
         refreshing = refreshing,
-        picture = {
-            val user = me
-            if (user?.username == null && user?.photoFile == null && user?.avatar == null) {
-                Icon(StashistaIcons.Person, null, Modifier.size(Sizes.headerIcon), tint = StashistaTheme.colors.text)
-            } else {
-                Box(Modifier.clearAndSetSemantics {}) {
-                    UserAvatar(user.photoFile, avatarRecipeOf(user.avatar), user.username.orEmpty(), Sizes.avatar)
-                }
-            }
-        },
+        picture = { HeaderPicture(me) },
     )
 }
