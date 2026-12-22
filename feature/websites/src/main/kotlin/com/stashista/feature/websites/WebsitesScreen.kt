@@ -78,6 +78,8 @@ import com.stashista.core.ui.shell.StateMessage
 import com.stashista.core.ui.shell.ToastHost
 import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.shell.WaitingStrip
+import com.stashista.core.ui.shell.controlsHeader
+import com.stashista.core.ui.shell.shortWindow
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -167,13 +169,14 @@ private fun Others(services: AppServices, nav: AppNavigator, vm: WebsitesViewMod
         Column(Modifier.fillMaxSize()) {
             val selecting = menu.selection.active
             if (selecting) ItemSelectionBar(menu, items)
+            val short = shortWindow()
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), scroll, contentPadding = PaddingValues(bottom = Spacing.xxxl)) {
                 if (!selecting) {
                     item(key = "header") {
                         Header(services, nav, { services.pipeline.processNow() }, processing.running)
                     }
                 }
-                stickyHeader(key = "controls") {
+                controlsHeader(short) {
                     Column(Modifier.fillMaxWidth().background(StashistaTheme.colors.background)) {
                         SearchField(filter.query, { text -> change { it.copy(query = text) } }, stringResource(R.string.websites_search))
                         ChipRow {

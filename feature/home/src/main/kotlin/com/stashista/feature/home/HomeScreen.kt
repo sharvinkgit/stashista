@@ -96,6 +96,8 @@ import com.stashista.core.ui.shell.StateMessage
 import com.stashista.core.ui.shell.ToastHost
 import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.shell.WaitingStrip
+import com.stashista.core.ui.shell.controlsHeader
+import com.stashista.core.ui.shell.shortWindow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -247,6 +249,7 @@ private fun Home(
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         val columns = cardColumns(maxWidth)
+        val short = shortWindow()
         LazyColumn(Modifier.fillMaxSize(), listState, PaddingValues(bottom = Spacing.s)) {
             // While items are ticked the selection bar takes the header's place, in the part that stays.
             item(key = "header") {
@@ -260,7 +263,7 @@ private fun Home(
                     picture = { HeaderPicture(settings) },
                 )
             }
-            stickyHeader(key = "controls") {
+            controlsHeader(short) {
                 Column(Modifier.background(StashistaTheme.colors.background)) {
                     if (selecting) ItemSelectionBar(menu, (ui.load as? Load.Ready)?.value?.items.orEmpty())
                     Controls(ui, vm, ::change, show = show, pickSheet = { sheet = it }, removeTag = removeTag)

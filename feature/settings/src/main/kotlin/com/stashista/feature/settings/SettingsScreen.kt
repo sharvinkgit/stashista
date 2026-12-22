@@ -189,7 +189,7 @@ internal fun SettingsContent(
     val sections = listOf(
         R.string.settings_see to listOf(
             link(
-                R.string.settings_language, StashistaIcons.Device, second = stringResource(languageName(language)),
+                R.string.settings_language, StashistaIcons.Websites, second = stringResource(languageName(language)),
                 words = R.string.settings_words_language,
             ) { sheet = Sheet.LANGUAGE },
             link(R.string.settings_text_size, StashistaIcons.TextSize, value = stringResource(textSizeName(textSizeOf(settings.textScale)))) {

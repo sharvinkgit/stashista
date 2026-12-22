@@ -70,14 +70,14 @@ fun WaitingStrip(
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.screenEdge)
+            .padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Sizes.chipGap)
             .clip(StashistaTheme.shapes.filter)
             .background(colors.container)
             .then(if (state.running) Modifier else Modifier.clickable(onClickLabel = retry, role = Role.Button, onClick = onSync))
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
         Row(
-            Modifier.heightIn(min = Sizes.headingRow).padding(horizontal = Spacing.m, vertical = Spacing.xs),
+            Modifier.heightIn(min = Spacing.touchTarget).padding(horizontal = Spacing.m, vertical = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {

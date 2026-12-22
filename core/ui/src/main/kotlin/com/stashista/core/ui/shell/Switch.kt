@@ -43,7 +43,8 @@ fun SegmentSwitch(segments: List<Segment>, selected: Int, onSelect: (Int) -> Uni
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.screenEdge)
+            // Room below, or the chips under it take part of each button's 48 dp.
+            .padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Sizes.chipGap)
             .background(colors.track, StashistaTheme.shapes.field)
             .padding(Sizes.segmentPadding)
             .selectableGroup(),

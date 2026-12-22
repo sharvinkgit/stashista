@@ -211,7 +211,8 @@ private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewMode
     Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Picture(name, person.picture, person.key != null)
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
+            // At large text the three numbers do not fit side by side; they move to a second line.
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceAround) {
                 val videos = person.videos
                 Stat(videos.size, pluralStringResource(R.plurals.videos_stat_videos, videos.size))
                 Stat(videos.count { it.seenAt == null }, stringResource(R.string.videos_stat_not_watched))

@@ -97,6 +97,8 @@ import com.stashista.core.ui.shell.StateMessage
 import com.stashista.core.ui.shell.ToastHost
 import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.core.ui.shell.WaitingStrip
+import com.stashista.core.ui.shell.controlsHeader
+import com.stashista.core.ui.shell.shortWindow
 import com.stashista.feature.videos.R
 import com.stashista.feature.videos.creator.CreatorSort
 import com.stashista.feature.videos.creator.Person
@@ -189,6 +191,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator, requests: Sa
             if (selecting) ItemSelectionBar(menu, items)
             BoxWithConstraints(Modifier.weight(1f)) {
                 val columns = cardColumns(maxWidth)
+                val short = shortWindow()
                 LazyColumn(Modifier.fillMaxSize(), scroll, contentPadding = PaddingValues(bottom = Spacing.xxxl)) {
                     if (!selecting) {
                         item(key = "header") {
@@ -201,7 +204,7 @@ internal fun VideosScreen(services: AppServices, nav: AppNavigator, requests: Sa
                             )
                         }
                     }
-                    stickyHeader(key = "controls") {
+                    controlsHeader(short) {
                         Controls(
                             filter.query,
                             tab,

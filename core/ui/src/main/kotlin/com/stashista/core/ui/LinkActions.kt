@@ -27,12 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.stashista.core.designsystem.Sizes
 import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
@@ -161,6 +163,7 @@ fun LinkActionsSheet(
         ModalBottomSheet(
             onDismiss,
             modifier,
+            sheetMaxWidth = Sizes.sheetMaxWidth,
             containerColor = StashistaTheme.colors.surface,
             contentColor = StashistaTheme.colors.text,
             shape = StashistaTheme.shapes.menu,
@@ -201,7 +204,7 @@ internal fun LinkActionsContent(
         modifier.fillMaxWidth().semantics { paneTitle = sheetName }.verticalScroll(rememberScrollState()).padding(bottom = Spacing.l),
     ) {
         Column(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)) {
-            Text(link.title, style = MaterialTheme.typography.titleMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(link.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(link.siteName(), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1)
         }
         actions.forEach { action ->
