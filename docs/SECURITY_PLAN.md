@@ -425,28 +425,46 @@ arrived meanwhile are saved again when that page closes, because "Try again" may
 
 ## 7. Ways into the app
 
-One exported activity (`MainActivity`, `singleTask`, `taskAffinity=""`). Everything else of ours is `exported="false"`.
+Two exported activities: `MainActivity` (`singleTask`, `taskAffinity=""`) and the share card, `ShareCardActivity` (`singleTop`,
+`taskAffinity=""`, `excludeFromRecents`, see-through). Everything else of ours is `exported="false"`.
 Libraries such as WorkManager add a few permission-protected parts and permissions to the final manifest; `ManifestSecurityTest`
 has a short list of exactly those and fails on anything new.
-`IncomingIntentParser` (`:app`) turns an intent into `SaveUrl`, `PreviewLink`, `PreviewFile` or `Ignore`. It runs in
-`onCreate` **and** `onNewIntent`, ignores unknown extras, catches `BadParcelableException`, and skips launches from history.
+`IncomingIntentParser` (`:app`) turns an intent into `SaveUrl`, `KeepFile`, `PreviewLink`, `PreviewFile`, `NoLink` or `Ignore`. It runs in
+`onCreate` **and** `onNewIntent` of both, ignores unknown extras, catches `BadParcelableException`, and skips launches from history.
 
 | Entry | Filter | Accepts | Action |
 |---|---|---|---|
 | Launcher | `MAIN` | nothing | Open |
-| Share text | `SEND` `text/plain` | First 10,000 characters of `EXTRA_TEXT`, 500 of `EXTRA_SUBJECT` | `UrlSafety`, then pipeline. Own `/l#` link → preview |
+| Share text | `SEND` `text/plain` | First 10,000 characters of `EXTRA_TEXT`, 500 of `EXTRA_SUBJECT` | Share card: `UrlSafety`, then pipeline. Own `/l#` link → preview |
 | Open with | `VIEW`, `BROWSABLE`, `http`/`https` | `data` only | Same pipeline, visible message with Undo |
 | App link | `VIEW`, `autoVerify`, `https`, `<site>`, path `/l` | Fragment only | `LinkPayloadCodec` → preview |
 | App button | `VIEW`, `BROWSABLE`, `stashista://l/…` | Path only | Same codec → preview |
 | Open file | `VIEW`, `content`, `application/octet-stream`, `application/x-stashista` | `data` | Reader → preview |
 | Share file | `SEND`, same types | One `EXTRA_STREAM` `Uri` | Reader → preview |
-| FileProvider | `exported="false"`, `grantUriPermissions="true"` | Only `cache/share_out/` | Read grant for one file |
+| Share picture or PDF | `SEND`, `image/*`, `application/pdf` | One `EXTRA_STREAM` `Uri` | Share card: own copy in Files, at most 25 MB |
+| Two FileProviders | `exported="false"`, `grantUriPermissions="true"` | `.files`: only `cache/share_out/`; `.kept`: only `files/saved_files/` | Read grant for one file |
 
+- **Our own links** are opened as a preview when the payload has the right letters and length; the codec then says what is wrong with
+  it. Our page is never saved as a link. Shared as text, the card hands only the payload to `MainActivity`, in a new intent of ours.
+- **Shared pictures and PDFs** are kept at once, like links, because the person chose Link Nest. The address must belong to another app. The name
+  and type come from that app, so after the copy the file's ending is checked: anything Android knows as another type (an app, a
+  web page) is deleted again. More than 5 files in 10 seconds are refused, because files have no waiting queue and fill the phone.
+- **After an erase that was cut off** nothing from outside is copied or opened before the settings can be read; the database answers only
+  when the erase is finished.
+- **Share card:** takes only `SEND` of text, one picture or one PDF; `MainActivity` ignores shared text even when it is named directly. The link is
+  checked and queued before anything is drawn, once per share (a rotation or a restored card saves nothing). It sets no result,
+  starts nothing it received, and closes when another app or the home screen covers it. The text is parsed off the main thread. Several links in one
+  text: only the first is saved and the card says how many there were. Ticked tags are written when the card goes away.
+- **Share card and app lock:** `cardIsLocked` is the one place that decides. Locked, or settings not read yet = no name and no tags,
+  and the library is not read for tags. "You already have this" is still shown. T6-13 connects it to the real lock.
+- While the card is the newest screen, Android still shows it in recents with the shared name on it; it is gone once the card closes.
 - Text and file shares never save before a check. Files never save without a tap.
-- **Flood limit:** more than 20 outside links in 10 seconds pauses and asks once. Queued links are never dropped.
+- **Flood limit:** more than 20 outside links in 10 seconds: all go into the waiting queue, and the card or the app asks once if the extra
+  ones stay (`IncomingBox`). "Do not keep them" removes only those. Without an answer, or when the app ends, they stay.
 - Reject `file:` addresses. Never start an `Intent` received from another app.
 - Outgoing files: random folder, simple safe name, type `application/octet-stream`, `ClipData` plus a read-only grant.
   Delete after 24 hours. Also keep **Import a file** inside the app, in case a chat app uses another type.
+- `AndroidShareSender` sends only addresses of our two providers, read-only, and takes our own app off Android's list.
 - Android's share sheet cannot be told to put WhatsApp first. Show our own **WhatsApp** button (explicit package,
   listed under `<queries>`) next to **More apps**.
 - Every `PendingIntent` is `FLAG_IMMUTABLE` and names its target.
@@ -586,6 +604,7 @@ Photos are off by default in each share.
 | `ShredSelectedTest` (search all files, `-wal` and free pages for markers) | `:core:data` | 5 |
 | `ShredCrashResumeTest` (stop at each step), `WipeAppFoldersTest`, `ShredKeystoreTest` (phone) | `:core:security` | 5 |
 | `ShredWebViewTest`; `EraseWiredTest` (every owner is asked, start order after a cut-off erase) | `:app` | 5 |
+| `ShareCardTest` (forged extras, wrong type, huge text, second share, rotation, no result, lock hides name and tags) | `:app` | 5 |
 | `AppLockCoversEveryActivityTest`, `LockedShareHidesTitleTest` | `:app` | 5 |
 | `ReleaseApkScanTest` (not debuggable, no key patterns, no debug certificate) | CI | 6 |
 

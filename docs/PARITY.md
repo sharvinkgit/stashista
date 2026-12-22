@@ -25,11 +25,11 @@ Owners such as `P5-06` or `P4-11` now mean the T5 or T6 task that names them the
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
 |---|---|---|---|---|---|
-| A01 | Android Share (`SEND`, `text/plain`) saves the link. Label becomes "Save to Stashista" | AndroidManifest.xml:39-43, MainActivity.kt:46-78 | app | IncomingIntentParserTest | done (P2-17; parser tested, share seen working on the emulator) |
+| A01 | Android Share (`SEND`, `text/plain`) saves the link. Label becomes "Save to Stashista" | AndroidManifest.xml:39-43, MainActivity.kt:46-78 | app | IncomingIntentParserTest, ShareCardTest | done (P2-17; since T5-26 through the share card, seen working on the emulator) |
 | A02 | "Open with" (`VIEW`, http and https, any host) saves the link | AndroidManifest.xml:46-52 | app | IncomingIntentParserTest | done (P2-17; parser tested) |
 | A03 | A launch intent is used once: not again after rotation, process restart or opening from recents | MainActivity.kt:46-78 | app | IncomingIntentParserTest | partly: a launch from recents is ignored (tested); rotation and process restart are not tested |
 | A04 | URL is read from the text, then the subject. Title comes from the subject unless it looks like the URL | MainActivity.kt:46-88 | app | IncomingIntentParserTest | done (P2-17) |
-| A05 | Message "No link found in shared content" | MainActivity.kt:46-78 | app | IncomingIntentParserTest | partly: the parser reports no link (tested); the message text is not tested |
+| A05 | Message "No link found in shared content" | MainActivity.kt:46-78 | app | IncomingIntentParserTest, ShareCardTest | done (T5-26: "No link found" on the share card, tested) |
 | A06 | `singleTask` main activity; browser activity is not exported | AndroidManifest.xml:28-60 | app | ManifestSecurityTest | done (ManifestSecurityTest) |
 | A07 | Finds the link inside free text: first an http(s) URL, then a bare domain. File names such as `photo.jpg` are ignored. Quotes and trailing punctuation are cut, balanced brackets kept | UrlUtils.kt:16-40, 102-168 | model | UrlUtilsTest.extractUrlFromText_a07, fileNamesAreNotDomains_a07 | done |
 | A08 | Adds `https://` when missing; rejects other schemes and blank text | UrlUtils.kt:122-150 | model | UrlUtilsTest.normalizeAddsSchemeAndLowercasesHost, normalizeRejectsUnusableInput | done |
@@ -83,8 +83,8 @@ Owners such as `P5-06` or `P4-11` now mean the T5 or T6 task that names them the
 | C08 | Descriptions: max 20 words (200 characters for Chinese, Japanese, Korean) | Classifier.kt:295-312 | domain | TitleCleanerTest.descriptionsAreCutAtTwentyWords, descriptionsWithoutSpacesAreCutAt200Characters | done |
 | C09 | "Re-check classification" tool: 6 repair rules. "All links are correctly classified", "Fixed n links", "Re-check failed: …" | Reclassifier.kt:21-163, SettingsScreen.kt:343-363 | domain, f:settings | ReclassifierTest | domain done; settings screen later |
 | C10 | **[change FIX-10]** v1.2 re-checked all links at every start. Now only from Settings | LinkVaultApp.kt:28-32 | app | StartupWorkTest | partly: start-up steps tested (StartupWorkTest); that the full re-check is gone is not tested on a device |
-| C11 | **[new]** Flood limit: more than 20 links in 10 s asks once | – | app | IncomingIntentParserTest | todo (owner: P4-11) |
-| C12 | **[new]** "Open with" save offers Undo (not in v1.2) | – | app | – | todo (owner: P4-11; a Toast for now) |
+| C11 | **[new]** Flood limit: more than 20 links in 10 s asks once | – | app | FloodGateTest | done (T6-12) |
+| C12 | **[new]** "Open with" save offers Undo (not in v1.2) | – | app | FloodGateTest | done (T6-12) |
 
 ## D. Folders
 

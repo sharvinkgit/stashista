@@ -18,12 +18,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -33,6 +35,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import coil3.ImageLoader
 import com.stashista.core.designsystem.Motion
+import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
@@ -51,8 +54,10 @@ import com.stashista.core.ui.avatar.LocalPhotosDir
 import com.stashista.core.ui.shelf.ShelfRequest
 import com.stashista.core.ui.shelf.askShelf
 import com.stashista.core.ui.shelf.askTop
+import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.BarTab
 import com.stashista.core.ui.shell.BottomBar
+import com.stashista.core.ui.shell.ToastHost
 import com.stashista.feature.add.AddSheet
 import com.stashista.feature.add.EditSheet
 import com.stashista.feature.browser.BrowserRoute
@@ -120,6 +125,14 @@ internal fun NavController.switchTab(route: Any) {
     }
 }
 
+/** The in-app mode, which can differ from the phone's. */
+@Composable
+internal fun AppSettings.isDark(): Boolean = when (themeMode) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
 @Composable
 fun StashistaApp(
     services: AppServices,
@@ -129,14 +142,12 @@ fun StashistaApp(
     firstStart: Boolean? = false,
     onFirstStartDone: () -> Unit = {},
     photosDir: File? = null,
+    /** What other apps sent; null in tests that send nothing. */
+    incoming: IncomingBox? = null,
     /** Called with the function that opens a link in the in-app browser while the screen is up, and with null when it leaves. */
     setBrowserOpener: (((String) -> Boolean)?) -> Unit = {},
 ) {
-    val dark = when (settings.themeMode) {
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-    }
+    val dark = settings.isDark()
     val activity = LocalActivity.current as? ComponentActivity
     // Bar icons follow the in-app mode, which can differ from the phone's.
     DisposableEffect(activity, dark) {
@@ -161,14 +172,14 @@ fun StashistaApp(
                 true -> Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).safeDrawingPadding()) {
                     FirstStartScreen(services, onFirstStartDone)
                 }
-                false -> AppScaffold(services, settings.startTab, setBrowserOpener)
+                false -> AppScaffold(services, settings.startTab, incoming, setBrowserOpener)
             }
         }
     }
 }
 
 @Composable
-private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpener: (((String) -> Boolean)?) -> Unit) {
+private fun AppScaffold(services: AppServices, startTab: MainTab, incoming: IncomingBox?, setBrowserOpener: (((String) -> Boolean)?) -> Unit) {
     val controller = rememberNavController()
     // Read once: the start of the graph must not move while the app is open.
     val start = rememberSaveable { startTab.bar() ?: BarTab.HOME }
@@ -191,6 +202,14 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpen
         onDispose { setBrowserOpener(null) }
     }
     val entry by controller.currentBackStackEntryAsState()
+    val page = incoming?.page
+    LaunchedEffect(page, entry != null) {
+        if (page == null || entry == null) return@LaunchedEffect // no entry: the tabs are not built yet
+        adding = false // what was typed stays for the next time
+        editing = null
+        controller.navigate(page)
+        incoming.page = null
+    }
     val destination = entry?.destination
     val selected = destination?.tab()
     val onTab = destination == null || selected != null
@@ -199,6 +218,7 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpen
     val change: ContentTransform = Motion.tab()
     Scaffold(
         containerColor = StashistaTheme.colors.background,
+        snackbarHost = { if (incoming != null) ToastHost(incoming.toast, { incoming.toast = null }, Modifier.padding(bottom = Spacing.s)) },
         bottomBar = {
             if (onTab) {
                 BottomBar(
@@ -240,6 +260,9 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpen
         }
     }
     editing?.let { id -> EditSheet(services, id) { editing = null } }
+    if (incoming != null && incoming.extras > 0) {
+        AppSheet(stringResource(R.string.flood_title), { incoming.answer(keep = true) }) { FloodQuestion(incoming.extras, incoming::answer) }
+    }
 }
 
 private const val MAX_ADD_TEXT = 10_000

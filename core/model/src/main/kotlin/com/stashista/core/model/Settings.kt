@@ -5,21 +5,12 @@ import kotlinx.coroutines.flow.StateFlow
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-enum class ThemeStyle { REGULAR, GIRLY }
-
-enum class GridDensity { COMFORTABLE, COMPACT }
-
-/** [style], [paletteId], [accent] and [gridDensity] belong to the old look and go in T5-27. */
 data class AppSettings(
     val username: String? = null,
     val photoFile: String? = null,
     val avatar: String? = null, // avatar = drawing recipe, JSON
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val style: ThemeStyle = ThemeStyle.REGULAR,
-    val paletteId: String = "default",
-    val accent: Int? = null,
     val textScale: Float = 1f,
-    val gridDensity: GridDensity = GridDensity.COMFORTABLE,
     val reduceMotion: Boolean = false,
     val aiOn: Boolean = false,
     val aiAutoSort: Boolean = true,

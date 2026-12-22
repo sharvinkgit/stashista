@@ -90,14 +90,7 @@
     <string name="selection_cancel">Cancel selection</string>
 
     <!-- Add link -->
-    <string name="add_link_title">Add link</string>
-    <string name="add_link_field">Link</string>
-    <string name="add_link_title_field">Title (optional)</string>
-    <string name="add_link_paste">Paste</string>
     <string name="add_link_add">Add</string>
-    <string name="add_link_err_empty">Enter a link</string>
-    <string name="add_link_err_invalid">That doesn\'t look like a valid link</string>
-    <string name="add_link_err_clipboard">Clipboard is empty</string>
 
     <!-- Processing banner -->
     <string name="banner_running">Processing %1$d/%2$d…</string>

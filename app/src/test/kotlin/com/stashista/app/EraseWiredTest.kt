@@ -73,7 +73,7 @@ class EraseWiredTest {
     }
 
     @Test fun filesOfEveryOwnerGo(): Unit = runBlocking(Dispatchers.Default) {
-        val container = container()
+        val container = container().also { it.start() }
         container.services.settings.settings.first { it != null } // the start is over
         val files = listOf(
             "cache/share_out/x/a", "cache/import/a", "cache/profile_photos/a", "cache/photo_clean/a", "cache/backup/a",
@@ -101,7 +101,7 @@ class EraseWiredTest {
         marker.parentFile!!.mkdirs()
         marker.writeText(LINKS.name)
 
-        val container = container()
+        val container = container().also { it.start() }
         val services = container.services
         withTimeout(20_000) {
             val markerAtShare = async { services.pipeline.submit(SaveRequest(SHARED, SaveSource.SHARE)) to marker.exists() }
@@ -124,7 +124,7 @@ class EraseWiredTest {
         val secrets = object : SecretStore by real {
             override suspend fun destroy(purpose: SecretPurpose) = if (broken) error("the Keystore does not answer") else real.destroy(purpose)
         }
-        val container = AppContainer(app, secretStore = secrets, closeApp = { error("not closed here") })
+        val container = AppContainer(app, secretStore = secrets, closeApp = { error("not closed here") }).also { it.start() }
         val services = container.services
         withTimeout(20_000) {
             assertEquals(SaveResult.Queued, services.pipeline.submit(SaveRequest(SHARED, SaveSource.SHARE)))

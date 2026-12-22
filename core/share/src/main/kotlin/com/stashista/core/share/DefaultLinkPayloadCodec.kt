@@ -2,6 +2,7 @@ package com.stashista.core.share
 
 import android.util.JsonReader
 import android.util.JsonToken
+import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.Decoded
 import com.stashista.core.model.ImportError
 import com.stashista.core.model.LinkCategory
@@ -183,7 +184,7 @@ class DefaultLinkPayloadCodec : LinkPayloadCodec {
     }
 
     private fun folderNames(raw: List<String>): List<String> =
-        raw.take(MAX_LEVELS).map { TextSafety.clean(it.replace('/', ' '), MAX_NAME) }.filter { it.isNotEmpty() }
+        raw.take(MAX_LEVELS).map { FolderNormalizer.stripHidden(TextSafety.clean(it.replace('/', ' '), MAX_NAME)) }.filter { it.isNotEmpty() }
 
     /** The first part of a creator ID ("instagram"), or null for a site without creators. */
     private fun siteOf(url: String): String? = UrlUtils.socialAppFor(url)?.lowercase()

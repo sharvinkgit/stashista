@@ -158,7 +158,7 @@ internal class ImportFileViewModel(
     private val services: AppServices,
     source: String,
     saved: SavedStateHandle,
-    private val cache: File,
+    private val cache: () -> File, // a function: asking Android for the folder touches the disk
 ) : ViewModel() {
     private val mutable = MutableStateFlow<FileState>(FileState.Reading)
     val state = mutable.asStateFlow()
@@ -205,7 +205,7 @@ internal class ImportFileViewModel(
         var file: File? = null
         try {
             val temp = withContext(Dispatchers.IO) {
-                File.createTempFile("received", ".jpg", cache).also { file = it; it.writeBytes(bytes) }
+                File.createTempFile("received", ".jpg", cache()).also { file = it; it.writeBytes(bytes) }
             }
             val cleaned = services.photos.clean(temp.absolutePath)
             if (cleaned is Outcome.Ok) services.profiles.setSavedPhoto(id, cleaned.value)
@@ -231,9 +231,9 @@ internal class ImportFileViewModel(
 /** A received file: what it holds, then Save or Discard. Nothing enters the library here. */
 @Composable
 internal fun ImportFileScreen(services: AppServices, nav: AppNavigator, source: String) {
-    val cache = LocalContext.current.applicationContext.cacheDir
+    val context = LocalContext.current.applicationContext
     val vm: ImportFileViewModel = viewModel(
-        factory = viewModelFactory { initializer { ImportFileViewModel(services, source, createSavedStateHandle(), cache) } },
+        factory = viewModelFactory { initializer { ImportFileViewModel(services, source, createSavedStateHandle(), { context.cacheDir }) } },
     )
     val state = vm.state.collectAsStateWithLifecycle().value
 

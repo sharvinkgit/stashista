@@ -38,8 +38,7 @@ internal fun menuRows(link: LinkItem, abilities: Set<SourceAbility>, tag: String
         // Others only; a kept file has no address to copy.
         if (Shelves.of(link) == Shelf.OTHERS && link.kind != LinkKind.FILE) add(MenuRow.COPY)
         if (edit && link.isProduct && !link.isOrder) add(if (link.inCart) MenuRow.CART_REMOVE else MenuRow.CART_ADD)
-        // shortcut: files cannot be shared yet, ShareSender has no call for a kept file; add one to the contract.
-        if (SourceAbility.SHARE in abilities && link.kind != LinkKind.FILE) add(MenuRow.SHARE)
+        if (SourceAbility.SHARE in abilities) add(MenuRow.SHARE)
         if (SourceAbility.REMOVE_FROM_PROFILE in abilities) add(MenuRow.REMOVE_FROM_COLLECTION)
         if (SourceAbility.COPY_OUT in abilities) add(MenuRow.COPY_TO_LIBRARY)
     }
@@ -75,7 +74,8 @@ internal fun menuRows(link: LinkItem, abilities: Set<SourceAbility>, tag: String
 /** What the selection bar offers for the ticked [links]; each action skips the items it does not fit. */
 internal fun selectionRows(links: List<LinkItem>, abilities: Set<SourceAbility>): List<MenuRow> = buildList {
     val edit = SourceAbility.EDIT_LINKS in abilities
-    if (SourceAbility.SHARE in abilities && links.any { it.kind != LinkKind.FILE }) add(MenuRow.SHARE)
+    // Files go one at a time; among other things they are left out.
+    if (SourceAbility.SHARE in abilities && (links.size == 1 || links.any { it.kind != LinkKind.FILE })) add(MenuRow.SHARE)
     if (SourceAbility.ORGANIZE in abilities) {
         add(MenuRow.ADD_FOLDERS)
         add(MenuRow.MOVE_FOLDER)

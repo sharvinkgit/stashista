@@ -20,10 +20,11 @@ import kotlinx.coroutines.joinAll
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /** Downloaded pictures, on disk and in memory. */
-class PictureShredTarget(private val loader: ImageLoader) : ShredTarget {
+class PictureShredTarget(private val loader: () -> ImageLoader) : ShredTarget {
     override val parts = setOf(ShredPart.IMAGE_CACHE, ShredPart.LINKS)
     override suspend fun stop() = Unit
     override suspend fun erase(parts: Set<ShredPart>) {
+        val loader = loader()
         loader.memoryCache?.clear()
         loader.diskCache?.let {
             it.clear()

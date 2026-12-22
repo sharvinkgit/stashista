@@ -3,7 +3,6 @@ package com.stashista.app
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,12 +15,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.feature.settings.ShredUnfinishedScreen
+import com.stashista.core.model.SaveSource
+import com.stashista.core.ui.shell.ToastMessage
+import com.stashista.feature.profiles.ImportFileRoute
+import com.stashista.feature.profiles.ImportLinkRoute
 import com.stashista.feature.you.needsFirstStart
-import com.stashista.core.model.SaveRequest
-import com.stashista.core.model.SaveResult
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as StashistaApplication
@@ -39,6 +38,7 @@ class MainActivity : ComponentActivity() {
             setContent { StashistaTheme { DatabaseTooNewScreen() } }
             return
         }
+        container.start()
         val services = container.services
         // Keeps the splash screen until settings are read, so the theme does not flash.
         splash.setKeepOnScreenCondition { services.settings.settings.value == null || firstStart == null }
@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
             settings?.let {
                 StashistaApp(
                     services, it, container.imageLoader, firstStart, onFirstStartDone = { firstStart = false }, container.photosDir,
+                    container.incoming,
                 ) { opener -> container.browserOpener = opener }
             }
         }
@@ -65,31 +66,19 @@ class MainActivity : ComponentActivity() {
         if (!app.newerData) handle(intent)
     }
 
-    /** A link shared or opened from another app is untrusted: the parser checks it, the pipeline queues it. */
+    /**
+     * What another app opens here is untrusted: the parser checks it, then a link is queued and a file or one of our own links gets a
+     * preview page. Shared links, pictures and PDFs go to [ShareCardActivity].
+     */
     private fun handle(received: Intent?) {
-        val message = when (val incoming = IncomingIntentParser.parse(received)) {
-            Incoming.Ignore -> return
-            Incoming.NoLink -> R.string.incoming_no_link
-            is Incoming.SaveUrl -> {
-                // The app scope, not lifecycleScope: a rotation or finish right after a share must not cancel the save.
-                container.scope.launch {
-                    val result = container.services.pipeline.submit(SaveRequest(incoming.url, incoming.source, incoming.title))
-                    val shown = text(result)
-                    withContext(Dispatchers.Main) { Toast.makeText(applicationContext, shown, Toast.LENGTH_SHORT).show() }
-                }
-                setIntent(Intent()) // a later recreation must not see the old share again
-                return
-            }
+        val box = container.incoming
+        when (val incoming = IncomingIntentParser.parse(received)) {
+            Incoming.Ignore, is Incoming.KeepFile -> return
+            Incoming.NoLink -> box.toast = ToastMessage(getString(R.string.incoming_no_link))
+            is Incoming.PreviewLink -> box.page = ImportLinkRoute(incoming.payload)
+            is Incoming.PreviewFile -> box.page = ImportFileRoute(incoming.source)
+            is Incoming.SaveUrl -> if (incoming.source == SaveSource.OPEN_WITH) box.openWith(incoming)
         }
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-        setIntent(Intent())
-    }
-
-    private fun text(result: SaveResult): String = when (result) {
-        SaveResult.Queued, is SaveResult.Saved -> getString(R.string.incoming_saving)
-        is SaveResult.AlreadySaved -> getString(R.string.incoming_already_saved, result.title)
-        SaveResult.AlreadyWaiting -> getString(R.string.incoming_already_waiting)
-        SaveResult.NotALink -> getString(R.string.incoming_no_link)
-        is SaveResult.Failed -> getString(R.string.incoming_failed)
+        setIntent(Intent()) // a later recreation must not see it again
     }
 }

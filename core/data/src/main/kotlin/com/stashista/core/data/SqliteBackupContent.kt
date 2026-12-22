@@ -397,7 +397,7 @@ class SqliteBackupContent(
                 "removed_links" -> removed(d, o)
                 "saved_profiles" -> savedProfile(d, o)
                 "saved_folders" -> savedIds[o.getLong("profile_id")]?.let { id ->
-                    val path = TextSafety.clean(o.getString("path"), MAX_PATH)
+                    val path = FolderNormalizer.stripHidden(TextSafety.clean(o.getString("path"), MAX_PATH))
                     if (path.isNotEmpty()) insert(d, "saved_folders", values("profile_id" to id, "path" to path))
                 }
                 "saved_links" -> savedLink(d, o)
@@ -706,7 +706,7 @@ class SqliteBackupContent(
             val url = o.getString("url")
             if (UrlSafety.parse(url) == null) return
             val folders = JSONArray(o.getString("folders"))
-            val names = (0 until folders.length()).map { TextSafety.clean(folders.getString(it), MAX_PATH) }
+            val names = (0 until folders.length()).map { FolderNormalizer.stripHidden(TextSafety.clean(folders.getString(it), MAX_PATH)) }
             fun optional(name: String, max: Int) = o.text(name)?.let { TextSafety.clean(it, max) }
             insert(
                 d, "saved_links",

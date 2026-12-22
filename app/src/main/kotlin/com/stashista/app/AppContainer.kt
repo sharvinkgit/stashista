@@ -1,6 +1,7 @@
 package com.stashista.app
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.stashista.core.data.AppFileKeeper
@@ -58,6 +59,7 @@ import com.stashista.core.share.previewSource
 import com.stashista.feature.browser.WebShredTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -67,11 +69,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Builds every service once (PLAN section 3). Nothing here touches the disk on the calling thread: the database opens on
  * first use, on its own threads. [scope] belongs to the app and lives as long as the process; jobs that change data run in
- * [work], which an erase stops and starts again. Sending says it is not available ([NotReadySender]).
+ * [work], which an erase stops and starts again.
  */
 class AppContainer(
     context: Context,
@@ -118,8 +121,7 @@ class AppContainer(
     private val planner = DefaultSharePlanner(
         sources, profiles, settings,
         outDir = shareOutDir,
-        // shortcut: no FileProvider before T6-12, and [NotReadySender] never opens this address.
-        toContentUri = { "content://${appContext.packageName}.share/${it.name}" },
+        toContentUri = { FileProvider.getUriForFile(appContext, shareAuthority(appContext), it).toString() },
         photos = { photosDir },
     )
 
@@ -142,12 +144,14 @@ class AppContainer(
         afterSave = { id, page -> creatorResolver.resolveForLink(id, page) }, // v1.2 did this on save (PARITY I02)
     )
     private val waitingPipeline = WaitingPipeline(pipeline)
-    private val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders)) // one queue worker only
+    private val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders, sitePrices = sitePriceRepo, creators = creators)) // one queue worker only
 
     /** Pictures load through the same guarded client as pages (SECURITY_PLAN 9). */
-    val imageLoader: ImageLoader = ImageLoader.Builder(appContext)
-        .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
-        .build()
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(appContext)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { http.imageCallFactory() })) }
+            .build()
+    }
 
     private val backup = FileBackupService(
         appContext, SqliteBackupContent(database, secretStore, files, { photosDir }, deleted), settings, onImported = scheduler::startWorker,
@@ -158,11 +162,11 @@ class AppContainer(
     internal val shredTargets: List<ShredTarget> = listOf(
         DataShredTarget(database, files, { photosDir }, deleted),
         backup,
-        PictureShredTarget(imageLoader),
+        PictureShredTarget { imageLoader },
         FolderShredTarget(setOf(ShredPart.LINKS, ShredPart.PROFILES), shareOutDir, importDir),
         FolderShredTarget(setOf(ShredPart.PROFILES), creatorPhotosDir, { File(appContext.cacheDir, "photo_clean") }),
         web,
-        WorkShredTarget(appContext, work, ::startWork),
+        WorkShredTarget(appContext, work) { if (started.get() && ready.isCompleted) startWork() },
     )
     private val shred = AndroidShredService(appContext, secretStore, shredTargets, ::endApp)
 
@@ -187,7 +191,7 @@ class AppContainer(
         ai = aiJobs,
         settings = settings,
         pipeline = waitingPipeline,
-        organizer = DefaultLinkOrganizer(work, links, folders, aiJobs),
+        organizer = DefaultLinkOrganizer(work, links, folders, aiJobs, sitePrices = sitePriceRepo, creators = creators),
         prices = DefaultPriceService(PriceRefresher(work, links, scraper, throttle, aiJobs), shopRanges),
         creatorService = DefaultCreatorService(creatorResolver, creators, http, throttle, creatorPhotosDir),
         tools = Reclassifier(links, folders),
@@ -201,23 +205,28 @@ class AppContainer(
         profiles = profiles,
         sharing = planner,
         imports = inbox,
-        sender = NotReadySender(appContext),
+        sender = AndroidShareSender(appContext, files),
         backup = backup,
         shred = shred,
         photos = AndroidPhotoSanitizer(appContext, { photosDir }),
         linkCodec = DefaultLinkPayloadCodec(),
     )
 
+    /** Links and files from other apps. */
+    val incoming = IncomingBox(appContext, scope, services.pipeline)
+
+    private val started = AtomicBoolean()
+    private val ready = Job()
+
     init {
-        scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
         scope.launch {
             web.deleteLeftovers()
-            // An erase that was cut off is finished first. Until release() the database answers nobody, so no screen, job or
-            // shared link gets in between; a shared link is saved right after it.
+            // An erase that was cut off is finished first, in every kind of start. Until release() the database answers nobody, so no
+            // screen, job or shared link gets in between; a shared link is saved right after it.
             val result = shred.finishInterrupted()
-            if (result == null) startWork() // otherwise the shred has started it
             if (result is ShredResult.Incomplete) leftToErase.value = result.parts else waitingPipeline.started(again = false)
             database.release()
+            ready.complete()
         }
     }
 
@@ -228,6 +237,16 @@ class AppContainer(
             run.join()
         } finally {
             run.cancel()
+        }
+    }
+
+    /** The work of an app start, once. [MainActivity] calls it; a share or a background save alone stays light. */
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
+        scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
+        scope.launch {
+            ready.join()
+            startWork()
         }
     }
 

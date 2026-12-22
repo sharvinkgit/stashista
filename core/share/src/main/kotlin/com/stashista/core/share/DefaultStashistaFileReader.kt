@@ -3,6 +3,7 @@ package com.stashista.core.share
 import android.graphics.BitmapFactory
 import android.util.JsonReader
 import android.util.JsonToken
+import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.Decoded
 import com.stashista.core.model.ImportError
 import com.stashista.core.model.SharedCreator
@@ -153,8 +154,10 @@ class DefaultStashistaFileReader(private val stagingDir: () -> File) : Stashista
             val name = TextSafety.clean(n, StashistaFormat.MAX_NAME)
             val parent = checkNotNull(p)
             check(name.isNotEmpty() && '/' !in name && parent in -1 until paths.size)
-            val path = if (parent < 0) name else "${paths[parent]}/$name"
-            check(path.count { it == '/' } < StashistaFormat.MAX_LEVELS && seen.add(path.lowercase()))
+            fun under(folder: String) = if (parent < 0) folder else "${paths[parent]}/$folder"
+            val path = under(FolderNormalizer.stripHidden(name).ifBlank { name })
+            // Twins are judged as written: two names that differ by a hidden character do not refuse the file.
+            check(path.count { it == '/' } < StashistaFormat.MAX_LEVELS && seen.add(under(name).lowercase()))
             paths += path
         }
         endArray()

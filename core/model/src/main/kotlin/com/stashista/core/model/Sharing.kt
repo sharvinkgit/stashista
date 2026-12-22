@@ -85,6 +85,8 @@ interface ShareSender {
     fun sendText(text: String, subject: String?, target: ShareTarget): Outcome<Unit> // NOT_FOUND = no app
     /** [contentUri] must be one SharePlanner.createFile returned. Read-only grant, type application/octet-stream. */
     fun sendFile(contentUri: String, target: ShareTarget): Outcome<Unit>
+    /** A kept file, through the list of apps. [id] is the part after "kept:". NOT_FOUND = the file is gone, or no app. */
+    suspend fun sendKept(id: String): Outcome<Unit>
 }
 
 interface SharePlanner { // what would be sent, before anything is written

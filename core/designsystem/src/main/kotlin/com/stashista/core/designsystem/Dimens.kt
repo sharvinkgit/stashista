@@ -67,7 +67,6 @@ object Spacing {
     val xxxl = 32.dp
 
     val screenEdge = 13.dp
-    val imageToTitle = 8.dp
     val gridGap = 6.dp
     val productGridGap = 6.dp
 
@@ -132,7 +131,6 @@ object Sizes {
     val otherRow = 84.dp
     val otherTile = 44.dp
     val otherTileCorner = 13.dp
-    val groupGap = 10.dp
     const val GROUP_STRIP_RATIO = 2.3f
     val groupStripGap = 2.dp
     val groupRow = 60.dp
@@ -160,7 +158,6 @@ object Sizes {
     val barIcon = 20.dp
 
     val sheetMaxWidth = 480.dp
-    val formMaxWidth = 600.dp
 }
 
 /** Everything is flat except these. */

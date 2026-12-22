@@ -64,7 +64,6 @@ class SettingsRepositoryTest {
         assertEquals(AppSettings(reduceMotion = true, aiModels = mapOf(AiJob.SORT to "good")), s)
         e.settings.update { it.copy(username = "Sam") }
         assertEquals(2L, e.db.read { d -> d.rawQuery("SELECT COUNT(*) FROM settings WHERE name = 'something_new' OR name = 'accent'", null).use { it.moveToFirst(); it.getLong(0) } })
-        assertNull(e.settings.settings.first { it?.username == "Sam" }!!.accent)
     }
 
     @Test
