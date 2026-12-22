@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
+import com.stashista.core.designsystem.Motion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -45,7 +47,7 @@ fun <T> LazyListScope.cardRows(
         contentType = { "cardRow" },
     ) { row ->
         Row(
-            Modifier.fillMaxWidth().padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = gap)
+            filterMotion().fillMaxWidth().padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = gap)
                 .height(IntrinsicSize.Max),
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
@@ -57,3 +59,11 @@ fun <T> LazyListScope.cardRows(
         }
     }
 }
+
+/** PARITY D27: what stays glides to its new place and what comes or goes fades; instant with reduced motion. */
+@Composable
+fun LazyItemScope.filterMotion(): Modifier = Modifier.animateItem(
+    fadeInSpec = Motion.spec(Motion.FILTER_IN),
+    placementSpec = Motion.spec(Motion.FILTER_IN),
+    fadeOutSpec = Motion.spec(Motion.FILTER_OUT),
+)

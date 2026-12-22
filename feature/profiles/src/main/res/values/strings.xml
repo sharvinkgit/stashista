@@ -122,4 +122,5 @@
     <string name="file_discard">Discard</string>
     <string name="file_added_body">\"%1$s\" is in your received collections.</string>
     <string name="file_open">Open it</string>
+    <string name="coll_import_file">Open a received file</string>
 </resources>
