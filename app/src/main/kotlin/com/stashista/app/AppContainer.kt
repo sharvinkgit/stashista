@@ -103,6 +103,7 @@ class AppContainer(
 
     private val pipeline = DefaultSavePipeline(
         links, pending, scraper, throttle, settings, scheduler,
+        files = files,
         aiReady = { aiJobs.ready.first() },
         afterSave = { id, page -> creatorResolver.resolveForLink(id, page) }, // v1.2 did this on save (PARITY I02)
     )
@@ -134,6 +135,7 @@ class AppContainer(
             AndroidLinkLauncher(appContext),
             openInAppBrowser = { browserOpener?.invoke(it) ?: false },
             openLinksInApps = { settings.settings.value?.openLinksInApps ?: true },
+            files = files,
         ),
         folderSources = LibraryAndFakeSources(librarySource, FakeFolderSources(links, folders)),
     )

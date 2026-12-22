@@ -2,11 +2,13 @@ package com.stashista.core.domain
 
 import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.LinkCategory
+import com.stashista.core.model.shelf.Shelf
+import com.stashista.core.model.shelf.TagHints
 import java.util.Locale
 
 /**
  * Deterministic "is this folder similar to one that already exists?" test used by additive AI
- * sorting, plus a small keyword topic tagger used as the rules fallback when AI is off / fails.
+ * sorting, plus the topic folders used as the rules fallback when AI is off / fails (words from [TagHints]).
  *
  * Names are compared on normalized tokens (lowercase, singular, synonyms folded):
  *  - SAME: identical token sets or identical letters ("Make up" = "Makeup", "Recipes" = "recipe").
@@ -191,38 +193,15 @@ object FolderSimilarity {
     // Rules topic tagger (fallback when AI is off or fails)
     // ---------------------------------------------------------------------------------------
 
-    private val TOPIC_KEYWORDS: List<Pair<String, Set<String>>> = listOf(
-        "Recipes" to setOf("recipe", "cooking", "cook", "pasta", "cake", "curry", "biryani", "baking", "dessert", "food", "snack", "breakfast", "dinner"),
-        "Fitness" to setOf("workout", "gym", "fitness", "yoga", "exercise", "abs", "cardio", "pilate", "squat"),
-        "Travel" to setOf("travel", "trip", "hotel", "flight", "itinerary", "beach", "trek", "tourism", "vacation"),
-        "Fashion" to setOf("dress", "shirt", "tshirt", "kurta", "saree", "sari", "jean", "fashion", "outfit", "jacket", "skirt", "lehenga", "hoodie", "top"),
-        "Beauty" to setOf("lipstick", "makeup", "serum", "skincare", "beauty", "foundation", "mascara", "moisturizer", "sunscreen", "perfume"),
-        "Tech" to setOf("phone", "smartphone", "laptop", "headphone", "earbud", "earphone", "tech", "gadget", "smartwatch", "tablet", "charger", "keyboard"),
-        "Finance" to setOf("invest", "investing", "stock", "finance", "money", "crypto", "mutual", "fund", "tax", "budget", "saving"),
-        "Music" to setOf("song", "music", "album", "lyric", "playlist", "guitar", "piano"),
-        "Education" to setOf("tutorial", "course", "learn", "lesson", "exam", "study", "lecture"),
-        "Programming" to setOf("programming", "coding", "code", "developer", "kotlin", "python", "javascript", "android", "api", "github"),
-        "Home" to setOf("decor", "furniture", "sofa", "interior", "kitchen", "bedroom", "lamp", "curtain"),
-        "Shoes" to setOf("shoe", "sneaker", "footwear", "sandal", "heel", "boot"),
-        "Comedy" to setOf("funny", "comedy", "meme", "prank", "joke"),
-        "Pets" to setOf("dog", "cat", "puppy", "kitten", "pet"),
-    )
-
-    private val PRODUCT_ONLY_TOPICS = setOf("Shoes")
-
     /**
      * Topic folders for a link by keyword rules (at most 2), placed in the link's own scope:
      * products "Shopping/Products/<Topic>", websites "Websites/<Topic>", reels
      * "Social/Instagram/Reels/<Topic>", other social "Social/<App>/<Topic>".
      */
     fun ruleTopics(category: LinkCategory, socialApp: String?, isReel: Boolean, title: String, description: String): List<String> {
-        val words = tokens("$title $description").toSet()
-        if (words.isEmpty()) return emptyList()
-        val scored = TOPIC_KEYWORDS.mapNotNull { (topic, keys) ->
-            val hits = keys.count { it in words }
-            if (hits == 0) null else topic to hits
-        }.sortedByDescending { it.second }.map { it.first }
-        if (scored.isEmpty()) return emptyList()
+        val shelf = if (category == LinkCategory.PRODUCT) Shelf.SHOPPING else Shelf.OTHERS
+        val topics = TagHints.forText(shelf, "$title $description")
+        if (topics.isEmpty()) return emptyList()
         val base = when (category) {
             LinkCategory.PRODUCT -> FolderNormalizer.SHOPPING_PRODUCTS
             LinkCategory.WEBSITE -> FolderNormalizer.ROOT_WEBSITES
@@ -232,9 +211,7 @@ object FolderSimilarity {
                 else -> return emptyList()
             }
         }
-        return scored
-            .filter { category == LinkCategory.PRODUCT || it !in PRODUCT_ONLY_TOPICS }
-            .take(2)
+        return topics
             .map { FolderNormalizer.normalizePath("$base/$it") }
             .filter { it.isNotBlank() }
     }

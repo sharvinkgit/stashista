@@ -40,6 +40,9 @@ data class ScrapeResult(
     val authorName: String? = null,
     /** oEmbed author_url, e.g. "https://www.youtube.com/@handle". */
     val authorUrl: String? = null,
+    val brand: String? = null,
+    /** Length of the page's video in seconds. */
+    val durationSec: Int? = null,
 )
 
 sealed interface ScrapeOutcome {
@@ -61,6 +64,7 @@ class Scraper(private val http: GuardedHttp) {
         const val MAX_TITLE = 300
         const val MAX_DESCRIPTION = 1_000
         const val MAX_NAME = 100
+        const val MAX_BRAND = 50
         const val MAX_URL = 2_048
         const val MAX_LINE = 300
         val YOUTUBE_ID_REGEX = Regex("""^[A-Za-z0-9_-]{11}$""")
@@ -196,6 +200,7 @@ class Scraper(private val http: GuardedHttp) {
             ?.joinToString("\n")?.takeIf { it.isNotEmpty() },
         authorName = text(authorName, MAX_NAME),
         authorUrl = link(authorUrl),
+        brand = text(brand, MAX_BRAND),
     )
 
     private fun text(value: String?, max: Int): String? = value?.let { TextSafety.clean(it, max) }?.takeIf { it.isNotEmpty() }

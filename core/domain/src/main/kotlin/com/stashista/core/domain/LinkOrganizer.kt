@@ -9,6 +9,7 @@ import com.stashista.core.model.AiStop
 import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.FolderRepository
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.LinkOrganizer
 import com.stashista.core.model.LinkRepository
 import com.stashista.core.model.OrganizeState
@@ -99,7 +100,8 @@ class DefaultLinkOrganizer(
         var done = 0
         for (batch in ids.chunked(BATCH_SIZE)) {
             val items = batch.mapNotNull { links.get(it) }
-            val batchResult = if (useAi && items.isNotEmpty()) askAi(items, known, fresh) else null
+            val readable = items.filter { it.mayBeRead() } // phone numbers, emails, places and files never go to AI
+            val batchResult = if (useAi && readable.isNotEmpty()) askAi(readable, known, fresh) else null
             batchResult?.stop?.let { stop -> _state.update { it.copy(stop = stop) } }
             if (batchResult != null) _state.update { it.copy(usedAi = it.usedAi || batchResult.answers.isNotEmpty()) }
             for (link in items) {
@@ -140,6 +142,7 @@ class DefaultLinkOrganizer(
 
     /** True when the link got a new tag or its main folder was repaired. */
     private suspend fun applyRules(link: LinkItem, known: MutableSet<String>): Boolean {
+        if (link.kind != LinkKind.LINK) return false // their folders are not the web ones
         val social = FolderRules.socialOf(link)
         val isReel = UrlUtils.isInstagramReel(link.url)
         val folder = link.folderPath.trim()

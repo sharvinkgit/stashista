@@ -11,6 +11,8 @@ import kotlin.test.assertTrue
 /** PARITY E15, E16, E17 and SECURITY_PLAN 2.1: opening and sharing treat the address as untrusted. */
 class LinkOpenerTest {
     private class FakeLauncher : LinkLauncher {
+        override fun openOther(kind: com.stashista.core.model.LinkKind, uri: String, mime: String?) = false
+
         val calls = mutableListOf<String>()
         var installed = setOf<String>()
         var externalWorks = true

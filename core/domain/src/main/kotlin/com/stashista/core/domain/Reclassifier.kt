@@ -5,6 +5,7 @@ import com.stashista.core.model.UrlUtils
 import com.stashista.core.model.FolderRepository
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.LinkRepository
 import com.stashista.core.model.LinkTools
 import com.stashista.core.model.Outcome
@@ -56,6 +57,7 @@ class Reclassifier(
     private fun websitesFolder(link: LinkItem) = Classifier.defaultFolder(LinkCategory.WEBSITE, link.url)
 
     private suspend fun fixOne(link: LinkItem): Boolean {
+        if (link.kind != LinkKind.LINK) return false // a place, number, email or file has no web type
         val social = UrlUtils.socialAppFor(link.url)
         val folder = link.folderPath.trim()
         val stamp = now()

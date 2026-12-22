@@ -51,7 +51,7 @@ internal object PageReader {
         "log into facebook", "log in or sign up to view", "youtube", "- youtube",
         "before you continue to youtube", "before you continue", "x", "twitter", "tiktok",
         "tiktok - make your day", "threads", "amazon.com", "amazon.in", "amazon.co.uk",
-        "untitled", "home", "loading...", "redirecting...",
+        "untitled", "home", "loading...", "redirecting...", "google maps",
     )
 
     val BAD_IMAGE_HINTS = listOf(
@@ -225,6 +225,21 @@ internal object PageReader {
         """(?i)\b(?:m\.?\s?r\.?\s?p\.?|list price|original price|regular price|was)\s*:?\s*(?:\(incl[^)]{0,30}\))?\s*((?:₹|rs\.?|inr|\$|€|£)\s*[0-9][0-9.,]*)""",
     )
 
+    private const val MAX_DURATION_TEXT = 40
+    private const val MAX_DURATION_SECONDS = 48 * 3600L
+    private val ISO_DURATION_REGEX =
+        Regex("""P(?:(\d{1,3})D)?(?:T(?:(\d{1,4})H)?(?:(\d{1,5})M)?(?:(\d{1,6})(?:\.\d{1,6})?S)?)?""", RegexOption.IGNORE_CASE)
+
+    /** Seconds from "213" or ISO 8601 "PT3M33S"; null for anything else, zero or over two days. */
+    fun seconds(raw: String?): Int? {
+        val text = raw?.trim()?.takeIf { it.length in 1..MAX_DURATION_TEXT } ?: return null
+        val total = text.toLongOrNull() ?: ISO_DURATION_REGEX.matchEntire(text)?.let { m ->
+            val (d, h, min, s) = m.destructured
+            (d.toLongOrNull() ?: 0) * 86_400 + (h.toLongOrNull() ?: 0) * 3_600 + (min.toLongOrNull() ?: 0) * 60 + (s.toLongOrNull() ?: 0)
+        }
+        return total?.takeIf { it in 1..MAX_DURATION_SECONDS }?.toInt()
+    }
+
     fun isGenericTitle(title: String?): Boolean {
         if (title.isNullOrBlank()) return true
         return title.trim().lowercase(Locale.ROOT) in JUNK_TITLES
@@ -320,6 +335,8 @@ internal object PageReader {
             isImage = false,
             pageText = pageText,
             originalPrice = originalPrice,
+            brand = clean(jsonLd.brand ?: meta("product:brand", "og:brand")),
+            durationSec = seconds(meta("video:duration", "og:video:duration", "duration")) ?: seconds(jsonLd.duration),
         )
         val shopifyJs = if (shopify && (price == null || originalPrice == null)) shopifyProductJs(finalUrl) else null
         return Page(
@@ -494,6 +511,8 @@ internal object PageReader {
         var inStock: Boolean? = null
         /** priceSpecification ListPrice / StrikethroughPrice of the first priced offer. */
         var originalPrice: String? = null
+        var brand: String? = null
+        var duration: String? = null
     }
 
     private class OfferInfo(
@@ -577,7 +596,15 @@ internal object PageReader {
     }
 
     private fun handleJsonLdObject(obj: JSONObject, info: JsonLdInfo) {
+        if (info.duration == null && typesOf(obj).any { it.equals("VideoObject", ignoreCase = true) }) {
+            info.duration = jsonString(obj, "duration")
+        }
         if (!isProductType(obj)) return
+        if (info.brand == null) {
+            // "brand": "Name", {"name": "Name"} or a list of those; an "@id" alone is not a name.
+            val brand = obj.opt("brand").let { if (it is JSONArray) it.opt(0) else it }
+            info.brand = if (brand is JSONObject) jsonString(brand, "name") else brand as? String
+        }
         val firstProduct = !info.isProduct
         info.isProduct = true
         if (firstProduct) {

@@ -77,7 +77,7 @@ class PriceRefresher(
     /** True when the stored row changed. Links that are gone, or cannot be products, count as not changed. */
     private suspend fun refreshOne(id: Long): Boolean {
         val link = links.get(id) ?: return false
-        if (link.category != LinkCategory.PRODUCT || !Classifier.canBeProduct(link.url)) return false
+        if (!link.mayBeRead() || link.category != LinkCategory.PRODUCT || !Classifier.canBeProduct(link.url)) return false
         val host = UrlUtils.hostOf(link.url) ?: return false
         val read = when (val out = throttle.run(host) { scraper.scrape(link.url) }) {
             null -> return false // the host is resting
