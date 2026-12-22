@@ -113,6 +113,19 @@ class ShelfQueryTest {
     }
 
     @Test
+    fun textSearchElsewhereTagChoicesAndUnder() {
+        val tagged = goods + link("Desk lamp", price = "₹500").copy(folderPath = "Home decor", brand = "Glow")
+        assertEquals(listOf("Desk lamp", "Lamp"), titles(tagged, Shelf.SHOPPING, ShelfFilter(query = "lamps")))
+        assertEquals(listOf("Desk lamp"), titles(tagged, Shelf.SHOPPING, ShelfFilter(query = "glo")))
+        assertEquals(mapOf(Shelf.SHOPPING to 2), ShelfQuery.elsewhere(tagged + videos, Shelf.VIDEOS, "lamp", noCreator))
+        val tags = ShelfQuery.choices(tagged, Shelf.SHOPPING, ShelfFilter(query = "desk"), Facet.TAGS, noCreator)
+        assertEquals(TagNames.of(tagged.last()).map { Choice(it, 1) }.toSet(), tags.toSet())
+        assertEquals(true, tags.isNotEmpty())
+        val under = ShelfFilter(maxPrice = ShelfQuery.priceUnder(500.0))
+        assertEquals(listOf("Kay Beauty kajal"), titles(tagged, Shelf.SHOPPING, under))
+    }
+
+    @Test
     fun priceSteps() {
         listOf(
             listOf(86.0, 210.0) to listOf(86.0, 100.0, 150.0, 200.0, 210.0),

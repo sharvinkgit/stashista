@@ -14,6 +14,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     // `api`: LinkImage takes a Coil ImageLoader, which :app builds on GuardedHttp (P1-11).
     api(libs.coil.compose)
+    api(libs.lifecycle.viewmodel.compose) // ShelfHolder takes a SavedStateHandle
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
 
