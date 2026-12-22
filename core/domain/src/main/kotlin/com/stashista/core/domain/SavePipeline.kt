@@ -166,12 +166,14 @@ class DefaultSavePipeline(
         var already = 0
         var failed = 0
         var lastTitle = ""
+        var kept = 0 // tried rows that are still in the queue
         var lastFailure: Failure? = null
         try {
             while (true) {
                 val item = pending.next(tried) ?: break
                 tried += item.id
-                val total = tried.size + pending.observeAll().first().count { it.id !in tried }
+                // Counted, not read: an import would load the whole queue once for every link. The row in hand is still in it.
+                val total = tried.size + (pending.observeCount().first() - kept - 1).coerceAtLeast(0)
                 _state.value = ProcessingState(running = true, current = tried.size, total = total, notice = _state.value.notice)
                 when (val step = processOne(item)) {
                     is Step.Saved -> saved++
@@ -181,6 +183,7 @@ class DefaultSavePipeline(
                     }
                     is Step.Failed -> {
                         failed++
+                        kept++
                         lastFailure = step.reason
                     }
                     Step.Cancelled -> Unit
@@ -240,7 +243,7 @@ class DefaultSavePipeline(
         if (key.isEmpty()) return Step.Failed(Failure.INVALID_LINK)
         var savedId = 0L
         val step = finishLock.withLock {
-            val row = pending.observeAll().first().find { it.id == item.id } ?: return Step.Cancelled
+            val row = pending.get(item.id) ?: return Step.Cancelled
             val existing = links.findByKey(key) ?: links.findByUrl(url) ?: if (queued != url) links.findByUrl(queued) else null
             if (existing != null) {
                 val ours = page?.let { LinkDetails.refreshed(existing, it, now()) } ?: existing

@@ -2,6 +2,7 @@ package com.stashista.core.data
 
 import android.content.ContentValues
 import android.database.Cursor
+import com.stashista.core.model.CanonicalKeys
 import com.stashista.core.model.Failure
 import com.stashista.core.model.PendingLink
 import com.stashista.core.model.PendingRepository
@@ -41,11 +42,32 @@ class SqlitePendingRepository(
 
     override fun observeCount(): Flow<Int> = db.observe("pending") { d -> d.rawQuery("SELECT COUNT(*) FROM pending", null).use { it.moveToFirst(); it.getInt(0) } }
 
+    // Keys of the rows read so far, so that a save does not read the whole queue again. Only a hint: ids are never used
+    // twice and an address never changes, so newer rows (saved or restored) are read here and every hit is checked.
+    private val keys = HashMap<String, MutableList<Long>>()
+    private var indexedTo = 0L
+
+    override suspend fun hasKey(key: String): Boolean = db.read { d ->
+        synchronized(keys) {
+            d.rawQuery("SELECT id, url FROM pending WHERE id > ? ORDER BY id", arrayOf(indexedTo.toString())).use { c ->
+                while (c.moveToNext()) {
+                    indexedTo = c.getLong(0)
+                    keys.getOrPut(CanonicalKeys.keyOf(c.getString(1))) { mutableListOf() } += indexedTo
+                }
+            }
+            val ids = keys[key] ?: return@synchronized false
+            ids.removeAll { id -> d.rawQuery("SELECT 1 FROM pending WHERE id = ?", arrayOf(id.toString())).use { !it.moveToFirst() } }
+            ids.isNotEmpty()
+        }
+    }
+
+    override suspend fun get(id: Long): PendingLink? = db.read { select(it, "WHERE id = ?", arrayOf(id.toString()), "id").firstOrNull() }
+
     /** Oldest first, skipping the rows being worked on. */
     override suspend fun next(excluding: Set<Long>): PendingLink? = db.read { d ->
-        val marks = excluding.joinToString(",") { "?" }
-        val where = if (excluding.isEmpty()) "" else "WHERE id NOT IN ($marks)"
-        select(d, where, excluding.map { it.toString() }.toTypedArray(), "added_at ASC, id ASC", "1").firstOrNull()
+        // The numbers are written into the query: Android 11 and older refuse more than 999 `?` marks.
+        val where = if (excluding.isEmpty()) "" else "WHERE id NOT IN (${excluding.joinToString(",")})"
+        select(d, where, emptyArray(), "added_at ASC, id ASC", "1").firstOrNull()
     }
 
     /** A known URL keeps its row; a given title or folder replaces the old one. A blank [url] is not queued: returns -1. */
