@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * - [organizeNew]: only links that were never sorted (`aiSortedAt == null && !userSorted`), in the whole library or in
  *   a folder and below. Suggestions are added as tags; the main folder and every folder the user chose stay as they are.
+ *   With `useAi = false` nothing leaves the phone.
  * - [sendToAi]: the chosen links, also sorted ones, still additive; may fill a title or description that the user did
  *   not edit.
  * - Without AI ([ai] null, switched off or no key) the keyword rules add obvious topics and repair a main folder that
@@ -58,10 +59,10 @@ class DefaultLinkOrganizer(
     private val tagger = FolderTagger(links, folders)
     private val applier = AnswerApplier(links, tagger, now)
 
-    override fun organizeNew(folderPath: String?): Boolean = start {
+    override fun organizeNew(folderPath: String?, useAi: Boolean): Boolean = start {
         val base = folderPath?.let { FolderNormalizer.normalizePath(it) }?.takeIf { it.isNotEmpty() }
         val ids = links.unsortedIds(base)
-        sort(ids, fresh = false, noAiStop = null)
+        sort(ids, fresh = false, noAiStop = null, mayUseAi = useAi)
     }
 
     override fun sendToAi(linkIds: Collection<Long>): Boolean = start {
@@ -86,9 +87,9 @@ class DefaultLinkOrganizer(
         return true
     }
 
-    private suspend fun sort(ids: List<Long>, fresh: Boolean, noAiStop: AiStop?) {
+    private suspend fun sort(ids: List<Long>, fresh: Boolean, noAiStop: AiStop?, mayUseAi: Boolean = true) {
         _state.update { it.copy(total = ids.size) }
-        val useAi = ai != null && ai.ready.first()
+        val useAi = mayUseAi && ai != null && ai.ready.first()
         if (!useAi) _state.update { it.copy(stop = noAiStop) }
         val known = try {
             folders.paths().toCollection(LinkedHashSet())

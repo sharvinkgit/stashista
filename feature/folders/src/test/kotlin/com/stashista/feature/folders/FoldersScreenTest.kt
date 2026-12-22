@@ -1,5 +1,7 @@
 package com.stashista.feature.folders
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -24,11 +26,13 @@ import com.stashista.core.model.FolderOrigin
 import com.stashista.core.model.FolderTree
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.fake.FakeAiJobs
 import com.stashista.core.model.fake.FakeAppNavigator
 import com.stashista.core.model.fake.FakeAppServices
 import com.stashista.core.model.fake.FakeLinkOrganizer
 import com.stashista.core.model.fake.FakeLinkRepository
 import kotlinx.coroutines.runBlocking
+import com.stashista.core.ui.LocalAppServices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -60,13 +64,21 @@ class FoldersScreenTest {
     }
 
     private fun showTab(services: AppServices, waitFor: String = "Show empty folders") {
-        rule.setContent { StashistaTheme { FoldersScreen(services, nav) } }
+        show(services) { FoldersScreen(services, nav) }
         rule.waitUntil(3_000) { rule.onAllNodesWithText(waitFor).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun showPage(services: AppServices, path: String) {
-        rule.setContent { StashistaTheme { FolderPageScreen(services, nav, path) } }
+        show(services) { FolderPageScreen(services, nav, path) }
         rule.waitUntil(3_000) { rule.onAllNodesWithText("Links · ", substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun show(services: AppServices, content: @Composable () -> Unit) {
+        rule.setContent { StashistaTheme { CompositionLocalProvider(LocalAppServices provides services, content = content) } }
+    }
+
+    private fun await(text: String) {
+        rule.waitUntil(3_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private val nameField = hasSetTextAction() and hasText("Folder name")
@@ -135,10 +147,48 @@ class FoldersScreenTest {
         assertEquals("Cooking", runBlocking { services.links.get(3) }!!.folderPath)
     }
 
-    @Test fun tidyUpAsksTheOrganizerForTheWholeLibrary_j08() {
+    @Test fun theQuestionIsShownBeforeAnyAiCall_j08() {
+        val services = services()
+        val organizer = services.organizer as FakeLinkOrganizer
+        (services.ai as FakeAiJobs).ready.value = true
+        showTab(services)
+        rule.onNodeWithContentDescription("Tidy up all links").performClick()
+        await("4 links will be sent to Groq.")
+        assertTrue(organizer.organized.isEmpty() && (services.ai as FakeAiJobs).runs.isEmpty())
+        rule.onNodeWithText("Cancel").performClick()
+        rule.waitForIdle()
+        assertTrue(organizer.organized.isEmpty())
+        rule.onNodeWithContentDescription("Tidy up all links").performClick()
+        await("Sort with AI")
+        rule.onNodeWithText("Sort with AI").performClick()
+        assertEquals(listOf<String?>(null), organizer.organized)
+        assertEquals(true, organizer.usedAi)
+        rule.onNodeWithContentDescription("Tidy up all links").performClick()
+        await("Sort on this phone")
+        rule.onNodeWithText("Sort on this phone").performClick()
+        assertEquals(false, organizer.usedAi)
+    }
+
+    @Test fun sendToAiAsksFirst_j09() {
+        val services = services()
+        val organizer = services.organizer as FakeLinkOrganizer
+        (services.ai as FakeAiJobs).ready.value = true
+        showPage(services, "Cooking")
+        rule.onNodeWithContentDescription("Folder menu").performClick()
+        rule.onNodeWithText("Send folder to AI").performClick()
+        await("3 links will be sent to Groq.")
+        assertTrue(organizer.sentToAi.isEmpty())
+        rule.onNodeWithText("Sort with AI").performClick()
+        assertEquals(1, organizer.sentToAi.size)
+    }
+
+    @Test fun tidyUpWithAiOffSortsOnThePhoneAfterAsking_j08() {
         val services = services()
         showTab(services)
         rule.onNodeWithContentDescription("Tidy up all links").performClick()
+        await("Sort on this phone")
+        assertTrue((services.organizer as FakeLinkOrganizer).organized.isEmpty())
+        rule.onNodeWithText("Sort on this phone").performClick()
         assertEquals(listOf<String?>(null), (services.organizer as FakeLinkOrganizer).organized)
     }
 

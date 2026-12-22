@@ -101,8 +101,8 @@ class NavigatorRoutesTest {
                     composable<com.stashista.feature.settings.SettingsRoute> { Text("settings ${it.toRoute<com.stashista.feature.settings.SettingsRoute>().personal}") }
                     composable<FoldersRoute> { Text("folders tab") }
                     composable<com.stashista.feature.folders.FolderPageRoute> { Text("folder ${it.toRoute<com.stashista.feature.folders.FolderPageRoute>().path}") }
-                    composable<com.stashista.feature.folders.CreatorsRoute> { Text("creators ${it.toRoute<com.stashista.feature.folders.CreatorsRoute>().platform}") }
-                    composable<com.stashista.feature.folders.CreatorRoute> { Text("creator ${it.toRoute<com.stashista.feature.folders.CreatorRoute>().creatorId}") }
+                    composable<com.stashista.feature.videos.VideosRoute> { Text("creators ${it.toRoute<com.stashista.feature.videos.VideosRoute>().creatorsApp}") }
+                    composable<com.stashista.feature.videos.VideoCreatorRoute> { Text("creator ${it.toRoute<com.stashista.feature.videos.VideoCreatorRoute>().creatorId}") }
                     composable<com.stashista.feature.browser.BrowserRoute> { Text("browser ${it.toRoute<com.stashista.feature.browser.BrowserRoute>().url}") }
                 }
             }

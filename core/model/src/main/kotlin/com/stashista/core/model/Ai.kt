@@ -154,7 +154,7 @@ data class OrganizeState(
 
 interface LinkOrganizer { // implemented in :core:domain; rules when AI is not ready
     val state: StateFlow<OrganizeState>
-    fun organizeNew(folderPath: String? = null): Boolean // never-sorted links only; false = already running
+    fun organizeNew(folderPath: String? = null, useAi: Boolean = true): Boolean // never-sorted links only; false = already running
     fun sendToAi(linkIds: Collection<Long>): Boolean // also sorted links; batches of 20
 }
 

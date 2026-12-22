@@ -150,8 +150,10 @@ class FakeLinkOrganizer : LinkOrganizer {
     override val state = MutableStateFlow(OrganizeState())
     val organized = mutableListOf<String?>()
     val sentToAi = mutableListOf<Collection<Long>>()
+    var usedAi: Boolean? = null // of the last organizeNew
 
-    override fun organizeNew(folderPath: String?): Boolean {
+    override fun organizeNew(folderPath: String?, useAi: Boolean): Boolean {
+        usedAi = useAi
         organized += folderPath
         return !state.value.running
     }

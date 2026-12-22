@@ -151,10 +151,14 @@ class OrganizerTest {
     }
 
     @Test
-    fun aiNotReadyMeansNoAiCall() = runTest {
+    fun aiNotReadyOrNotWantedMeansNoAiCall() = runTest {
         val ai = FakeAiJobs() // ready = false
         env.add("https://a.example/1", "pasta recipe")
         organizer(ai).organizeNew()
+        advanceUntilIdle()
+        assertTrue(ai.runs.isEmpty())
+        ai.ready.value = true
+        organizer(ai).organizeNew(useAi = false) // "Sort on this phone"
         advanceUntilIdle()
         assertTrue(ai.runs.isEmpty())
     }
