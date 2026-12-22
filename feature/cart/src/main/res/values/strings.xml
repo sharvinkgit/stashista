@@ -34,6 +34,7 @@
     </plurals>
     <string name="cart_view">View</string>
     <string name="cart_selected">Selected</string>
+    <string name="cart_open_menu">Open menu</string>
 
     <string name="orders_title">Orders</string>
     <plurals name="orders_count">

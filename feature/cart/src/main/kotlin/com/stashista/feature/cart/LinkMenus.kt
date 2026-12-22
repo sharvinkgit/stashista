@@ -3,6 +3,8 @@ package com.stashista.feature.cart
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,12 +13,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,12 +25,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import com.stashista.core.designsystem.Sizes
 import com.stashista.core.designsystem.Spacing
-import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.designsystem.tabular
 import com.stashista.core.model.LinkItem
@@ -48,13 +47,17 @@ import com.stashista.core.ui.SelectionTopBar
 import com.stashista.core.ui.linkActionsFor
 import com.stashista.core.ui.selectAll
 import com.stashista.core.ui.selectionActionsFor
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PlainSheet
+import com.stashista.core.ui.shell.PrimaryButton
+import com.stashista.core.ui.shell.RowBox
 import com.stashista.core.ui.toggle
 
 internal enum class Picker { MOVE, TAGS }
 
 /**
- * The long-press sheet and the folder dialog for [links] (the rows on screen). [menuFor] is the row held down.
- * The dialog has a text field, so tests reach it at ViewModel level only.
+ * The long-press sheet and the folder sheet for [links] (the rows on screen). [menuFor] is the row held down.
+ * The sheet has a text field, so tests reach it at ViewModel level only.
  */
 @Composable
 internal fun LinkMenus(
@@ -115,23 +118,36 @@ internal fun SelectionBar(
     )
 }
 
+/** Folder choice as a bottom sheet: the picker scrolls inside it, the two buttons stay at the foot. */
 @Composable
 private fun FolderDialog(kind: Picker, folders: List<String>, onCreate: (String) -> Unit, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     val multi = kind == Picker.TAGS
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (multi) R.string.links_tags_title else R.string.links_move_title)) },
-        text = { FolderPicker(folders, chosen, { chosen = it }, onCreate = onCreate, multi = multi, mainFolder = mainFolder.takeIf { multi }) },
-        confirmButton = {
-            TextButton({ onDone(chosen) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = chosen.isNotEmpty()) {
-                Text(stringResource(if (multi) R.string.links_tags_confirm else R.string.links_move_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+    val colors = StashistaTheme.colors
+    PlainSheet(onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = Sizes.sheetStart, end = Sizes.sheetStart, top = Sizes.sheetTop, bottom = Sizes.sheetBottom),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            Text(
+                stringResource(if (multi) R.string.links_tags_title else R.string.links_move_title),
+                Modifier.semantics { heading() },
+                color = colors.text,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            FolderPicker(
+                folders, chosen, { chosen = it }, onCreate = onCreate, multi = multi,
+                mainFolder = mainFolder.takeIf { multi }, modifier = Modifier.weight(1f, fill = false),
+            )
+            PrimaryButton(
+                stringResource(if (multi) R.string.links_tags_confirm else R.string.links_move_confirm),
+                { onDone(chosen) }, Modifier.fillMaxWidth(), enabled = chosen.isNotEmpty(),
+            )
+            OutlineButton(stringResource(android.R.string.cancel), onDismiss, Modifier.fillMaxWidth())
+        }
+    }
 }
 
 /** Picture, title, site and [content]; tap opens (or selects), long press opens the menu. [trailing] sits at the end. */
@@ -148,33 +164,38 @@ internal fun LinkRowShell(
 ) {
     val colors = StashistaTheme.colors
     val selectedText = stringResource(R.string.cart_selected)
-    Row(
+    val openMenu = stringResource(R.string.cart_open_menu)
+    RowBox(
         Modifier
-            .fillMaxWidth()
-            .clip(StashistaTheme.shapes.card)
-            .background(if (selected) colors.container else colors.surface)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Open menu", role = Role.Button)
-            .semantics { if (selected) stateDescription = selectedText }
-            .padding(start = Spacing.s, top = Spacing.s, bottom = Spacing.s),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-        verticalAlignment = Alignment.Top,
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = openMenu, role = Role.Button)
+            .semantics { if (selected) stateDescription = selectedText },
     ) {
-        LinkImage(link.imageUrl, link.domain, Modifier.size(imageSize).clip(StashistaTheme.shapes.tileImage))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(link.title, style = MaterialTheme.typography.titleSmall, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(SiteNames.nameOf(link.domain), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            content()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (selected) Modifier.background(colors.container) else Modifier)
+                .padding(Spacing.m),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+            verticalAlignment = Alignment.Top,
+        ) {
+            LinkImage(link.imageUrl, link.domain, Modifier.size(imageSize).clip(StashistaTheme.shapes.tileImage))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(link.title, style = MaterialTheme.typography.titleSmall, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(SiteNames.nameOf(link.domain), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                content()
+            }
+            Box(Modifier.defaultMinSize(minWidth = Spacing.s)) { trailing() }
         }
-        Box(Modifier.defaultMinSize(minWidth = Spacing.s)) { trailing() }
     }
 }
 
 /** Price strip: sale price, struck-through original, "Sold out" or "Price n/a" (PARITY H01). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PriceLine(link: LinkItem) {
     val colors = StashistaTheme.colors
     val shown = PriceDisplay.shown(link.price, link.originalPrice)
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.Center) {
         if (shown == null) {
             if (!link.soldOut) Text(stringResource(R.string.cart_price_na), style = MaterialTheme.typography.bodySmall, color = colors.text2)
         } else {
@@ -187,14 +208,6 @@ internal fun PriceLine(link: LinkItem) {
     }
 }
 
-@Composable
-internal fun BackButton(onBack: () -> Unit) {
-    IconButton(onBack, Modifier.size(Spacing.touchTarget)) {
-        Icon(StashistaIcons.Back, stringResource(R.string.cart_back), tint = StashistaTheme.colors.text)
-    }
-}
-
 internal fun SelectionState?.tap(id: Long, ops: LinkOps, open: () -> Unit) {
     if (this != null) ops.setSelection(toggle(id)) else open()
 }
-
