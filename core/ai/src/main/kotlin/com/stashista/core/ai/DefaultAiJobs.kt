@@ -128,7 +128,7 @@ class DefaultAiJobs(
             if (useCache) store.putCached(cacheKey(item), job, AiPrompts.VERSION, ask.model.orEmpty(), checked.raw.take(4_000))
         }
         // A stop only matters when something is still missing; links with an answer are done.
-        return AiBatch(answers, ask.stop.takeIf { answers.size < batch.size })
+        return AiBatch(answers, ask.stop.takeIf { answers.size < batch.size }, todo.drop(ask.sent).map { it.linkId }.toSet())
     }
 
     /** Models in order, keys in order, until one answer is usable. Every send is counted before it is made. */
@@ -186,7 +186,7 @@ class DefaultAiJobs(
                             rejected = true
                             continue@keyLoop
                         }
-                        AiReply.ServerError -> {
+                        AiReply.ServerError, AiReply.Forbidden -> { // forbidden without naming the key may be the network: the person's key stays on
                             serverProblem = true
                             if (retried) break@keyLoop
                             retried = true
@@ -291,7 +291,7 @@ class DefaultAiJobs(
                     return KeyTest.Failed(null)
                 }
                 AiReply.Offline -> return KeyTest.Failed(AiStop.Offline)
-                AiReply.ServerError -> return KeyTest.Failed(AiStop.ProviderProblem)
+                AiReply.ServerError, AiReply.Forbidden -> return KeyTest.Failed(AiStop.ProviderProblem)
                 AiReply.ModelUnavailable -> if (skipped == null) skipped = model
                 AiReply.BadAnswer -> Unit // try the next model
             }
@@ -338,8 +338,11 @@ class DefaultAiJobs(
     }
 }
 
-/** The checked answers by item number, the model that gave them, and why anything is missing (null = it was answered but unusable). */
-internal class Asked(val checked: Map<Int, AiAnswerCheck.Checked>, val model: String?, val stop: AiStop?) {
+/**
+ * The checked answers by item number, the model that gave them, and why anything is missing (null = it was answered but unusable).
+ * Only the first [sent] items were in the request.
+ */
+internal class Asked(val checked: Map<Int, AiAnswerCheck.Checked>, val model: String?, val stop: AiStop?, val sent: Int = Int.MAX_VALUE) {
     /** Nothing yet, and another key may help. Not after a page no model could read, no internet, or the limit the person set. */
     val goOn get() = checked.isEmpty() && (stop is AiStop.Resting || stop == AiStop.NoKey || stop == AiStop.ProviderProblem)
 
@@ -347,7 +350,7 @@ internal class Asked(val checked: Map<Int, AiAnswerCheck.Checked>, val model: St
     fun then(next: Asked): Asked {
         val mine = (stop as? AiStop.Resting)?.until ?: return next
         val theirs = next.stop ?: return next
-        return Asked(next.checked, next.model, AiStop.Resting(minOf(mine, (theirs as? AiStop.Resting)?.until ?: mine)))
+        return Asked(next.checked, next.model, AiStop.Resting(minOf(mine, (theirs as? AiStop.Resting)?.until ?: mine)), next.sent)
     }
 }
 

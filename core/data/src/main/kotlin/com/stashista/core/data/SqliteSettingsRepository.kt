@@ -110,7 +110,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
         put("ai_companies", s.aiCompanies.joinToString("\n"))
     }
 
-    private companion object {
+    internal companion object {
         const val MODEL = "ai_model."
         val KNOWN = listOf(
             "username", "photo_file", "avatar", "theme_mode", "text_scale",

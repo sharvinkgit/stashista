@@ -19,7 +19,7 @@ import java.time.ZoneId
 /**
  * Drains the SORT queue that the save pipeline fills (PLAN 4.5, PARITY J01, J05). Batches of 20 go to [AiJobs.run]; answers
  * are applied additively and the row is finished. A missing answer with no stop counts as an attempt and the link leaves
- * the queue after [MAX_ATTEMPTS] (it keeps its rule-based folders). A stop (resting key, no key, daily limit, switched off,
+ * the queue after [MAX_ATTEMPTS] (it keeps its rule-based folders); links that were not in the request stay due and lose nothing. A stop (resting key, no key, daily limit, switched off,
  * offline, provider trouble) never counts: the rows wait with `retryAfter` and the run ends.
  * With AI not ready nothing is sent and the queue is left as it is.
  */
@@ -59,7 +59,7 @@ class AiQueueWorker(
         val first = ask(rows) ?: return failedCall(rows)
         var open = applyAnswers(rows, first, known)
         var stop = first.stop
-        if (stop == null && open.isNotEmpty() && open.size < rows.size) {
+        if (stop == null && open.isNotEmpty() && open.size < rows.size && first.notSent.isEmpty()) {
             // Cut short: the skipped links go once more in this run, one extra request at most (PLAN 4.5).
             val second = ask(open) ?: return failedCall(open)
             open = applyAnswers(open, second, known)
@@ -67,7 +67,9 @@ class AiQueueWorker(
         }
         if (open.isEmpty()) return null
         if (stop == null) {
-            val (last, again) = open.partition { it.first.attempts + 1 >= MAX_ATTEMPTS }
+            // Links that were not sent stay due. Should nothing at all have moved, they count too, so the run always ends.
+            val tried = open.filter { it.first.item.linkId !in first.notSent }.ifEmpty { if (open.size == rows.size) open else emptyList() }
+            val (last, again) = tried.partition { it.first.attempts + 1 >= MAX_ATTEMPTS }
             if (last.isNotEmpty()) store.finish(last.map { it.first.item.linkId }, AiJob.SORT)
             if (again.isNotEmpty()) store.retryAfter(again.map { it.first.item.linkId }, AiJob.SORT, now() + ANSWER_RETRY, true)
             return null

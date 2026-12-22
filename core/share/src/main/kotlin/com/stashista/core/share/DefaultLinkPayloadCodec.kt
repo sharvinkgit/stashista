@@ -159,23 +159,6 @@ class DefaultLinkPayloadCodec : LinkPayloadCodec {
         )
     }
 
-    /** One object. A repeated name throws: two readers could otherwise see two different links. */
-    private inline fun JsonReader.eachField(onValue: (String) -> Unit) {
-        val seen = HashSet<String>()
-        beginObject()
-        while (hasNext()) {
-            val name = nextName()
-            check(seen.add(name))
-            onValue(name)
-        }
-        endObject()
-    }
-
-    private fun JsonReader.string(): String {
-        check(peek() == JsonToken.STRING) // nextString() would also accept a number
-        return nextString()
-    }
-
     private fun JsonReader.strings(): List<String> = buildList {
         beginArray()
         while (hasNext()) add(string())

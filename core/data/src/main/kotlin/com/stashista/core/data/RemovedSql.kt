@@ -58,7 +58,7 @@ internal object RemovedSql {
     }
 
     /** Every field of [LinkItem]; RemovedLinksTest fails when a new one is forgotten. A null value is left out. */
-    private fun encode(l: LinkItem): String = JSONObject()
+    internal fun encode(l: LinkItem): String = JSONObject()
         .put("id", l.id).put("url", l.url).put("canonicalKey", l.canonicalKey).put("title", l.title).put("description", l.description)
         .put("imageUrl", l.imageUrl).put("faviconUrl", l.faviconUrl).put("domain", l.domain).put("category", l.category.name)
         .put("folderPath", l.folderPath).put("socialApp", l.socialApp).put("creatorId", l.creatorId).put("isImage", l.isImage)
@@ -73,7 +73,7 @@ internal object RemovedSql {
         })
         .toString()
 
-    private fun decode(json: String): LinkItem {
+    internal fun decode(json: String): LinkItem {
         val o = JSONObject(json)
         fun str(name: String) = if (o.has(name)) o.getString(name) else null
         fun long(name: String) = if (o.has(name)) o.getLong(name) else null

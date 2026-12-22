@@ -29,6 +29,7 @@ object PriceText {
     /** Digit group marks other than "," and ".": "1'299", "1 299" with a no-break or thin space. */
     private val GROUP_MARK_REGEX = Regex("""(?<=\d)['\u00A0\u202F\u2009](?=\d{3}(?!\d))""")
     private val CODE_SUFFIX_REGEX = Regex("""\d\s*([A-Za-z]{3})\s*$""")
+    private val ISO_CODE = Regex("[A-Z]{3}")
     private val ZERO_DECIMAL_CURRENCIES = setOf("JPY", "KRW", "VND", "IDR", "¥", "₩", "₫")
     private val MAX_AMOUNT = BigDecimal("1000000000")
 
@@ -86,6 +87,13 @@ object PriceText {
     fun displaySymbol(currency: String?): String? {
         val code = currency?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return CURRENCY_SYMBOLS[code.uppercase(Locale.ROOT)] ?: code.uppercase(Locale.ROOT).takeIf { it.length <= 4 }
+    }
+
+    /** ISO code for a code or display symbol ("₹" → "INR", "usd" → "USD"), or null. "¥" gives JPY: it is shown the same. */
+    fun codeOf(currency: String?): String? {
+        val text = currency?.trim()?.uppercase(Locale.ROOT) ?: return null
+        return text.takeIf(ISO_CODE::matches)
+            ?: CURRENCY_SYMBOLS.entries.firstOrNull { ISO_CODE.matches(it.key) && it.value.equals(text, ignoreCase = true) }?.key
     }
 
     /** Amount of a formatted price as a double ("₹1,299" → 1299.0), or null. */

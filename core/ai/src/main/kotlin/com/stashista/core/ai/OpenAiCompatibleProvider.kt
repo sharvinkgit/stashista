@@ -22,7 +22,10 @@ import kotlin.coroutines.resume
 
 /**
  * One company of [AiService] through its OpenAI-compatible API. Every problem comes back as an [AiReply], never as an exception,
- * and the key is only ever put in the Authorization header: it is not stored, logged or part of any reply.
+ * and the key is only ever put in a header: it is not stored, logged or part of any reply or address.
+ *
+ * Gemini alone uses Google's own `generateContent`: JSON answers and the key header are documented there, while Google's
+ * OpenAI-compatible address refused its newer keys (docs/AI_PROVIDERS.md).
  *
  * [client] must be the pinned AI client: https to the hosts of [AiService] on 443 only, redirects off, no cookies or cache,
  * timeouts set. [baseUrl] is another host only in tests. A 400 that blames a parameter this class sent (JSON mode, reasoning) is repeated
@@ -59,6 +62,7 @@ class OpenAiCompatibleProvider(
         }.let { if (it is AiReply.Ok && it.value.isEmpty()) AiReply.BadAnswer else it }
 
     override suspend fun complete(key: String, request: AiRequest, mayRepeat: suspend () -> Boolean): AiReply<AiText> {
+        if (service == AiService.GEMINI) return gemini(key, request)
         val first = chat(key, request)
         val dropReasoning = first.sentReasoning && "reasoning" in first.blame
         val dropJson = first.sentJson && JSON_TERMS.any { it in first.blame }
@@ -96,6 +100,20 @@ class OpenAiCompatibleProvider(
         return Step(reply, blame, sendJson, effort != null)
     }
 
+    /** No temperature (Google ignores it) and no thinking level (this model hardly thinks unless told to). */
+    private suspend fun gemini(key: String, r: AiRequest): AiReply<AiText> {
+        fun content(text: String) = JSONObject().put("parts", JSONArray().put(JSONObject().put("text", text)))
+        val config = JSONObject().put("maxOutputTokens", r.maxTokens)
+        if (r.json) config.put("responseMimeType", "application/json")
+        val body = JSONObject().put("systemInstruction", content(r.system))
+            .put("contents", JSONArray().put(content(r.user).put("role", "user"))).put("generationConfig", config)
+        return send(key, Request.Builder().url("$baseUrl/models/${r.model}:generateContent").post(body.toString().toRequestBody(JSON))) { root, _ ->
+            val parts = root.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts") ?: return@send null
+            val text = (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.filter { !it.optBoolean("thought") }.joinToString("") { it.optString("text") }
+            if (text.isBlank()) null else AiText(text, root.optJSONObject("usageMetadata")?.optInt("totalTokenCount") ?: 0)
+        }
+    }
+
     /** One request; maps every outcome to a reply. [read] returns null when the answer is not usable. */
     private suspend fun <T> send(
         key: String,
@@ -106,7 +124,7 @@ class OpenAiCompatibleProvider(
         return try {
             // A key with a control or non-ASCII character makes OkHttp refuse the header: that is a bad key.
             val request = builder
-                .header("Authorization", "Bearer ${key.trim()}")
+                .apply { if (service == AiService.GEMINI) header("x-goog-api-key", key.trim()) else header("Authorization", "Bearer ${key.trim()}") }
                 .header("Accept", "application/json")
                 .header("User-Agent", "Stashista")
                 .build()
@@ -159,8 +177,9 @@ class OpenAiCompatibleProvider(
             code == 429 || code == 402 -> rateLimited(response, error) // 402: no free use left on this account
             code == 401 -> AiReply.KeyRejected
             code == 404 || code == 410 || ((code == 403 || code == 400) && modelProblem) -> AiReply.ModelUnavailable
-            code == 403 && "invalid_api_key" in error.code -> AiReply.KeyRejected
-            code == 403 -> AiReply.ServerError // forbidden for another reason (region, account, proxy): not the key's fault
+            code == 403 && ("invalid_api_key" in error.code || "api key" in error.message) -> AiReply.KeyRejected
+            code == 400 && error.message.startsWith("api key") -> AiReply.KeyRejected // Google: "API key not valid", "API key expired"
+            code == 403 || (code == 400 && error.status == "failed_precondition") -> AiReply.Forbidden // 400: Google's word for region or account
             code == 408 || code in 500..599 -> AiReply.ServerError
             code == 400 -> {
                 onBadRequest((error.param + " " + error.message).lowercase(Locale.ROOT))
@@ -170,15 +189,15 @@ class OpenAiCompatibleProvider(
         }
     }
 
-    private class ApiError(val code: String, val message: String, val param: String)
+    private class ApiError(val code: String, val message: String, val param: String, val status: String)
 
     private fun errorOf(body: String): ApiError = try {
         val root = JSONObject(body)
         val e = root.optJSONObject("error") ?: root.optJSONArray("errors")?.optJSONObject(0) // the second form is Cloudflare's
         fun field(name: String) = e?.optString(name).orEmpty().takeIf { it != "null" }.orEmpty().lowercase(Locale.ROOT)
-        ApiError(field("code"), field("message"), field("param"))
+        ApiError(field("code"), field("message"), field("param"), field("status"))
     } catch (e: JSONException) {
-        ApiError("", "", "")
+        ApiError("", "", "", "")
     }
 
     /** The reset of the limit that is used up, else the sooner one. */
