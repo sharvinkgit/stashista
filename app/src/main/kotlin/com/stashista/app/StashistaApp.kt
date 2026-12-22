@@ -51,7 +51,6 @@ import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.AppSettings
 import com.stashista.core.model.FolderSourceRef
-import com.stashista.core.model.GridDensity
 import com.stashista.core.model.MainTab
 import com.stashista.core.model.SettingsGroup
 import com.stashista.core.model.ThemeMode
@@ -119,10 +118,8 @@ fun StashistaApp(
     }
     StashistaTheme(
         darkTheme = dark,
-        paletteId = settings.paletteId,
-        accent = settings.accent,
+        textScale = settings.textScale,
         reduceMotion = settings.reduceMotion,
-        compactGrid = settings.gridDensity == GridDensity.COMPACT,
     ) {
         CompositionLocalProvider(LocalAppServices provides services, LocalLinkImageLoader provides imageLoader) {
             AppScaffold(services, setBrowserOpener)

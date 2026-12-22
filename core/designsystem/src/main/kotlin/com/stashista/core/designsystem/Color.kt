@@ -7,7 +7,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Every colour a screen may use (docs/design/DESIGN.md section 1). Read it with `StashistaTheme.colors`.
+ * Every colour a screen may use (docs/REDESIGN.md section 2.1). Read it with `StashistaTheme.colors`.
  * Material components get the same values through [toColorScheme].
  */
 @Immutable
@@ -16,7 +16,7 @@ data class StashistaColors(
     val background: Color,
     /** Cards, fields, menus, sheets. */
     val surface: Color,
-    /** Price strip, progress track, quiet buttons, loading blocks. */
+    /** Behind pictures, price strip, progress track, quiet buttons, loading blocks. */
     val surfaceHigh: Color,
     /** Dividers only; never the only edge of a control. */
     val line: Color,
@@ -24,7 +24,7 @@ data class StashistaColors(
     val outline: Color,
     val text: Color,
     val text2: Color,
-    /** Main action and links. */
+    /** Links and icons, never a big button. */
     val primary: Color,
     val onPrimary: Color,
     /** Selection and tonal buttons. */
@@ -39,9 +39,58 @@ data class StashistaColors(
     /** Accent on [text] as a background, for snackbars. */
     val inversePrimary: Color,
     val isDark: Boolean,
+    // Theva's extra roles. The defaults keep the old palettes compiling until they are removed.
+    /** Chip, tag and source text. */
+    val textSoft: Color = text2,
+    /** The one yellow button, Add. Never the only sign of a state. */
+    val action: Color = primary,
+    val onAction: Color = onPrimary,
+    /** Segmented switch. */
+    val track: Color = surfaceHigh,
+    val trackSelected: Color = surface,
+    /** Fill of a chosen heart; its line stays [primary]. */
+    val heart: Color = primary,
+    /** Card while pressed. */
+    val pressed: Color = surfaceHigh,
+    /** Tick circle, with a white tick. */
+    val okFill: Color = ok,
 )
 
-/** The Regular palettes. [id] is what settings store; an unknown id falls back to [Default]. */
+/** The one Theva look. */
+val ThevaLight = StashistaColors(
+    background = rgb(0xFFFAF0), surface = rgb(0xFFFFFF), surfaceHigh = rgb(0xF1E3C9), line = rgb(0xF0E2C8),
+    outline = rgb(0xA5885F), text = rgb(0x3A2118), text2 = rgb(0x7A5C4B),
+    primary = rgb(0x8A4B14), onPrimary = rgb(0xFFFFFF), container = rgb(0xFFEDB5), onContainer = rgb(0x3A2118),
+    ok = rgb(0x2E7D4F), error = rgb(0xB3261E), onError = rgb(0xFFFFFF),
+    errorContainer = rgb(0xFBE3E0), onErrorContainer = rgb(0x5E0F0B), inversePrimary = rgb(0xFFBF4D), isDark = false,
+    textSoft = rgb(0x5C4133), action = rgb(0xFFBF4D), onAction = rgb(0x3A2118),
+    track = rgb(0xF3E4C6), trackSelected = rgb(0xFFFFFF), heart = rgb(0xE08A00), pressed = rgb(0xFFF6E2),
+    okFill = rgb(0x2E7D4F),
+)
+
+val ThevaDark = StashistaColors(
+    background = rgb(0x1E1410), surface = rgb(0x2B1E18), surfaceHigh = rgb(0x3A2A21), line = rgb(0x45332A),
+    outline = rgb(0x9A8064), text = rgb(0xFFF3E0), text2 = rgb(0xCDB5A3),
+    primary = rgb(0xF0B868), onPrimary = rgb(0x1E1410), container = rgb(0x4A3620), onContainer = rgb(0xFFF3E0),
+    ok = rgb(0x8FD6A6), error = rgb(0xFF9A8F), onError = rgb(0x1E1410),
+    errorContainer = rgb(0x5C1A15), onErrorContainer = rgb(0xFFDAD5), inversePrimary = rgb(0x8A4B14), isDark = true,
+    textSoft = rgb(0xE4CFBD), action = rgb(0xFFBF4D), onAction = rgb(0x3A2118),
+    track = rgb(0x32231C), trackSelected = rgb(0x5A4227), heart = rgb(0xFFBF4D), pressed = rgb(0x4A3620),
+    okFill = rgb(0x2E7D4F),
+)
+
+/** Parts that look the same in light and dark: things drawn on pictures, and behind sheets. */
+object ThevaFixed {
+    /** Length or price on a picture. */
+    val badge = Color(0xD624120A)
+    val onBadge = Color.White
+    /** The three-dot circle. */
+    val dots = Color(0xF0FFFAF0)
+    val onDots = Color(0xFF3A2118)
+    val scrim = Color(0x802C160C)
+}
+
+/** The old palettes. The theme no longer uses them; they stay until the user decides to drop them. */
 enum class Palette(val id: String, internal val light: StashistaColors, internal val dark: StashistaColors) {
     Harbour(
         "harbour",
@@ -128,9 +177,10 @@ fun StashistaColors.toColorScheme(): ColorScheme {
         error = error, onError = onError,
         errorContainer = errorContainer, onErrorContainer = onErrorContainer,
         outline = outline, outlineVariant = line,
-        scrim = Color.Black,
+        scrim = ThevaFixed.scrim.copy(alpha = 1f), // Material sets its own alpha.
         surfaceBright = surface, surfaceDim = background,
-        surfaceContainerLowest = surface, surfaceContainerLow = surface, surfaceContainer = surface,
-        surfaceContainerHigh = surfaceHigh, surfaceContainerHighest = surfaceHigh,
+        // Sheets and dialogs take the page colour; fields and menus are cards.
+        surfaceContainerLowest = surface, surfaceContainerLow = background, surfaceContainer = surface,
+        surfaceContainerHigh = background, surfaceContainerHighest = surfaceHigh,
     )
 }

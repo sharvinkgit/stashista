@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /**
- * All motion values and transitions (DESIGN.md section 7). Screens call these instead of writing their own,
+ * All motion values and transitions (docs/REDESIGN.md section 2.4). Screens call these instead of writing their own,
  * so reduced motion works everywhere: transitions become instant, the filter change becomes a 100 ms fade.
  */
 object Motion {
@@ -44,6 +44,25 @@ object Motion {
     const val FILTER_OUT = 150
     const val FILTER_IN = 350
     const val REDUCED_FADE = 100
+
+    // Theva. Use them with [spec], which makes each instant when motion is reduced.
+    const val SHEET_IN = 280
+    const val SHARE_CARD_IN = 350
+    /** Saved: the item falls, the tree squeezes, then the tick pops. */
+    const val DROP = 550
+    const val SQUEEZE = 500
+    const val SQUEEZE_DELAY = 420
+    const val TICK_POP = 300
+    const val TICK_DELAY = 780
+    /** Yellow ring on a new item, once; a still ring for as long when motion is reduced. */
+    const val GLOW = 2400
+    const val SWITCH = 150
+    const val TOAST_FADE = 200
+    const val TOAST_SHORT = 2000
+    const val TOAST_WITH_BUTTON = 6000
+    /** One turn of the refresh icon while work runs. */
+    const val REFRESH_TURN = 800
+    val SheetRise = 12.dp
 
     val Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val MenuRise = 6.dp

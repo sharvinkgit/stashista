@@ -9,52 +9,55 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /**
- * One look, its shapes and colours. Regular is the only style now; Girly (P5-04) becomes a second instance and a
- * `style` parameter with a default, so callers do not change.
- */
-private class Style(val shapes: StashistaShapes, val colors: (paletteId: String, dark: Boolean) -> StashistaColors)
-
-private val Regular = Style(RegularShapes) { id, dark -> Palette.fromId(id).colors(dark) }
-
-/**
- * The app's theme, look B "Shelf". Takes plain values, so it can be shown before settings are read.
+ * The app's theme, Theva. Takes plain values, so it can be shown before settings are read.
  *
- * @param paletteId a [Palette.id]; unknown ids, such as the stored "default", use [Palette.Default].
- * @param accent a colour the user picked, as ARGB. When set it replaces the palette's accent, adjusted for contrast.
+ * @param textScale the in-app text size (1.0, 1.18 or 1.36), on top of the phone's font scale, held at 2.0.
+ * @param itemsPerRow 2 or 3 cards per row, read by [GridSpec].
  * @param reduceMotion the in-app switch; the phone's "remove animations" setting is also honoured.
- * @param compactGrid makes grid tiles 20 dp smaller.
  */
 @Composable
 fun StashistaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    paletteId: String = Palette.Default.id,
-    accent: Int? = null,
+    textScale: Float = 1f,
+    itemsPerRow: Int = 3,
     reduceMotion: Boolean = false,
-    compactGrid: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val style = Regular
-    val colors = remember(darkTheme, paletteId, accent) {
-        if (accent != null) customAccentColors(accent, darkTheme) else style.colors(paletteId, darkTheme)
-    }
+    val colors = if (darkTheme) ThevaDark else ThevaLight
     val scheme = remember(colors) { colors.toColorScheme() }
-    val materialShapes = remember(style) { style.shapes.material() }
+    val materialShapes = remember { ThevaShapes.material() }
     CompositionLocalProvider(
         LocalColors provides colors,
-        LocalShapes provides style.shapes,
-        LocalGrid provides remember(compactGrid) { GridSpec(compactGrid) },
+        LocalShapes provides ThevaShapes,
+        LocalGrid provides remember(itemsPerRow, textScale) { GridSpec(itemsPerRow, textScale) },
+        LocalTextScale provides textScale,
         LocalReduceMotion provides (reduceMotion || systemAnimationsOff()),
     ) {
-        MaterialTheme(
-            colorScheme = scheme,
-            shapes = materialShapes,
-            typography = StashistaTypography,
-            content = content,
-        )
+        MaterialTheme(colorScheme = scheme, shapes = materialShapes, typography = StashistaTypography) {
+            ScaledText(content)
+        }
     }
 }
+
+/**
+ * Applies the text size setting. A dialog, sheet or popup is a new window that starts again from the phone's own
+ * scale, so its content must be wrapped in this once. Never wrap anything else: it would be scaled twice.
+ */
+@Composable
+fun ScaledText(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val textScale = LocalTextScale.current
+    val fontScale = (density.fontScale * textScale).coerceAtMost(MAX_FONT_SCALE)
+    // Left alone at the normal size: a new Density would lose Android 14's non-linear font scaling.
+    val scaled = if (textScale == 1f) density else Density(density.density, fontScale)
+    CompositionLocalProvider(LocalDensity provides scaled, content = content)
+}
+
+private const val MAX_FONT_SCALE = 2f
 
 /** Tokens of the current theme, for what Material's own theme does not carry. */
 object StashistaTheme {
@@ -71,9 +74,10 @@ object StashistaTheme {
         @Composable @ReadOnlyComposable get() = LocalReduceMotion.current
 }
 
-private val LocalColors = staticCompositionLocalOf { Palette.Default.light }
-private val LocalShapes = staticCompositionLocalOf { RegularShapes }
-private val LocalGrid = staticCompositionLocalOf { GridSpec(compact = false) }
+private val LocalColors = staticCompositionLocalOf { ThevaLight }
+private val LocalShapes = staticCompositionLocalOf { ThevaShapes }
+private val LocalGrid = staticCompositionLocalOf { GridSpec(itemsPerRow = 3, textScale = 1f) }
+private val LocalTextScale = staticCompositionLocalOf { 1f }
 
 /** Read once per theme: the scale rarely changes while the app runs, and a new activity reads it again. */
 @Composable
