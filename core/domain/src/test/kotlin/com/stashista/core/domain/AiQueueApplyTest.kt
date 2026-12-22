@@ -5,6 +5,11 @@ import com.stashista.core.model.AiItem
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.core.model.RangeSource
+import com.stashista.core.model.SitePriceRange
+import com.stashista.core.model.fake.FakeCreatorRepository
+import com.stashista.core.model.fake.FakeSitePriceRepository
+import kotlinx.coroutines.flow.first
 import com.stashista.core.model.fake.FakeAiJobs
 import com.stashista.core.model.fake.FakeAiStore
 import kotlinx.coroutines.test.runTest
@@ -146,6 +151,64 @@ class AiQueueApplyTest {
         val id = queued(title = "Real page title")
         val l = answerWhile(id, AiAnswer(title = "AI")) { it.copy(title = "Refreshed page title") }
         assertEquals("Refreshed page title", l.title)
+    }
+
+    private val sitePrices = FakeSitePriceRepository()
+    private val creators = FakeCreatorRepository(env.links)
+    private fun extrasWorker() = AiQueueWorker(store, ai, env.links, env.folders, env.now, sitePrices = sitePrices, creators = creators)
+
+    private suspend fun queuedAs(
+        address: String, category: LinkCategory, change: (LinkItem) -> LinkItem = { it },
+    ): Long {
+        val id = env.add(address, category = category, change = change)
+        val l = env.row(id)
+        store.enqueue(
+            AiItem(id, l.canonicalKey, l.url, l.title, "", "text", category, listOf(l.folderPath), wantsShopRange = true, wantsCreator = true),
+            AiJob.SORT,
+        )
+        return id
+    }
+
+    private val shopAnswer = AiAnswer(shopMin = 10.0, shopMax = 90.0, shopCurrency = "INR", creatorHandle = "chef.ana", creatorName = "Ana")
+
+    @Test
+    fun theRangeIsStoredAsApproximateAndAShopsOwnRangeIsKept() = runTest {
+        val own = SitePriceRange("own.example", 1.0, 2.0, "$", RangeSource.SHOPIFY, false, 1)
+        sitePrices.put(own)
+        for (domain in listOf("new.example", "own.example", "new2.example")) {
+            val id = queuedAs("https://$domain/item", LinkCategory.PRODUCT) { it.copy(domain = domain) }
+            ai.answers[id] = if (domain == "new2.example") shopAnswer.copy(shopMin = 100.0) else shopAnswer // min above max
+        }
+        extrasWorker().drain()
+        val stored = sitePrices.observeAll().first()
+        val range = stored.getValue("new.example")
+        assertEquals(listOf<Any?>(10.0, 90.0, RangeSource.AI, true), listOf(range.min, range.max, range.source, range.approximate))
+        assertEquals(own, stored["own.example"])
+        assertNull(stored["new2.example"])
+        assertTrue(ai.runs.single().second.single { "own.example" in it.url }.wantsShopRange.not())
+    }
+
+    @Test
+    fun atMostTenShopsADayAreAsked() = runTest {
+        repeat(11) { n -> queuedAs("https://s$n.example/item", LinkCategory.PRODUCT) { it.copy(domain = "s$n.example") } }
+        extrasWorker().drain()
+        assertEquals(10, ai.runs.first().second.count { it.wantsShopRange })
+    }
+
+    @Test
+    fun aCreatorIsOnlyFilledWhereNoneIsSetAndTheHandleFitsThePlatform() = runTest {
+        val plain = queuedAs("https://www.instagram.com/reel/abc/", LinkCategory.SOCIAL)
+        val typed = queuedAs("https://www.instagram.com/reel/def/", LinkCategory.SOCIAL) { it.copy(creatorName = "Mine") }
+        val tooLong = queuedAs("https://x.com/i/status/1", LinkCategory.SOCIAL)
+        ai.answers[plain] = shopAnswer
+        ai.answers[typed] = shopAnswer
+        ai.answers[tooLong] = shopAnswer.copy(creatorHandle = "a".repeat(30))
+        extrasWorker().drain()
+        assertEquals("instagram:chef.ana", env.row(plain).creatorId)
+        assertEquals("Ana", creators.get("instagram:chef.ana")?.displayName)
+        assertNull(env.row(typed).creatorId)
+        assertNull(env.row(tooLong).creatorId)
+        assertTrue(sitePrices.observeAll().first().isEmpty()) // a social link has no shop
     }
 
     @Test

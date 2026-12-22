@@ -29,6 +29,7 @@ internal object AiAnswerCheck {
     private const val MAX_RESULTS = 40 // twice the largest batch: more than that is not an answer to our question
     private val HANDLE = Regex("""[A-Za-z0-9._\-]{1,40}""")
     private val ODD = Regex("""[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Co}\p{Cn}]""")
+    private val INDIC_JOINER = Regex("(?<=[\u0900-\u0DFF])[\u200C\u200D]") // Hindi and Marathi spelling
     private val CURRENCY = Regex("""[A-Z]{3}""")
     private const val MAX_SHOP_PRICE = 10_000_000.0
 
@@ -98,7 +99,7 @@ internal object AiAnswerCheck {
         val values = (raw as? JSONArray)?.let { a -> (0 until minOf(a.length(), 10)).mapNotNull { a.opt(it) as? String } } ?: return emptyList()
         val own = item.folders.map { it.lowercase(Locale.ROOT) }.toSet()
         return values.mapNotNull { path ->
-            if (ODD.containsMatchIn(path)) return@mapNotNull null // zero-width, bidi, line separators, private use: refused, not repaired
+            if (ODD.containsMatchIn(path.replace(INDIC_JOINER, ""))) return@mapNotNull null // zero-width, bidi, line separators, private use: refused, not repaired
             val normal = FolderNormalizer.normalizePath(path).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             val spelled = known.firstOrNull { it.equals(normal, ignoreCase = true) } ?: normal // an existing folder keeps its spelling
             spelled.takeIf { allowedRoot(item, it) && it.lowercase(Locale.ROOT) !in own }

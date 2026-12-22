@@ -2,6 +2,9 @@ package com.stashista.core.domain
 
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AiBatch
+import com.stashista.core.model.AiItem
+import com.stashista.core.model.CreatorRepository
+import com.stashista.core.model.SitePriceRepository
 import com.stashista.core.model.AiJobs
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.AiStop
@@ -30,8 +33,11 @@ class AiQueueWorker(
     private val folders: FolderRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
+    sitePrices: SitePriceRepository? = null,
+    creators: CreatorRepository? = null,
 ) {
-    private val applier = AnswerApplier(links, FolderTagger(links, folders), now)
+    private val extras = AiExtras(links, sitePrices, creators, now, zone)
+    private val applier = AnswerApplier(links, FolderTagger(links, folders), now, extras)
     private val lock = Mutex()
 
     /**
@@ -56,15 +62,25 @@ class AiQueueWorker(
         if (skipped.isNotEmpty()) store.finish(skipped, AiJob.SORT) // deleted, not a web page, or sorted by the user or by AI meanwhile
         if (rows.isEmpty()) return null
         val known = folders.paths().toCollection(LinkedHashSet())
-        val first = ask(rows) ?: return failedCall(rows)
-        var open = applyAnswers(rows, first, known)
+        // Set once per batch: the second try below asks the same questions.
+        val items = rows.map { (q, link) ->
+            val item = q.item.copy(folders = listOf(link.folderPath) + link.tags.map { it.folderPath })
+            extras.ask(item, link, q.item.wantsShopRange, q.item.wantsCreator) to link
+        }
+        val asked = items.associate { it.first.linkId to it.first }
+        val first = ask(items.map { it.first }) ?: run {
+            extras.sent(items, asked.keys)
+            return failedCall(rows)
+        }
+        var open = applyAnswers(rows, first, known, asked)
         var stop = first.stop
         if (stop == null && open.isNotEmpty() && open.size < rows.size && first.notSent.isEmpty()) {
             // Cut short: the skipped links go once more in this run, one extra request at most (PLAN 4.5).
-            val second = ask(open) ?: return failedCall(open)
-            open = applyAnswers(open, second, known)
+            val second = ask(open.map { asked.getValue(it.first.item.linkId) }) ?: return failedCall(open)
+            open = applyAnswers(open, second, known, asked)
             stop = second.stop
         }
+        extras.sent(items, first.notSent + if (stop != null) open.map { it.first.item.linkId } else emptyList())
         if (open.isEmpty()) return null
         if (stop == null) {
             // Links that were not sent stay due. Should nothing at all have moved, they count too, so the run always ends.
@@ -79,8 +95,7 @@ class AiQueueWorker(
         return until
     }
 
-    private suspend fun ask(rows: List<Pair<QueuedAi, LinkItem>>): AiBatch? {
-        val items = rows.map { (q, link) -> q.item.copy(folders = listOf(link.folderPath) + link.tags.map { it.folderPath }, wantsShopRange = false, wantsCreator = false) }
+    private suspend fun ask(items: List<AiItem>): AiBatch? {
         return try {
             ai.run(AiJob.SORT, items, folders.paths())
         } catch (e: CancellationException) {
@@ -100,12 +115,14 @@ class AiQueueWorker(
     }
 
     /** Applies and finishes the answered rows; returns the rows without an answer. */
-    private suspend fun applyAnswers(rows: List<Pair<QueuedAi, LinkItem>>, result: AiBatch, known: MutableSet<String>): List<Pair<QueuedAi, LinkItem>> {
+    private suspend fun applyAnswers(
+        rows: List<Pair<QueuedAi, LinkItem>>, result: AiBatch, known: MutableSet<String>, asked: Map<Long, AiItem>,
+    ): List<Pair<QueuedAi, LinkItem>> {
         val done = mutableListOf<Long>()
         for ((q, link) in rows) {
             val answer = result.answers[q.item.linkId] ?: continue
             try {
-                applier.applyQueued(link, answer, known, q.item)
+                applier.applyQueued(link, answer, known, asked.getValue(q.item.linkId))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

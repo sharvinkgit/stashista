@@ -128,7 +128,7 @@ class AppContainer(
         aiReady = { aiJobs.ready.first() },
         afterSave = { id, page -> creatorResolver.resolveForLink(id, page) }, // v1.2 did this on save (PARITY I02)
     )
-    val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders)) // one queue worker only
+    val pendingWorker = PendingWorker(pipeline, scheduler, AiQueueWorker(aiStore, aiJobs, links, folders, sitePrices = sitePriceRepo, creators = creators)) // one queue worker only
 
     /** Pictures load through the same guarded client as pages (SECURITY_PLAN 9). */
     val imageLoader: ImageLoader by lazy {
@@ -150,7 +150,7 @@ class AppContainer(
         ai = aiJobs,
         settings = settings,
         pipeline = pipeline,
-        organizer = DefaultLinkOrganizer(scope, links, folders, aiJobs),
+        organizer = DefaultLinkOrganizer(scope, links, folders, aiJobs, sitePrices = sitePriceRepo, creators = creators),
         prices = DefaultPriceService(PriceRefresher(scope, links, scraper, throttle, aiJobs), shopRanges),
         creatorService = DefaultCreatorService(creatorResolver, creators, http, throttle, { File(appContext.cacheDir, "profile_photos") }),
         tools = Reclassifier(links, folders),

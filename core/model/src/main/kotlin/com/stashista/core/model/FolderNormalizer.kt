@@ -8,7 +8,7 @@ import java.util.Locale
  *
  * Rules:
  *  - Separators: "/", "\" and ">" (runs collapse, empty segments are dropped).
- *  - Characters `\ : * ? " < > |` and control characters are stripped, whitespace collapses.
+ *  - Characters `\ : * ? " < > |` and hidden characters are stripped ([stripHidden]), whitespace collapses.
  *  - Known aliases collapse case-insensitively, ignoring spaces and punctuation
  *    ("IG" / "insta" → "Instagram", "twitter" → "X", "reel" → "Reels", ...).
  *  - A path starting with a social app gets "Social/" prefixed, a path starting with
@@ -132,8 +132,11 @@ object FolderNormalizer {
     private val CANONICAL_EXACT: Map<String, String> = SOCIAL_APPS.associateBy { aliasKey(it) }
 
     private val SEPARATORS = Regex("[/\\\\>]+")
-    private val FORBIDDEN = Regex("[\\\\:*?\"<>|\\p{Cntrl}]")
-    private val WHITESPACE = Regex("\\s+")
+    private val FORBIDDEN = Regex("[\\\\:*?\"<>|]")
+    private val WHITESPACE = Regex("[\\s\\p{Zl}\\p{Zp}]+")
+    // Control, format (zero width, direction, BOM) and half a surrogate pair; the two joiners are judged separately.
+    private val HIDDEN = Regex("(?![\u200C\u200D])[\\p{Cc}\\p{Cf}\\p{Cs}]")
+    private val JOINER = Regex("[\u200C\u200D]")
     private val DOMAIN = Regex(
         "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$",
         RegexOption.IGNORE_CASE,
@@ -154,7 +157,7 @@ object FolderNormalizer {
                 index == 1 && out[0] == ROOT_SOCIAL -> SOCIAL_ALIASES[key] ?: ANYWHERE_ALIASES[key]
                 else -> ANYWHERE_ALIASES[key] ?: CANONICAL_EXACT[key]
             }
-            val value = (alias ?: formatPlain(segment)).take(MAX_SEGMENT_LENGTH).trim()
+            val value = cut(alias ?: formatPlain(segment))
             if (value.isNotEmpty()) out.add(value)
         }
         if (out.isEmpty()) return ""
@@ -179,7 +182,7 @@ object FolderNormalizer {
         } else {
             ROOT_ALIASES[key] ?: SOCIAL_ALIASES[key] ?: ANYWHERE_ALIASES[key]
         }
-        return (alias ?: formatPlain(cleaned)).take(MAX_SEGMENT_LENGTH).trim()
+        return cut(alias ?: formatPlain(cleaned))
     }
 
     /** "A/B/C" → "A/B"; a root path → null. */
@@ -225,8 +228,27 @@ object FolderNormalizer {
         LinkCategory.WEBSITE -> ROOT_WEBSITES
     }
 
+    /** [text] without invisible characters. For names that are stored as received and not normalized. */
+    fun stripHidden(text: String): String {
+        val shown = text.replace(HIDDEN, "")
+        // A joiner stays only between Indic letters (U+0900 to U+0DFF) or inside an emoji sequence.
+        return JOINER.replace(shown) { m ->
+            val at = m.range.first
+            val keep = at > 0 && at + 1 < shown.length &&
+                joins(shown.codePointBefore(at), before = true) && joins(shown.codePointAt(at + 1), before = false)
+            if (keep) m.value else ""
+        }
+    }
+
+    private fun joins(cp: Int, before: Boolean): Boolean =
+        cp in 0x0900..0x0DFF || Character.getType(cp) == Character.OTHER_SYMBOL.toInt() ||
+            before && (cp == 0xFE0F || cp in 0x1F3FB..0x1F3FF) // an emoji's style or skin tone comes before its joiner
+
+    private fun cut(name: String): String =
+        name.take(MAX_SEGMENT_LENGTH).trimEnd { it == '\u200C' || it == '\u200D' || it.isHighSurrogate() }.trim()
+
     private fun cleanSegment(raw: String): String {
-        val stripped = raw.replace(FORBIDDEN, "").replace(WHITESPACE, " ").trim()
+        val stripped = stripHidden(raw.replace(FORBIDDEN, "")).replace(WHITESPACE, " ").trim()
         // "." and ".." are never valid folder names.
         return if (stripped.all { it == '.' || it == ' ' }) "" else stripped
     }
