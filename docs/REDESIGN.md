@@ -528,7 +528,7 @@ First start (T5-20) asks about AI: companies named one by one, with `consentNote
 | T6-16 | core:ui | Folder icon by name, 22 word groups, line icons (P5-09) | – | haiku | `FolderIconTest` |
 | T6-17 | docs, small tests | Every PARITY row checked by someone who did not build it; missing small tests named there (P6-01) | T6-01 to T6-16 | sonnet | no `todo` left |
 | T6-18 | all | Security review; Fill in an isolated script world (`androidx.webkit`) (P6-02) | T6-13 | opus | `ReleaseApkScanTest` |
-| T6-19 | app | Speed with 5,000 links, 20,000-link file, picture memory, start time (P6-03) | T6-13 | sonnet | numbers in PROGRESS |
+| T6-19 | app | Speed with 5,000 links, 20,000-link file, picture memory, start time (P6-03); importing 5,000 bookmarks: `DuplicateGuard.isWaiting` reads the whole queue for every link | T6-13 | sonnet | numbers in PROGRESS |
 | T6-20 | core:ui, features | TalkBack walk, 200% text, landscape, tablet, reduced motion (P6-04, F20) | T6-15 | sonnet | hand list |
 | T6-21 | docs | Privacy policy, Play answers, permissions, what's new (P6-05) | T6-18 | haiku | Play policy check |
 | T6-22 | all | Authorship line (P6-07) | T6-18 | haiku | only first lines change |

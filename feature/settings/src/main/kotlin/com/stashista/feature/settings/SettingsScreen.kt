@@ -44,6 +44,7 @@ import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.Load
 import com.stashista.core.model.MainTab
+import com.stashista.core.model.PlainImport
 import com.stashista.core.model.ThemeMode
 import com.stashista.core.ui.ErrorState
 import com.stashista.core.ui.failureText
@@ -61,7 +62,7 @@ import com.stashista.core.ui.shell.ToggleRow
 import com.stashista.core.ui.R as UiR
 
 /** The pages under Settings. Only which one is open is kept across a restart, never a draft or a key. */
-internal enum class Page { MAIN, AI, KEYS, DETAILS, TIDY, VIDEO, HOW, HELP, PRIVACY, ABOUT, LICENCES, BACKUP, RESTORE, DELETE_ALL, DELETE }
+internal enum class Page { MAIN, AI, KEYS, DETAILS, TIDY, VIDEO, HOW, HELP, PRIVACY, ABOUT, LICENCES, BACKUP, RESTORE, LINKS, DELETE_ALL, DELETE }
 
 /** Where Back goes from a page. */
 internal fun parentOf(page: Page): Page = if (page == Page.KEYS || page == Page.LICENCES) Page.ABOUT else Page.MAIN
@@ -92,6 +93,7 @@ fun SettingsScreen(
     if (page != Page.MAIN) BackHandler(onBack = back)
     val resources = LocalContext.current.resources
     val toast = remember(notice) { notice?.let { ToastMessage(noticeText(resources, it)) } } // a new object restarts its timer
+    val plain = services.plainLinks.state.collectAsStateWithLifecycle().value
 
     when (page) {
         Page.MAIN -> SettingsContent(
@@ -101,7 +103,9 @@ fun SettingsScreen(
             onRemoved = nav::openRemoved,
             onProfile = nav::openProfilePage,
             appLockReady = appLockReady,
+            adding = plain as? PlainImport.Adding,
         )
+        Page.LINKS -> LinksPage(services.plainLinks, back)
         Page.BACKUP, Page.RESTORE -> {
             val backupVm: BackupViewModel = viewModel(factory = viewModelFactory { initializer { BackupViewModel(services) } })
             if (page == Page.BACKUP) BackupPage(backupVm, state.settings.lastBackupAt, back) else RestorePage(backupVm, back)
@@ -151,6 +155,7 @@ internal fun SettingsContent(
     onRemoved: () -> Unit,
     onProfile: () -> Unit,
     appLockReady: Boolean = false,
+    adding: PlainImport.Adding? = null,
 ) {
     var query by rememberSaveable { mutableStateOf<String?>(null) } // null = the search is closed
     val closeSearch = { query = null }
@@ -204,6 +209,10 @@ internal fun SettingsContent(
                 words = R.string.settings_words_copy,
             ) { onPage(Page.BACKUP) },
             link(R.string.restore_title, StashistaIcons.Bring, words = R.string.settings_words_restore) { onPage(Page.RESTORE) },
+            link(
+                R.string.links_title, StashistaIcons.Download, words = R.string.links_words,
+                second = adding?.let { stringResource(R.string.links_adding, it.done, it.total) },
+            ) { onPage(Page.LINKS) },
             switch(R.string.settings_ask, StashistaIcons.Warning, settings.askBeforeRemoving) { on ->
                 actions.change { it.copy(askBeforeRemoving = on) }
             },

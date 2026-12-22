@@ -39,7 +39,7 @@ class DefaultImportInbox(
 
     override suspend fun open(source: String): Decoded<StagedImport> = withContext(Dispatchers.IO) {
         val uri = Uri.parse(source)
-        if (!isFromAnotherApp(uri)) return@withContext Decoded.Failed(ImportError.NOT_OURS)
+        if (!app.isFromAnotherApp(uri)) return@withContext Decoded.Failed(ImportError.NOT_OURS)
         deleteLeftovers()
         val copy = File(stagingDir(), "${UUID.randomUUID()}.bin") // never a name from the sender
         try {
@@ -82,14 +82,6 @@ class DefaultImportInbox(
 
     private fun isDiscarded(staged: StagedImport) = staged is SqliteStagedImport && staged.discarded.value
 
-    /** Refuses our own providers, so nobody can make the app read one of its private files (threat T5). */
-    private fun isFromAnotherApp(uri: Uri): Boolean {
-        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
-        val authority = uri.authority?.substringAfterLast('@')?.takeIf { it.isNotEmpty() } ?: return false // "0@authority" names a user
-        val own = app.packageName
-        return !authority.startsWith(own) && app.packageManager.resolveContentProvider(authority, 0)?.packageName != own
-    }
-
     /** False = too large. The size another app reports is not trusted; the bytes are counted. */
     private suspend fun copyLimited(input: InputStream, to: File): Boolean = to.outputStream().use { out ->
         val buffer = ByteArray(64 * 1024)
@@ -109,4 +101,11 @@ class DefaultImportInbox(
         const val MAX_OPEN = 3
         const val MAX_AGE_MS = 60 * 60_000L
     }
+}
+
+/** A content:// address that is not one of ours, so nobody can make the app read one of its private files (threat T5). */
+internal fun Context.isFromAnotherApp(uri: Uri): Boolean {
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT) return false
+    val authority = uri.authority?.substringAfterLast('@')?.takeIf { it.isNotEmpty() } ?: return false // "0@authority" names a user
+    return !authority.startsWith(packageName) && packageManager.resolveContentProvider(authority, 0)?.packageName != packageName
 }
