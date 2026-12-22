@@ -27,6 +27,9 @@ class ItemMenuState internal constructor(val source: FolderSourceRef, ticked: Se
     var toast by mutableStateOf<ToastMessage?>(null)
         internal set
 
+    /** Set by [ItemMenuHost]. */
+    internal var viewCart: () -> Unit = {}
+
     internal var menu by mutableStateOf<OpenMenu?>(null)
     internal var ask by mutableStateOf<Ask?>(null)
 

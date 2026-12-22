@@ -5,27 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.layout.FlowRow
 import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Elevation
+import androidx.compose.foundation.layout.widthIn
+import com.stashista.core.designsystem.Sizes
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PrimaryButton
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
 
@@ -37,7 +36,10 @@ internal fun StashistaDialog(onDismiss: () -> Unit, content: @Composable () -> U
     }
 }
 
-/** Title, scrolling body (200% text still reaches the buttons), Cancel and one confirm button, both 48 dp. */
+/**
+ * Title, body, Cancel and one confirm button, both 48 dp. The body scrolls (200% text still reaches the buttons)
+ * unless [scroll] is false, for a body with its own lazy list.
+ */
 @Composable
 internal fun DialogPanel(
     title: String,
@@ -46,31 +48,27 @@ internal fun DialogPanel(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     confirmEnabled: Boolean = true,
+    scroll: Boolean = true,
     body: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = StashistaTheme.colors
     Surface(
-        modifier.fillMaxWidth(),
-        shape = StashistaTheme.shapes.menu,
-        color = colors.surface,
+        modifier.fillMaxWidth().widthIn(max = Sizes.sheetMaxWidth),
+        shape = StashistaTheme.shapes.box,
+        color = colors.background,
         contentColor = colors.text,
         shadowElevation = Elevation.floating,
     ) {
-        Column(Modifier.padding(Spacing.xxl), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                 verticalArrangement = Arrangement.spacedBy(Spacing.m),
                 content = body,
             )
-            FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(Spacing.s, Alignment.End), Arrangement.Center) {
-                TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.cancel)) }
-                Button(
-                    onConfirm,
-                    Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
-                    enabled = confirmEnabled,
-                    shape = StashistaTheme.shapes.button,
-                ) { Text(confirmLabel) }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                OutlineButton(stringResource(R.string.cancel), onDismiss, Modifier.weight(1f))
+                PrimaryButton(confirmLabel, onConfirm, Modifier.weight(1f), enabled = confirmEnabled)
             }
         }
     }

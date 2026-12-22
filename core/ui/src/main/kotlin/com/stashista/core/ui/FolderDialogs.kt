@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.FolderDeleteImpact
 import com.stashista.core.model.FolderDeleteMode
 import com.stashista.core.model.FolderNormalizer
+import com.stashista.core.ui.shell.AppTextField
 
 enum class FolderNameError(@StringRes val message: Int) {
     EMPTY(R.string.folder_err_empty),
@@ -99,15 +99,13 @@ internal fun FolderNamePanel(
             if (parent == null) stringResource(R.string.folder_top_level) else stringResource(R.string.folder_inside, parent),
             style = MaterialTheme.typography.bodyMedium, color = StashistaTheme.colors.text2,
         )
-        OutlinedTextField(
+        AppTextField(
             field, { field = it; shownError = null },
-            Modifier.fillMaxWidth().focusRequester(focus),
-            label = { Text(stringResource(R.string.folder_name_label)) },
-            isError = shownError != null,
-            supportingText = shownError?.let { e ->
-                { Text(if (e == FolderNameError.TOO_LONG) stringResource(e.message, FolderNormalizer.MAX_SEGMENT_LENGTH) else stringResource(e.message)) }
+            Modifier.focusRequester(focus),
+            label = stringResource(R.string.folder_name_label),
+            error = shownError?.let { e ->
+                if (e == FolderNameError.TOO_LONG) stringResource(e.message, FolderNormalizer.MAX_SEGMENT_LENGTH) else stringResource(e.message)
             },
-            singleLine = true,
         )
     }
 }

@@ -91,8 +91,8 @@ class LinkActionsSheetTest {
                 StashistaTheme { LinkActionsSheet(site, listOf(LinkAction.ADD_TO_PROFILE), { }, {}, { dismissed = true }, onCreateProfile = { created = true }) }
             }
         }
-        rule.onNodeWithText("Add to profile").performClick()
-        rule.onNodeWithText("Create profile").performClick()
+        rule.onNodeWithText("Add to a collection").performClick()
+        rule.onNodeWithText("New collection").performClick()
         assertTrue(created)
         assertTrue(dismissed)
     }

@@ -52,7 +52,7 @@ class AddToProfileSheetTest {
     @Test fun createProfileShowsWhileThereAreFewerThanThree() {
         profile("A"); profile("B")
         show(setOf(1))
-        rule.onNodeWithText("Create profile").performClick()
+        rule.onNodeWithText("New collection").performClick()
         assertEquals(1, created)
         assertEquals(1, dismissed)
     }
@@ -61,12 +61,12 @@ class AddToProfileSheetTest {
         profile("A"); profile("B"); profile("C")
         show(setOf(1))
         rule.onNodeWithText("C").assertExists()
-        rule.onNodeWithText("Create profile").assertDoesNotExist()
+        rule.onNodeWithText("New collection").assertDoesNotExist()
     }
 
     @Test fun withoutProfilesItSaysSoAndOffersCreate() {
         show(setOf(1))
-        rule.onNodeWithText("You have no profile yet.").assertExists()
-        rule.onNodeWithText("Create profile").assertExists()
+        rule.onNodeWithText("You have no collection yet.").assertExists()
+        rule.onNodeWithText("New collection").assertExists()
     }
 }

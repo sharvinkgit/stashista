@@ -1,10 +1,6 @@
 package com.stashista.core.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,9 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.layout.defaultMinSize
-import com.stashista.core.designsystem.Spacing
 import com.stashista.core.model.UrlSafety
+import com.stashista.core.ui.shell.AppTextField
+import com.stashista.core.ui.shell.OutlineButton
 
 private val SCHEME = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
 private const val MAX_TITLE = 200
@@ -61,29 +57,22 @@ internal fun AddLinkPanel(
         },
         onDismiss,
     ) {
-        OutlinedTextField(
+        AppTextField(
             link, { link = it; error = null },
-            Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.add_link_field)) },
-            isError = error != null,
-            supportingText = error?.let { { Text(stringResource(it)) } },
-            singleLine = true,
+            label = stringResource(R.string.add_link_field),
+            error = error?.let { stringResource(it) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         )
         if (clipboardHasText) {
-            TextButton(
+            OutlineButton(
+                stringResource(R.string.add_link_paste),
                 {
                     val text = readClipboard()?.trim()
                     if (text.isNullOrEmpty()) error = R.string.add_link_err_clipboard else { link = text; error = null }
                 },
-                Modifier.defaultMinSize(minHeight = Spacing.touchTarget),
-            ) { Text(stringResource(R.string.add_link_paste)) }
+                small = true,
+            )
         }
-        OutlinedTextField(
-            title, { title = it.take(MAX_TITLE) },
-            Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.add_link_title_field)) },
-            singleLine = true,
-        )
+        AppTextField(title, { title = it.take(MAX_TITLE) }, label = stringResource(R.string.add_link_title_field))
     }
 }

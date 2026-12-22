@@ -86,7 +86,7 @@ class ShareLinkSheetTest {
         })
         rule.onNodeWithText("WhatsApp").assertDoesNotExist()
         rule.onNodeWithText("More apps").assertDoesNotExist()
-        rule.onNodeWithText("This link is too long for a Stashista link. You can still share the plain link.").assertExists()
+        rule.onNodeWithText("This link is too long to open in the app. You can still share the plain link.").assertExists()
         rule.onNodeWithText("Share plain link").performClick()
         assertEquals(listOf(link.url), opener.shared)
         assertTrue(sender.texts.isEmpty())

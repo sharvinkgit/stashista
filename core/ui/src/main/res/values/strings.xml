@@ -20,12 +20,12 @@
     <string name="action_remove_cart">Remove from cart</string>
     <string name="action_mark_ordered">Mark as ordered</string>
     <string name="action_remove_orders">Remove from orders</string>
-    <string name="action_remove_profile">Remove from profile</string>
+    <string name="action_remove_profile">Remove from collection</string>
     <string name="action_copy_library">Add to my library</string>
     <string name="action_delete">Delete</string>
     <string name="link_actions_sheet">Actions for %1$s</string>
     <string name="delete_link_title">Delete link?</string>
-    <string name="delete_link_body">“%1$s” will be removed. This cannot be undone.</string>
+    <string name="delete_link_body">“%1$s” moves to Recently removed. You can bring it back.</string>
     <string name="edit_title_title">Edit title</string>
     <string name="edit_title_label">Title</string>
 
@@ -81,7 +81,7 @@
         <item quantity="one">Delete %d link?</item>
         <item quantity="other">Delete %d links?</item>
     </plurals>
-    <string name="delete_links_body">They will be removed from every folder. This cannot be undone.</string>
+    <string name="delete_links_body">They move to Recently removed. You can bring them back.</string>
     <plurals name="selection_count">
         <item quantity="one">%d selected</item>
         <item quantity="other">%d selected</item>
@@ -116,7 +116,7 @@
     <string name="banner_already_saved">Already saved: %1$s</string>
     <string name="banner_stopped">Processing stopped: %1$s</string>
     <!-- Link actions added in Phase 4 -->
-    <string name="action_add_to_profile">Add to profile</string>
+    <string name="action_add_to_profile">Add to a collection</string>
 
     <!-- Avatar -->
     <string name="avatar_title">Draw your avatar</string>
@@ -135,18 +135,18 @@
     <string name="share_whatsapp">WhatsApp</string>
     <string name="share_more_apps">More apps</string>
     <string name="share_plain">Share plain link</string>
-    <string name="share_sub_stashista">Stashista link, opens in the app</string>
+    <string name="share_sub_stashista">Opens in the app</string>
     <string name="share_sub_plain">Just the web address</string>
     <string name="share_warn_secret">This link may contain a private code. Share anyway?</string>
     <string name="share_warn_local">This link points to an address on your own network, so it may not open for others. Share anyway?</string>
     <string name="share_warn_tick">Share anyway</string>
-    <string name="share_too_long">This link is too long for a Stashista link. You can still share the plain link.</string>
+    <string name="share_too_long">This link is too long to open in the app. You can still share the plain link.</string>
     <string name="share_no_app">No app available to share</string>
 
     <!-- Add to profile -->
-    <string name="profile_add_title">Add to profile</string>
-    <string name="profile_add_none">You have no profile yet.</string>
-    <string name="profile_create">Create profile</string>
+    <string name="profile_add_title">Add to a collection</string>
+    <string name="profile_add_none">You have no collection yet.</string>
+    <string name="profile_create">New collection</string>
     <string name="profile_added">Added to %1$s</string>
     <plurals name="profile_link_count">
         <item quantity="one">%d link</item>
@@ -154,16 +154,16 @@
     </plurals>
 
     <!-- Opening a received link or file -->
-    <string name="import_link_not_ours">This is not a Stashista link.</string>
-    <string name="import_link_newer">This link was made by a newer version of Stashista. Update the app to open it.</string>
+    <string name="import_link_not_ours">This link is not one of ours.</string>
+    <string name="import_link_newer">This link was made by a newer version of the app. Update the app to open it.</string>
     <string name="import_link_too_large">This link is too long to open safely.</string>
-    <string name="import_link_damaged">This Stashista link is damaged or was cut off.</string>
-    <string name="import_link_nothing">This link has nothing Stashista can open.</string>
-    <string name="import_link_bad_address">This link points to an address Stashista does not open.</string>
-    <string name="import_file_not_ours">This is not a Stashista file.</string>
-    <string name="import_file_backup">This is a Stashista backup. Open it from Settings → Backup.</string>
-    <string name="import_file_newer">This file was made by a newer version of Stashista. Update the app to open it.</string>
+    <string name="import_link_damaged">This link is damaged or was cut off.</string>
+    <string name="import_link_nothing">This link has nothing the app can open.</string>
+    <string name="import_link_bad_address">This link points to an address the app does not open.</string>
+    <string name="import_file_not_ours">This file is not one of ours.</string>
+    <string name="import_file_backup">This is a backup. Open it from Settings → Backup.</string>
+    <string name="import_file_newer">This file was made by a newer version of the app. Update the app to open it.</string>
     <string name="import_file_too_large">This file is too large to open safely.</string>
     <string name="import_file_damaged">This file is damaged. Ask the sender to share it again.</string>
-    <string name="import_file_nothing">This file has no links Stashista can open.</string>
+    <string name="import_file_nothing">This file has no links the app can open.</string>
 </resources>
