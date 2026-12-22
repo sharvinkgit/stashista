@@ -1,26 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_title">Home</string>
-    <string name="home_search">Search links</string>
-    <string name="home_browser">Open browser</string>
-    <string name="home_sync">Save waiting links</string>
-    <string name="home_select">Select links</string>
-    <string name="home_add">Add link</string>
-    <string name="home_open_folder">Open folder</string>
+    <string name="home_search">Search everything you saved</string>
+    <string name="home_videos">Videos</string>
+    <string name="home_shopping">Shopping</string>
+    <string name="home_others">Others</string>
+    <string name="home_source_all">All</string>
+
+    <string name="home_type_maps">Maps</string>
+    <string name="home_type_phones">Phone numbers</string>
+    <string name="home_type_websites">Websites</string>
+    <string name="home_type_emails">Emails</string>
+    <string name="home_type_files">Files</string>
+
+    <string name="home_unwatched">Unwatched</string>
+    <string name="home_short">Short videos</string>
+    <string name="home_favourites">Favourites</string>
+    <string name="home_remove_tag">Remove tag %1$s</string>
+
+    <string name="home_price">Price</string>
+    <string name="home_price_any">Any price</string>
+    <string name="home_price_under">Under %1$s</string>
+    <string name="home_price_from">%1$s and above</string>
+    <string name="home_price_note">Prices are from the day you saved or last checked.</string>
+    <plurals name="home_other_currency">
+        <item quantity="one">%d in another currency hidden</item>
+        <item quantity="other">%d in other currencies hidden</item>
+    </plurals>
+
+    <string name="home_all_videos">All videos</string>
+    <string name="home_all_shopping">All shopping</string>
+    <string name="home_all_others">All others</string>
+    <plurals name="home_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="home_length_unknown">Length unknown</string>
+    <string name="home_price_unknown">Price unknown</string>
+
     <string name="home_empty_title">Nothing saved yet.</string>
-    <string name="home_empty_body">In any app, tap Share and pick Stashista. The link lands here, already sorted.</string>
-    <string name="home_empty_action">Add your first link</string>
-    <string name="home_no_results_in">No results in %1$s.</string>
-    <string name="home_no_results">No results.</string>
-    <string name="home_no_results_body">Nothing matches “%1$s”.</string>
-    <string name="home_search_all">Search all links</string>
-    <string name="home_clear_search">Clear search</string>
-    <string name="home_nothing_in">Nothing in %1$s.</string>
-    <string name="home_nothing_in_body">No links are listed here right now.</string>
-    <string name="home_show_all">Show all links</string>
-    <string name="home_error">Links could not be loaded.</string>
-    <string name="home_move_title">Move to folder</string>
-    <string name="home_move_confirm">Move</string>
-    <string name="home_tags_title">Add to other folders</string>
-    <string name="home_tags_confirm">Add</string>
+    <string name="home_empty_body">In any app, tap Share and choose %1$s.</string>
+    <string name="home_empty_action">How to save</string>
+    <string name="home_shelf_empty_title">Nothing here yet</string>
+    <string name="home_shelf_empty_body">Things you save show up here.</string>
+    <string name="home_no_matches">No matches</string>
+    <string name="home_no_matches_word">Try another word.</string>
+    <string name="home_no_matches_filters">Clear some filters to see more.</string>
+    <string name="home_found_videos">%1$d found in Videos</string>
+    <string name="home_found_shopping">%1$d found in Shopping</string>
+    <string name="home_found_others">%1$d found in Others</string>
+    <string name="home_error">Your links could not be loaded.</string>
+    <string name="home_try_again">Try again</string>
 </resources>
