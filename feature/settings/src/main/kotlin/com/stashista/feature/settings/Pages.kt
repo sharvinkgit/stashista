@@ -202,6 +202,7 @@ internal fun AboutPage(
     onBack: () -> Unit,
     onKeys: () -> Unit,
     onLicences: () -> Unit,
+    onNew: () -> Unit = {},
     clock: () -> Long = android.os.SystemClock::elapsedRealtime,
 ) {
     val context = LocalContext.current
@@ -223,9 +224,19 @@ internal fun AboutPage(
                 },
             )
             BoxDivider()
+            BoxRow(stringResource(R.string.about_new), onClick = onNew, icon = StashistaIcons.Spark)
+            BoxDivider()
             BoxRow(stringResource(R.string.about_licences), onClick = onLicences, icon = StashistaIcons.File)
         }
         Note(stringResource(R.string.about_made_by), Modifier.padding(top = Spacing.m))
+    }
+}
+
+/** Three short lines about this version; rewritten with each release (PARITY L13). */
+@Composable
+internal fun WhatsNewPage(onBack: () -> Unit) {
+    SettingsPage(stringResource(R.string.about_new), onBack) {
+        RowBox { Note(stringResource(R.string.about_new_points)) }
     }
 }
 

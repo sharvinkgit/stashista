@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.StashistaTheme
+import com.stashista.core.ui.filter.RangeSheetContent
 import com.stashista.core.model.StepRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,7 +54,7 @@ class StepRangeSliderTest {
         rule.setContent {
             CompositionLocalProvider(LocalHapticFeedback provides counter) {
                 StashistaTheme {
-                    StepRangePanel(
+                    RangeSheetContent(
                         range.value, kind, { range.value = it }, { resets++; range.value = range.value.reset() }, { dones++ },
                         currency = currency.value, currencies = currencies, onCurrency = { currency.value = it },
                     )
@@ -173,27 +174,5 @@ class StepRangeSliderTest {
         currencies = listOf("₹")
         show()
         rule.onNodeWithContentDescription("Currency, ₹. Tap to switch").assertDoesNotExist()
-    }
-
-    @Test fun filterRunsOnceAfter150msLabelsAreImmediate() {
-        var filtered = emptyList<StepRange>()
-        rule.mainClock.autoAdvance = false
-        rule.setContent {
-            StashistaTheme {
-                val state = rememberStepRangeState(full.stops) { filtered = filtered + it }
-                StepRangePanel(state.range, RangeKind.PRICE, { state.range = it }, state::reset, {}, currency = "₹")
-            }
-        }
-        rule.mainClock.advanceTimeBy(500)
-        assertTrue("no filter call at the start", filtered.isEmpty())
-        low().setStop(2)
-        rule.mainClock.advanceTimeByFrame()
-        low().setStop(4)
-        rule.mainClock.advanceTimeByFrame()
-        rule.onNodeWithText("₹40 – ₹64,990").assertExists()
-        rule.mainClock.advanceTimeBy(100)
-        assertTrue(filtered.isEmpty())
-        rule.mainClock.advanceTimeBy(100)
-        assertEquals(listOf(4), filtered.map { it.low })
     }
 }

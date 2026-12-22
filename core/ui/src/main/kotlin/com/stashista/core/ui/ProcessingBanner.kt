@@ -5,7 +5,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.stashista.core.model.ProcessingNotice
 
-private const val TITLE_CUT = 60
+/** "Already saved" shows this much of a title (PARITY A13). */
+const val TITLE_CUT = 60
 
 /** What the waiting strip and the screens say after a run of the queue (PARITY A20). */
 @Composable

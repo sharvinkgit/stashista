@@ -108,6 +108,8 @@
 
     <string name="about_version">व्हर्जन %1$s</string>
     <string name="about_made_by">Kandregula Sharvin यांनी बनवलं</string>
+    <string name="about_new">नवीन काय आहे</string>
+    <string name="about_new_points">• नवे रूप: व्हिडिओ, खरेदी आणि इतर गोष्टी वेगवेगळ्या.\n• फोनच्या स्क्रीन लॉकने ॲपला कुलूप लावता येते.\n• ॲप आता हिंदी आणि मराठी बोलते.</string>
     <string name="about_licences">लायसन्स</string>
     <string name="about_open_keys">की चं पान उघडा</string>
     <plurals name="about_taps_left">

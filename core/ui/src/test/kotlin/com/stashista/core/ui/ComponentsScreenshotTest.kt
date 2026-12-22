@@ -18,6 +18,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
+import com.stashista.core.ui.filter.RangeSheetContent
 import com.stashista.core.model.Failure
 import com.stashista.core.model.StepRange
 import org.junit.Test
@@ -81,10 +82,10 @@ private fun Sliders() {
     val followers = StepRange.of(1_240_000.0)!!
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
         // Full range, two currencies.
-        StepRangePanel(stops, RangeKind.PRICE, {}, {}, {}, currency = "₹", currencies = listOf("₹", "$"))
+        RangeSheetContent(stops, RangeKind.PRICE, {}, {}, {}, currency = "₹", currencies = listOf("₹", "$"))
         // Moved: Reset is on. The two labels crowd each other and keep their distance.
-        StepRangePanel(stops.withLow(12).withHigh(14), RangeKind.PRICE, {}, {}, {}, currency = "₹")
+        RangeSheetContent(stops.withLow(12).withHigh(14), RangeKind.PRICE, {}, {}, {}, currency = "₹")
         // Followers, handle at the very end: the label stays inside the panel.
-        StepRangePanel(followers.withLow(followers.stops.lastIndex - 1), RangeKind.FOLLOWERS, {}, {}, {})
+        RangeSheetContent(followers.withLow(followers.stops.lastIndex - 1), RangeKind.FOLLOWERS, {}, {}, {})
     }
 }

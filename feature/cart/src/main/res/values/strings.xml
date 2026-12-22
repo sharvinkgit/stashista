@@ -42,20 +42,9 @@
     </plurals>
     <string name="orders_ordered">Ordered %1$s</string>
     <string name="orders_more">More actions</string>
-    <string name="orders_open">Open</string>
-    <string name="orders_remove">Remove from orders</string>
-    <string name="orders_removed">Removed from orders</string>
-    <string name="orders_delete">Delete</string>
-    <string name="orders_deleted">Link deleted</string>
-    <string name="orders_delete_title">Delete link?</string>
-    <string name="orders_delete_body">\"%1$s\" will be removed from your library.</string>
     <string name="orders_error">Orders could not be loaded.</string>
     <string name="orders_empty_title">No orders yet.</string>
     <string name="orders_empty_body">Items you check out from your cart, or mark as ordered, appear here.</string>
     <string name="orders_empty_action">Open cart</string>
 
-    <string name="links_move_title">Move to folder</string>
-    <string name="links_move_confirm">Move</string>
-    <string name="links_tags_title">Add to other folders</string>
-    <string name="links_tags_confirm">Add</string>
 </resources>

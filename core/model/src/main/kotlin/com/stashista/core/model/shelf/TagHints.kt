@@ -56,6 +56,8 @@ object TagHints {
         "Pets" to "dog cat puppy kitten pet",
     )
 
+    /** Every tag the app can suggest; each needs its words in :core:ui. */
+    val all: Set<String> = (TYPE_WORDS + OCCASION_WORDS + TOPIC_WORDS).map { it.first }.toSet()
     val types: Set<String> = TYPE_WORDS.map { it.first }.toSet()
     val occasions: Set<String> = OCCASION_WORDS.map { it.first }.toSet()
 

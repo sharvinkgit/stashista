@@ -34,8 +34,7 @@ import com.stashista.core.ui.RangeKind
 import com.stashista.core.ui.StepRangeSlider
 
 /**
- * The slider sheet for followers ([RangeKind.FOLLOWERS]) and shop prices ([RangeKind.PRICE]). Stateless, like
- * [com.stashista.core.ui.StepRangePanel]; keep the range with [com.stashista.core.ui.rememberStepRangeState].
+ * The slider sheet for followers ([RangeKind.FOLLOWERS]) and shop prices ([RangeKind.PRICE]). Stateless; the screen keeps the range.
  */
 @Composable
 fun RangeSheetContent(

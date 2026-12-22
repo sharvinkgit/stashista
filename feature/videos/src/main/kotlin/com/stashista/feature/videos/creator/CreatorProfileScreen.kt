@@ -1,5 +1,6 @@
 package com.stashista.feature.videos.creator
 
+import com.stashista.core.ui.shownTag
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -161,7 +162,7 @@ internal fun CreatorProfileScreen(services: AppServices, nav: AppNavigator, crea
                                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 ) {
                                     topics.forEach { (name, picture) ->
-                                        TopicCircle(name, picture, chosen = topic == name, { vm.setTopic(name.takeIf { topic != name }) })
+                                        TopicCircle(shownTag(name), picture, chosen = topic == name, { vm.setTopic(name.takeIf { topic != name }) })
                                     }
                                 }
                             }
@@ -245,8 +246,9 @@ private fun Top(person: Person, topics: List<String>, vm: CreatorProfileViewMode
             apps.forEach { app -> App(app, person, vm::openProfile) }
         }
         if (topics.isNotEmpty()) {
+            val words = topics.take(SAVES_SHOWN).map { shownTag(it) }
             Text(
-                stringResource(R.string.videos_you_save, topics.take(SAVES_SHOWN).joinToString(", ")),
+                stringResource(R.string.videos_you_save, words.joinToString(", ")),
                 color = colors.text,
                 style = MaterialTheme.typography.bodyMedium,
             )

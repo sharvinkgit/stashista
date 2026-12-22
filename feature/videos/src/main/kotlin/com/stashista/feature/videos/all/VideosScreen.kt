@@ -1,5 +1,6 @@
 package com.stashista.feature.videos.all
 
+import com.stashista.core.ui.shownTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -357,7 +358,7 @@ private fun AllChips(
     ChipRow {
         FilterChip(stringResource(sortName(filter.sort)), { onSheet(Sheet.SORT) }, icon = StashistaIcons.Sort, trailing = StashistaIcons.ChevronDown)
         if (tag != null) {
-            FilterChip(tag, onRemoveTag, selected = true, trailing = StashistaIcons.Close, spoken = stringResource(R.string.videos_remove_tag, tag))
+            FilterChip(shownTag(tag), onRemoveTag, selected = true, trailing = StashistaIcons.Close, spoken = stringResource(R.string.videos_remove_tag, shownTag(tag)))
         }
         for ((sheet, icon) in listOf(
             Sheet.APP to StashistaIcons.Device,
@@ -439,10 +440,11 @@ private fun LazyListScope.allVideos(
     }
     item(key = "heading") {
         // With one filter alone, what was picked is the heading.
-        val one = filter.picks.values.singleOrNull()?.singleOrNull()
+        val only = filter.picks.entries.singleOrNull()
+        val one = only?.value?.singleOrNull()
         val count = list.items.size
         HeadingRow(
-            if (one != null) coreLabel(one) else stringResource(R.string.videos_heading),
+            if (one != null) { if (only.key == Facet.TAGS) shownTag(one) else coreLabel(one) } else stringResource(R.string.videos_heading),
             count = pluralStringResource(R.plurals.videos_count, count, count),
             onClear = onClear.takeIf { filter.picks.isNotEmpty() || filter.unseen || filter.short || filter.favourites },
         )
@@ -505,7 +507,7 @@ private fun Group.pictures() = links.asSequence().mapNotNull { it.imageUrl }.tak
 private fun LazyListScope.tiles(groups: List<Group>, icon: Boolean, onPick: (String) -> Unit) {
     cardRows(groups, 2, { it.name }, gap = 10.dp) { group ->
         GroupTile(
-            group.name,
+            if (icon) group.name else shownTag(group.name),
             group.tileCount(),
             remember(group) { group.pictures() },
             { onPick(group.name) },
@@ -545,7 +547,7 @@ private fun LazyListScope.tagTiles(tags: List<Group>, onPick: (String) -> Unit) 
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            more.forEach { SourceChip("${it.name}  ${it.links.size}", false, { onPick(it.name) }) }
+            more.forEach { SourceChip("${shownTag(it.name)}  ${it.links.size}", false, { onPick(it.name) }) }
         }
     }
 }

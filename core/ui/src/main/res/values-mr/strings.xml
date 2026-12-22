@@ -1,33 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="cancel">रद्द करा</string>
-    <string name="save">सेव्ह करा</string>
 
     <!-- Link actions -->
-    <string name="action_open">उघडा</string>
-    <string name="action_open_external">बाहेरच्या ब्राउझरमध्ये उघडा</string>
     <string name="action_share">शेअर करा</string>
     <string name="action_send_to_ai">AI ला पाठवा</string>
     <string name="action_move">फोल्डरमध्ये हलवा</string>
     <string name="action_add_to_folders">इतर फोल्डरमध्ये जोडा</string>
     <string name="action_remove_tag">%1$s मधून काढा</string>
-    <string name="action_to_products">वस्तूंमध्ये हलवा</string>
-    <string name="action_to_websites">वेबसाइटमध्ये हलवा</string>
-    <string name="action_edit_title">नाव बदला</string>
-    <string name="action_reprocess">पुन्हा तपासा</string>
     <string name="action_refresh_price">किंमत पुन्हा पहा</string>
     <string name="action_add_cart">कार्टमध्ये टाका</string>
     <string name="action_remove_cart">कार्टमधून काढा</string>
     <string name="action_mark_ordered">ऑर्डर केलं म्हणून खूण करा</string>
     <string name="action_remove_orders">ऑर्डरमधून काढा</string>
-    <string name="action_remove_profile">कलेक्शनमधून काढा</string>
-    <string name="action_copy_library">माझ्या संग्रहात जोडा</string>
     <string name="action_delete">डिलीट करा</string>
-    <string name="link_actions_sheet">%1$s साठी पर्याय</string>
-    <string name="delete_link_title">लिंक डिलीट करायची?</string>
-    <string name="delete_link_body">“%1$s” नुकत्याच काढलेल्यांमध्ये जाईल. तुम्ही ती परत आणू शकता.</string>
-    <string name="edit_title_title">नाव बदला</string>
-    <string name="edit_title_label">नाव</string>
 
     <!-- Folder picker -->
     <string name="picker_filter">फोल्डर शोधा</string>
@@ -77,11 +63,6 @@
     </plurals>
 
     <!-- Selection -->
-    <plurals name="delete_links_title">
-        <item quantity="one">%d लिंक डिलीट करायची?</item>
-        <item quantity="other">%d लिंक डिलीट करायच्या?</item>
-    </plurals>
-    <string name="delete_links_body">त्या नुकत्याच काढलेल्यांमध्ये जातील. तुम्ही त्या परत आणू शकता.</string>
     <plurals name="selection_count">
         <item quantity="one">%d निवडली</item>
         <item quantity="other">%d निवडल्या</item>
@@ -109,7 +90,6 @@
     <string name="banner_already_saved">आधीच सेव्ह आहे: %1$s</string>
     <string name="banner_stopped">काम थांबलं: %1$s</string>
     <!-- Link actions added in Phase 4 -->
-    <string name="action_add_to_profile">कलेक्शनमध्ये जोडा</string>
 
     <!-- Avatar -->
     <string name="avatar_title">तुमचं चित्र बनवा</string>

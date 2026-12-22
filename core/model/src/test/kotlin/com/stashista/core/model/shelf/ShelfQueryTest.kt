@@ -32,6 +32,17 @@ class ShelfQueryTest {
         ShelfQuery.list(all, shelf, f, noCreator).items.map { it.title }
 
     @Test
+    fun searchFindsABuiltInTagByEitherWord() {
+        val all = listOf(link("dress").copy(folderPath = "Shopping/Party"), link("mug"))
+        TagNames.shownAs = { if (it == "Party") "पार्टी" else null }
+        try {
+            for (word in listOf("party", "पार्टी")) assertEquals(listOf("dress"), titles(all, Shelf.SHOPPING, ShelfFilter(query = word)), word)
+        } finally {
+            TagNames.shownAs = { null }
+        }
+    }
+
+    @Test
     fun shelvesAndSources() {
         val video = link("v", app = "YouTube")
         listOf(

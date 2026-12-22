@@ -41,19 +41,8 @@
     </plurals>
     <string name="orders_ordered">%1$s को ऑर्डर किया</string>
     <string name="orders_more">और विकल्प</string>
-    <string name="orders_open">खोलें</string>
-    <string name="orders_remove">ऑर्डर से हटाएँ</string>
-    <string name="orders_removed">ऑर्डर से हटा दिया</string>
-    <string name="orders_delete">डिलीट करें</string>
-    <string name="orders_deleted">लिंक डिलीट हो गया</string>
-    <string name="orders_delete_title">लिंक डिलीट करें?</string>
-    <string name="orders_delete_body">“%1$s” आपके लिंक से हट जाएगा।</string>
     <string name="orders_error">ऑर्डर नहीं खुल सके।</string>
     <string name="orders_empty_title">अभी कोई ऑर्डर नहीं।</string>
     <string name="orders_empty_body">कार्ट से आगे बढ़ाई या “ऑर्डर हो गया” की हुई चीज़ें यहाँ दिखती हैं।</string>
     <string name="orders_empty_action">कार्ट खोलें</string>
-    <string name="links_move_title">फ़ोल्डर में ले जाएँ</string>
-    <string name="links_move_confirm">ले जाएँ</string>
-    <string name="links_tags_title">और फ़ोल्डर में भी रखें</string>
-    <string name="links_tags_confirm">जोड़ें</string>
 </resources>

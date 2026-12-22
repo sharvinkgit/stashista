@@ -1,5 +1,6 @@
 package com.stashista.core.ui.menu
 
+import com.stashista.core.ui.shownTag
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -166,7 +167,7 @@ internal fun MenuRow.label(link: LinkItem, tag: String?): String {
         MenuRow.COLLECTION -> stringResource(R.string.profile_add_title)
         MenuRow.MOVE_FOLDER -> stringResource(R.string.action_move)
         MenuRow.ADD_FOLDERS -> stringResource(R.string.action_add_to_folders)
-        MenuRow.REMOVE_TAG -> stringResource(R.string.action_remove_tag, FolderNormalizer.nameOf(tag.orEmpty()))
+        MenuRow.REMOVE_TAG -> stringResource(R.string.action_remove_tag, shownTag(FolderNormalizer.nameOf(tag.orEmpty())))
         MenuRow.SEND_TO_AI -> stringResource(R.string.action_send_to_ai)
         MenuRow.TO_SHOPPING -> stringResource(R.string.menu_to_shopping)
         MenuRow.TO_OTHERS -> stringResource(R.string.menu_to_others)

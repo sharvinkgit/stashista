@@ -97,6 +97,8 @@
     <string name="privacy_delete_a">इस फ़ोन में ऐप का रखा सब कुछ उसके साथ मिट जाता है।</string>
     <string name="about_version">वर्शन %1$s</string>
     <string name="about_made_by">बनाने वाले: Kandregula Sharvin</string>
+    <string name="about_new">नया क्या है</string>
+    <string name="about_new_points">• नया रूप: वीडियो, खरीदारी और बाकी चीज़ें अलग-अलग।\n• फ़ोन के स्क्रीन लॉक से ऐप पर ताला लगा सकते हैं।\n• ऐप अब हिंदी और मराठी बोलता है।</string>
     <string name="about_licences">लाइसेंस</string>
     <string name="about_open_keys">key वाला पेज खोलें</string>
     <plurals name="about_taps_left">
