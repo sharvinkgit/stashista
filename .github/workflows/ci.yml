@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push replaces the older run of the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
