@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videos_creator_options">क्रिएटर पर्याय</string>
+    <string name="videos_join">दुसऱ्या क्रिएटरशी जोडा</string>
+    <string name="videos_join_search">नाव किंवा हँडलने शोधा</string>
+    <string name="videos_join_none">इतर अॅपवरचे क्रिएटर अजून नाहीत.</string>
+    <string name="videos_creator_on">%3$s वर %1$s (@%2$s)</string>
+    <string name="videos_separate">वेगळं करा</string>
+    <string name="videos_separate_ask">%2$s वरच्या @%1$s ला पुन्हा वेगळं पान द्यायचं?</string>
+    <string name="videos_separate_yes">हो, वेगळं करा</string>
+    <string name="videos_same_creator">एकच क्रिएटर आहे?</string>
+    <string name="videos_same_linked">यातल्या एका प्रोफाइलवर दुसऱ्याची लिंक आहे.</string>
+    <string name="videos_yes">हो</string>
+    <string name="videos_no">नाही</string>
+    <string name="videos_websites">वेबसाइट</string>
+    <string name="videos_site_shop">दुकान</string>
+    <string name="videos_site_popular">लोकप्रिय साइट</string>
+    <string name="videos_site_yours">तुम्ही जोडलेली</string>
+    <string name="videos_site_remove">%1$s काढा</string>
+    <string name="videos_site_add">वेबसाइट जोडा</string>
+    <string name="videos_site_address">वेब पत्ता</string>
+    <string name="videos_site_save">जोडा</string>
+    <string name="videos_site_bad">हा वेब पत्ता नाही.</string>
+    <string name="videos_site_blocked">%1$s ही साइट दाखवत नाही.</string>
+    <string name="videos_site_offline">इंटरनेट नाही. इंटरनेट आल्यावर पुन्हा करा.</string>
+</resources>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_title">%s मध्ये जोडा</string>
+    <string name="add_edit_title">बदला</string>
+    <string name="add_paste_hint">लिंक, नंबर किंवा पत्ता पेस्ट करा</string>
+    <string name="add_paste_video">व्हिडिओची लिंक पेस्ट करा</string>
+    <string name="add_paste_product">वस्तूची लिंक पेस्ट करा</string>
+    <string name="add_paste_website">वेबसाइटची लिंक पेस्ट करा</string>
+    <string name="add_paste">पेस्ट</string>
+    <string name="add_clear">पुसा</string>
+    <string name="add_nothing_copied">अजून काही कॉपी केलेलं नाही</string>
+    <string name="add_choose_what">किंवा हे काय आहे ते निवडा</string>
+    <string name="add_what_is_this">हे काय आहे?</string>
+    <string name="add_right_type">योग्य प्रकार निवडा</string>
+    <string name="add_type_video">व्हिडिओ</string>
+    <string name="add_type_product">वस्तू</string>
+    <string name="add_type_website">वेबसाइट</string>
+    <string name="add_type_map">नकाशा</string>
+    <string name="add_type_phone">फोन</string>
+    <string name="add_type_email">ईमेल</string>
+    <string name="add_type_file">फाइल</string>
+    <string name="add_app_video">%s व्हिडिओ</string>
+    <string name="add_app_product">%s वस्तू</string>
+    <string name="add_change">बदला</string>
+    <string name="add_faster_title">आणखी झटपट: शेअर दाबा</string>
+    <string name="add_faster_body">कोणत्याही अॅपमध्ये शेअर दाबा आणि %s निवडा. कसं दिसतं ते पहा.</string>
+    <string name="add_name_hint">याला नाव द्या</string>
+    <string name="add_name_place">जागेचं नाव</string>
+    <string name="add_name_phone">हा कोणाचा नंबर आहे?</string>
+    <string name="add_name_email">हा कोणाचा ईमेल आहे?</string>
+    <string name="add_name_file">फाइलचं नाव</string>
+    <string name="add_detail_place">पत्ता</string>
+    <string name="add_detail_phone">फोन नंबर</string>
+    <string name="add_detail_email">ईमेल पत्ता</string>
+    <string name="add_creator">क्रिएटर (माहीत असल्यास)</string>
+    <string name="add_price">किंमत ₹ मध्ये</string>
+    <string name="add_brand">ब्रँड</string>
+    <string name="add_no_name">या लिंकमधून नाव वाचता आलं नाही. तुम्ही लिहू शकता.</string>
+    <string name="add_tags">टॅग</string>
+    <string name="add_skip">हे सोडलं तरी चालेल</string>
+    <string name="add_own_tag">तुमचा स्वतःचा टॅग</string>
+    <string name="add_add_tag">जोडा</string>
+    <string name="add_reading">पान वाचत आहे</string>
+    <string name="add_videos">व्हिडिओ</string>
+    <string name="add_shopping">खरेदी</string>
+    <string name="add_others">इतर</string>
+    <string name="add_save_to">%s मध्ये सेव्ह करा</string>
+    <string name="add_save_again">पुन्हा सेव्ह करा</string>
+    <string name="add_save_changes">बदल सेव्ह करा</string>
+    <plurals name="add_links_found">
+        <item quantity="one">%d लिंक सापडली</item>
+        <item quantity="other">%d लिंक सापडल्या</item>
+    </plurals>
+    <string name="add_same_tags">सगळ्यांना तेच टॅग लागतील</string>
+    <string name="add_leave_out">%s सोडा</string>
+    <plurals name="add_save_things">
+        <item quantity="one">%d गोष्ट सेव्ह करा</item>
+        <item quantity="other">%d गोष्टी सेव्ह करा</item>
+    </plurals>
+    <string name="add_have_title">हे तुमच्याकडे आधीच आहे</string>
+    <string name="add_have_all">या तुमच्याकडे आधीच आहेत</string>
+    <string name="add_see_it">पहा</string>
+    <string name="add_done_title">हे तुमच्या घरट्यात आहे</string>
+    <plurals name="add_done_many">
+        <item quantity="one">%d गोष्ट तुमच्या घरट्यात आहे</item>
+        <item quantity="other">%d गोष्टी तुमच्या घरट्यात आहेत</item>
+    </plurals>
+    <string name="add_done_count">%1$s. आता %3$s मध्ये तुमच्याकडे %2$d आहेत.</string>
+    <string name="add_done_later">पान वाचल्यावर फोटो आणि नाव येईल.</string>
+    <plurals name="add_done_already">
+        <item quantity="one">%d आधीच होती.</item>
+        <item quantity="other">%d आधीच होत्या.</item>
+    </plurals>
+    <plurals name="add_done_failed">
+        <item quantity="one">%d सेव्ह करता आली नाही.</item>
+        <item quantity="other">%d सेव्ह करता आल्या नाहीत.</item>
+    </plurals>
+    <string name="add_another">आणखी जोडा</string>
+    <string name="add_undo">परत घ्या</string>
+    <string name="add_not_saved">सेव्ह झालं नाही</string>
+    <string name="add_undo_failed">परत घेता आलं नाही</string>
+    <string name="add_bad_link">ही लिंक सेव्ह करता येत नाही.</string>
+    <string name="add_bad_phone">हा फोन नंबर नाही.</string>
+    <string name="add_bad_email">हा ईमेल पत्ता नाही.</string>
+    <string name="add_bad_place">पत्ता लिहा.</string>
+    <string name="add_exists">हे तुमच्याकडे आधीच आहे.</string>
+    <string name="add_too_large">फाइल खूप मोठी आहे. मर्यादा 25 MB आहे.</string>
+    <string name="add_no_room">फोनमध्ये जागा उरली नाही.</string>
+    <string name="add_save_failed">सेव्ह करता आलं नाही. पुन्हा करा.</string>
+    <string name="add_gone">हे आता सेव्ह नाही.</string>
+</resources>

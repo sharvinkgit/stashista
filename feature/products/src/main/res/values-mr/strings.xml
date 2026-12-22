@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="products_search">वस्तू, टॅग, ब्रँड शोधा</string>
+    <string name="products_tab_all">सगळे</string>
+    <string name="products_tab_shop">दुकान</string>
+    <string name="products_tab_brand">ब्रँड</string>
+    <string name="products_tab_tags">टॅग</string>
+    <string name="products_favourites">आवडते</string>
+    <string name="products_remove_tag">%1$s टॅग काढा</string>
+    <string name="products_heading">सगळ्या वस्तू</string>
+    <plurals name="products_count">
+        <item quantity="one">%d वस्तू</item>
+        <item quantity="other">%d वस्तू</item>
+    </plurals>
+    <string name="products_price_note">किंमती तुम्ही सेव्ह केल्या किंवा शेवटच्या तपासल्या त्या दिवसाच्या आहेत.</string>
+    <plurals name="products_other_currency">
+        <item quantity="one">दुसऱ्या चलनातली %d लपवली</item>
+        <item quantity="other">दुसऱ्या चलनातल्या %d लपवल्या</item>
+    </plurals>
+    <string name="products_price_unknown">किंमत माहीत नाही</string>
+    <string name="products_no_prices">अजून किंमती नाहीत. शोधायला रिफ्रेश दाबा.</string>
+    <string name="products_refreshing">किंमती तपासत आहे %1$d/%2$d</string>
+    <plurals name="products_refreshed">
+        <item quantity="one">%d वस्तूची किंमत अपडेट झाली.</item>
+        <item quantity="other">%d वस्तूंच्या किंमती अपडेट झाल्या.</item>
+    </plurals>
+    <string name="products_brand_unknown">ब्रँड माहीत नाही</string>
+    <string name="products_stock_in">स्टॉकमध्ये आहे</string>
+    <string name="products_stock_sold_out">संपलं</string>
+    <string name="products_stock_no_price">किंमत नाही</string>
+    <string name="products_your_shops">तुमची दुकानं</string>
+    <string name="products_your_brands">तुमचे ब्रँड</string>
+    <string name="products_top_tags">जास्त वापरलेले टॅग</string>
+    <plurals name="products_tag_count">
+        <item quantity="one">%d टॅग</item>
+        <item quantity="other">%d टॅग</item>
+    </plurals>
+    <string name="products_more_tags">आणखी टॅग, A ते Z</string>
+    <string name="products_no_tags">अजून टॅग नाहीत</string>
+    <string name="products_no_tags_body">वस्तूचा मेनू उघडा आणि टॅग जोडा.</string>
+    <string name="products_empty_title">अजून काही सेव्ह नाही</string>
+    <string name="products_empty_body">कोणत्याही दुकानात शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="products_how_to_save">सेव्ह कसं करायचं</string>
+    <string name="products_error">तुमच्या लिंक लोड झाल्या नाहीत.</string>
+    <string name="products_no_match">काही सापडलं नाही</string>
+    <string name="products_try_word">दुसरा शब्द टाकून पहा.</string>
+    <string name="products_clear_filters">आणखी पाहायला काही फिल्टर काढा.</string>
+    <string name="products_found_videos">व्हिडिओमध्ये %d सापडले</string>
+    <string name="products_found_others">इतरमध्ये %d सापडले</string>
+</resources>

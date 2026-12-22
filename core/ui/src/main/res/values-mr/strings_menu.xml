@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Three-dot sheet -->
+    <string name="menu_edit">नाव आणि टॅग बदला</string>
+    <string name="menu_copy">कॉपी</string>
+    <string name="menu_more">आणखी पर्याय</string>
+    <string name="menu_remove_from_app">%1$s मधून काढा</string>
+    <string name="menu_watched">पाहिलं म्हणून खूण करा</string>
+    <string name="menu_not_watched">न पाहिलेलं म्हणून खूण करा</string>
+    <string name="menu_read">वाचलं म्हणून खूण करा</string>
+    <string name="menu_not_read">न वाचलेलं म्हणून खूण करा</string>
+    <string name="menu_browser">वेब ब्राउझरमध्ये उघडा</string>
+    <string name="menu_to_shopping">खरेदीमध्ये हलवा</string>
+    <string name="menu_to_others">इतरमध्ये हलवा</string>
+    <string name="menu_reprocess">पान पुन्हा वाचा</string>
+    <string name="menu_select">अनेक निवडा</string>
+    <string name="picker_move">हलवा</string>
+    <string name="menu_remove_collection">या कलेक्शनमधून काढा</string>
+    <string name="menu_copy_library">माझ्या लिंकमध्ये जोडा</string>
+
+    <!-- Remove question -->
+    <plurals name="menu_remove_title">
+        <item quantity="one">हे काढायचं?</item>
+        <item quantity="other">%d गोष्टी काढायच्या?</item>
+    </plurals>
+    <string name="menu_remove_body">“%1$s” नुकत्याच काढलेल्यांमध्ये जाईल. तुम्ही ते परत आणू शकता.</string>
+    <string name="menu_remove_body_many">त्या नुकत्याच काढलेल्यांमध्ये जातील. तुम्ही त्या परत आणू शकता.</string>
+    <string name="menu_keep">ठेवा</string>
+    <string name="menu_remove">काढा</string>
+
+    <!-- Selection bar -->
+    <string name="menu_bar_tags">टॅग</string>
+    <string name="menu_bar_folder">फोल्डर</string>
+    <string name="menu_bar_collection">कलेक्शन</string>
+    <string name="menu_bar_cart">कार्ट</string>
+    <string name="menu_bar_take_out">काढा</string>
+    <string name="menu_bar_save">सेव्ह</string>
+    <string name="menu_bar_all">सगळे</string>
+
+    <!-- Messages -->
+    <string name="menu_copied">कॉपी झालं</string>
+    <string name="menu_removed">काढलं</string>
+    <plurals name="menu_removed_many">
+        <item quantity="one">%d काढलं</item>
+        <item quantity="other">%d काढले</item>
+    </plurals>
+    <string name="menu_undo">परत घ्या</string>
+    <string name="menu_cart_added">कार्टमध्ये टाकलं</string>
+    <string name="menu_view_cart">कार्ट पहा</string>
+    <string name="menu_cart_removed">कार्टमधून काढलं</string>
+    <string name="menu_moved">हलवलं</string>
+    <string name="menu_added_folders">फोल्डरमध्ये जोडलं</string>
+    <string name="menu_ordered">ऑर्डर केलं म्हणून खूण केली</string>
+    <string name="menu_saved_to_links">तुमच्या लिंकमध्ये जोडलं</string>
+    <string name="menu_sent_ai">AI ला पाठवलं</string>
+    <string name="menu_reading">पान पुन्हा वाचत आहे</string>
+    <string name="menu_price_looking">किंमत शोधत आहे</string>
+    <string name="menu_busy">अजून काम चालू आहे. थोड्या वेळाने पुन्हा करा.</string>
+</resources>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_close">ब्राउझर बंद करा</string>
+    <string name="browser_new_tab">नवीन टॅब</string>
+    <string name="browser_address_hint">शोधा किंवा पत्ता लिहा</string>
+    <string name="browser_edit_address">पत्ता बदला</string>
+    <string name="browser_cancel">रद्द करा</string>
+    <string name="browser_clear_text">पुसा</string>
+    <string name="browser_secure">सुरक्षित कनेक्शन</string>
+    <string name="browser_not_secure">सुरक्षित नाही</string>
+    <string name="browser_back">मागे</string>
+    <string name="browser_forward">पुढे</string>
+    <string name="browser_reload">पुन्हा लोड करा</string>
+    <string name="browser_stop">लोड होणं थांबवा</string>
+    <string name="browser_home">अॅपवर परत</string>
+    <string name="browser_save">हे पान सेव्ह करा</string>
+    <string name="browser_history">इतिहास</string>
+    <string name="browser_more">आणखी पर्याय</string>
+    <string name="browser_menu_fill">फॉर्म भरा</string>
+    <string name="browser_menu_external">बाहेरच्या ब्राउझरमध्ये उघडा</string>
+    <string name="browser_menu_share">शेअर करा</string>
+    <string name="browser_menu_copy">लिंक कॉपी करा</string>
+    <string name="browser_fill">भरा</string>
+    <string name="browser_start_title">ब्राउझर</string>
+    <string name="browser_start_body">वेबवर शोधा किंवा पत्ता लिहा. कोणतंही पान ठेवायला सेव्ह दाबा, आणि फॉर्ममध्ये तुमची माहिती भरायला भरा दाबा.</string>
+    <string name="browser_recent">अलीकडचे</string>
+    <string name="browser_see_all">सगळे पहा</string>
+
+    <string name="browser_saved">सेव्ह झालं. थोड्याच वेळात जागेवर लावलं जाईल.</string>
+    <string name="browser_already">आधीच सेव्ह आहे: %1$s</string>
+    <string name="browser_open_page_first">आधी एखादं वेब पान उघडा.</string>
+    <string name="browser_open_form_first">आधी फॉर्म असलेलं पान उघडा.</string>
+    <string name="browser_no_details">आधी सेटिंग्जमध्ये तुमची माहिती भरा.</string>
+    <string name="browser_no_fields">जुळणारे रकाने सापडले नाहीत.</string>
+    <string name="browser_filled_one">1 रकाना भरला.</string>
+    <string name="browser_filled">%1$d रकाने भरले.</string>
+    <string name="browser_https_only">भरा फक्त सुरक्षित पानांवर (https) चालतं. काहीही पाठवलं नाही.</string>
+    <string name="browser_page_changed">पान बदललं, म्हणून काही भरलं नाही. पुन्हा भरा दाबा.</string>
+    <string name="browser_too_large">हे पान सुरक्षितपणे भरायला खूप मोठं आहे. काहीही पाठवलं नाही.</string>
+    <string name="browser_no_app">ही लिंक उघडायला अॅप सापडलं नाही.</string>
+    <string name="browser_link_copied">लिंक कॉपी झाली.</string>
+    <string name="browser_history_cleared">इतिहास पुसला.</string>
+    <string name="browser_download_no_app">ही फाइल डाउनलोड करणारं अॅप नाही.</string>
+    <string name="browser_download_bad">हे डाउनलोड उघडता येत नाही.</string>
+    <string name="browser_no_picker">फाइल निवडायला कोणतंही अॅप नाही.</string>
+    <string name="browser_page_crashed">हे पान बंद पडलं म्हणून बंद केलं. तुमच्या लिंक सुरक्षित आहेत.</string>
+
+    <string name="browser_fill_title">%1$s वर भरायचं?</string>
+    <string name="browser_fill_body">फक्त टिक केलेली माहिती या पानाला पाठवली जाते. भरल्यावर पान ती वाचू शकतं.</string>
+    <string name="browser_fill_field">पानावर: %1$s</string>
+    <string name="browser_fill_confirm">भरा</string>
+
+    <string name="browser_open_app_title">दुसऱ्या अॅपमध्ये उघडायचं?</string>
+    <string name="browser_open_app_body">या पानाला %1$s उघडायचं आहे.</string>
+    <string name="browser_open_app_unknown">दुसरं अॅप</string>
+    <string name="browser_open_app_confirm">उघडा</string>
+
+    <string name="history_title">इतिहास</string>
+    <string name="history_clear">इतिहास पुसा</string>
+    <string name="history_empty_title">अजून काही इतिहास नाही.</string>
+    <string name="history_empty_body">अॅपच्या ब्राउझरमध्ये उघडलेली पानं इथे दिसतात.</string>
+    <string name="history_empty_action">ब्राउझरवर परत</string>
+    <string name="history_error">इतिहास लोड झाला नाही.</string>
+    <string name="history_today">आज</string>
+    <string name="history_yesterday">काल</string>
+    <string name="history_remove">इतिहासातून काढा</string>
+    <string name="history_more">आणखी पर्याय</string>
+    <string name="history_open">उघडा</string>
+    <string name="history_copy">लिंक कॉपी करा</string>
+    <string name="history_delete">डिलीट करा</string>
+    <string name="history_clear_title">ब्राउझरचा इतिहास पुसायचा?</string>
+    <string name="history_clear_body">अॅपच्या ब्राउझरमध्ये पाहिलेली सगळी पानं इतिहासातून निघतील. इथे उघडलेल्या वेबसाइट तुम्हाला विसरतील, म्हणजे तुम्ही त्यातून साइन आउट व्हाल. सेव्ह केलेल्या लिंकना काही होणार नाही.</string>
+    <string name="history_clear_confirm">पुसा</string>
+</resources>
