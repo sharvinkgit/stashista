@@ -22,9 +22,13 @@ internal const val BUILT_IN_LINKS_A_DAY = 20
 internal const val BUILT_IN_LINKS_A_MINUTE = 5
 
 /**
- * The built-in keys: one company after the other until one answers. Every phone starts at a random company and keeps that
- * order, so hundreds of phones do not all begin with the same one. A company that refuses rests until the time it names, or for
- * a growing time, always with a random extra so the phones do not all come back in the same second.
+ * The built-in keys: one company after the other until one answers. Groq is always first. Every phone draws its own order of the
+ * others and keeps it, so they share what Groq cannot take.
+ *
+ * Several keys of one company belong to one account and share its limits. So a rejected key is set aside and the next key of that
+ * company is used, but a reached limit rests the company with all its keys and the next company is used. Never move to another key
+ * because of a limit: that would be getting around it. Rests always get a random extra so the phones do not all come back in the
+ * same second.
  *
  * One request at a time per phone. Nothing here is thrown away when no company is left: the caller keeps the links queued.
  */
@@ -36,15 +40,15 @@ internal class BuiltInAi(
     private val random: Random = Random.Default,
     private val providerOf: (CompanyKey) -> AiProvider,
 ) {
-    private class Company(val key: CompanyKey, val provider: AiProvider, val pace: Pace)
+    private class Company(val service: AiService, val keys: List<Pair<CompanyKey, AiProvider>>, val pace: Pace)
 
-    private val companies = keys.distinctBy { it.service }.map { Company(it, providerOf(it), Pace(it.service, now)) }
+    private val companies = keys.groupBy { it.service }.map { (service, own) -> Company(service, own.map { it to providerOf(it) }, Pace(service, now)) }
     private val lock = Mutex()
 
     val available get() = companies.isNotEmpty()
-    val names get() = companies.flatMap { it.key.service.companies }
+    val names get() = companies.flatMap { it.service.companies }
 
-    fun any(allowed: (AiService) -> Boolean) = companies.any { allowed(it.key.service) }
+    fun any(allowed: (AiService) -> Boolean) = companies.any { allowed(it.service) }
 
     /** This phone's order. It stays the same between starts; a new one is drawn only when the app's data is cleared. */
     internal fun order(): List<AiService> {
@@ -53,7 +57,7 @@ internal class BuiltInAi(
             seed = random.nextLong(1, Long.MAX_VALUE)
             notes.put("seed", seed)
         }
-        return companies.map { it.key.service }.shuffled(Random(seed))
+        return companies.map { it.service }.shuffled(Random(seed)).sortedBy { it != AiService.GROQ }
     }
 
     /** Sends at most what fair use allows of [items]. [count] = the person's own daily limit; it is asked before every send. */
@@ -71,53 +75,72 @@ internal class BuiltInAi(
             val system = AiPrompts.system(job)
             val user = AiPrompts.user(job, part, folders)
             var earliest: Long? = null
+            fun waitFor(time: Long) { earliest = minOf(earliest ?: Long.MAX_VALUE, time) }
+            fun rest(name: String, until: Long) { notes.put("rest:$name", until); waitFor(until) }
             var offline = false
             var answered = false
-            for (company in order().filter(allowed).map { s -> companies.first { it.key.service == s } }) {
-                val id = company.key.service.id
-                for (model in company.key.service.models) {
+            companies@ for (company in order().filter(allowed).map { s -> companies.first { it.service == s } }) {
+                val id = company.service.id
+                models@ for (model in company.service.models) {
                     val place = "$id/$model"
                     val request = AiRequest(
                         model, system, user, ModelPick.maxTokens(job, model, part.size), ModelPick.jsonMode(job), ModelPick.temperature(job),
                     )
                     val tokens = Pace.estimate(request)
-                    val free = maxOf(rest(id), rest(place), company.pace.freeAt(model, tokens))
-                    val slot = if (free > now()) null else company.pace.book(model, tokens)
-                    if (slot == null) {
-                        earliest = minOf(earliest ?: Long.MAX_VALUE, free)
-                        continue
-                    }
-                    if (!count(company.provider)) return Asked(emptyMap(), null, AiStop.DailyLimit)
-                    val reply = company.provider.complete(company.key.secret, request) { count(company.provider) }
-                    company.pace.done(slot, reply)
-                    val rest = when (reply) {
-                        is AiReply.Ok -> {
-                            useLinks(part.size)
-                            notes.put("fails:$place", 0)
-                            used(company.provider, reply.value.tokens)
-                            val checked = AiAnswerCheck.check(job, reply.value.text, part, folders)
-                            if (checked.isNotEmpty()) {
-                                return Asked(checked, model, if (part.size < items.size) fairUseStop() ?: AiStop.Resting(now()) else null)
+                    for ((key, provider) in company.keys) {
+                        val limit = maxOf(restOf(id), company.pace.freeAt(model, tokens))
+                        if (limit > now()) {
+                            waitFor(limit)
+                            continue@companies
+                        }
+                        // 32 bits of a long random key: enough to tell the keys apart, useless to anyone who reads it.
+                        val keyPlace = "$id#${key.secret.hashCode()}"
+                        val free = maxOf(restOf(place), restOf(keyPlace))
+                        if (free > now()) {
+                            waitFor(free)
+                            continue
+                        }
+                        val slot = company.pace.book(model, tokens) ?: continue@companies
+                        if (!count(provider)) return Asked(emptyMap(), null, AiStop.DailyLimit)
+                        val reply = provider.complete(key.secret, request) { count(provider) }
+                        company.pace.done(slot, reply)
+                        when (reply) {
+                            is AiReply.Ok -> {
+                                useLinks(part.size)
+                                listOf(id, place, keyPlace).forEach { notes.put("fails:$it", 0) }
+                                used(provider, reply.value.tokens)
+                                val checked = AiAnswerCheck.check(job, reply.value.text, part, folders)
+                                if (checked.isNotEmpty()) {
+                                    return Asked(checked, model, if (part.size < items.size) fairUseStop() ?: AiStop.Resting(now()) else null, part.size)
+                                }
+                                answered = true
+                                continue@companies // an unusable answer: another company may do better
                             }
-                            answered = true
-                            break // an unusable answer: another company may do better
+                            AiReply.BadAnswer -> {
+                                answered = true // no rest: one odd page must not switch a company off for the next links
+                                continue@companies
+                            }
+                            AiReply.Offline -> {
+                                offline = true // perhaps only this company cannot be reached
+                                continue@companies
+                            }
+                            is AiReply.RateLimited -> {
+                                rest(id, if (reply.known) spread(reply.until) else growing(id))
+                                continue@companies
+                            }
+                            AiReply.ServerError -> {
+                                rest(place, growing(place))
+                                continue@companies
+                            }
+                            AiReply.ModelUnavailable -> {
+                                rest(place, now() + DAY_MS)
+                                continue@models
+                            }
+                            // The next key. A day, not for ever: the company may have had a bad hour. Forbidden may be the network, so it starts short.
+                            AiReply.KeyRejected -> rest(keyPlace, now() + DAY_MS)
+                            AiReply.Forbidden -> rest(keyPlace, growing(keyPlace))
                         }
-                        AiReply.BadAnswer -> {
-                            answered = true // no rest: one odd page must not switch a company off for the next links
-                            break
-                        }
-                        AiReply.Offline -> {
-                            offline = true // perhaps only this company cannot be reached
-                            break
-                        }
-                        is AiReply.RateLimited -> if (reply.known) spread(reply.until) else growing(place)
-                        AiReply.ServerError -> growing(place)
-                        AiReply.ModelUnavailable -> now() + DAY_MS
-                        AiReply.KeyRejected -> now() + DAY_MS // a day, not for ever: the company may have had a bad hour
                     }
-                    notes.put(if (reply == AiReply.KeyRejected) "rest:$id" else "rest:$place", rest)
-                    earliest = minOf(earliest ?: Long.MAX_VALUE, rest)
-                    if (reply == AiReply.KeyRejected || reply == AiReply.ServerError) break // the next company, not the same one again
                 }
             }
             val stop = when {
@@ -125,11 +148,11 @@ internal class BuiltInAi(
                 offline -> AiStop.Offline
                 else -> AiStop.Resting(earliest ?: (now() + FIRST_WAIT_MS))
             }
-            Asked(emptyMap(), null, stop)
+            Asked(emptyMap(), null, stop, part.size)
         }
 
     /** A time further away than any rest can be comes from a changed clock and does not count. */
-    private fun rest(name: String) = notes.get("rest:$name").takeIf { it - now() <= DAY_MS + 600_000 } ?: 0
+    private fun restOf(name: String) = notes.get("rest:$name").takeIf { it - now() <= DAY_MS + 600_000 } ?: 0
 
     /** 1, 2, 4 … minutes up to 6 hours after failures in a row, each between half and one and a half times that. */
     private fun growing(place: String): Long {

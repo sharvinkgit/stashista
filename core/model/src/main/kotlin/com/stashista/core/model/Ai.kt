@@ -22,7 +22,8 @@ data class AiLimits(val requestsLeft: Int? = null, val tokensLeft: Int? = null, 
 sealed interface AiReply<out T> {
     data class Ok<out T>(val value: T, val limits: AiLimits) : AiReply<T>
     data class RateLimited(val until: Long, val known: Boolean = true) : AiReply<Nothing> // 429: header time, else 60 s and not [known]
-    data object KeyRejected : AiReply<Nothing> // 401, and 403 that is not about the model
+    data object KeyRejected : AiReply<Nothing> // 401, and 400/403 that names the key
+    data object Forbidden : AiReply<Nothing> // any other 403: a revoked key, or the region, account or network
     data object ModelUnavailable : AiReply<Nothing> // 404, or 403/400 with a model error code
     data object ServerError : AiReply<Nothing> // 5xx
     data object Offline : AiReply<Nothing>
@@ -81,7 +82,8 @@ sealed interface AiStop {
     data object ProviderProblem : AiStop
 }
 
-data class AiBatch(val answers: Map<Long, AiAnswer>, val stop: AiStop? = null) // links without an answer stay queued
+/** Links without an answer stay queued. [notSent] = links that did not fit in the request, so nothing was tried for them. */
+data class AiBatch(val answers: Map<Long, AiAnswer>, val stop: AiStop? = null, val notSent: Set<Long> = emptySet())
 
 /**
  * Who links may be sent to, for the privacy text in Settings (SECURITY_PLAN 9.4). Never holds a key.

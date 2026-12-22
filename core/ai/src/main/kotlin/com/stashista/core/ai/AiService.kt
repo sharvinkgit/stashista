@@ -5,7 +5,8 @@ package com.stashista.core.ai
  * The AI companies the app may talk to. Terms, limits and dates are in docs/AI_PROVIDERS.md: check them there before adding or
  * changing a row, and keep network_security_config.xml in step (a test compares them).
  *
- * One company, one key: several accounts at one company to get around its limits are never supported.
+ * One company, one account: several accounts at one company to get around its limits are never supported. Several keys of the same
+ * account are spares for a key that is switched off, never more limit ([BuiltInAi]).
  * [companies] is everyone who receives the text, for the settings page. [models] is what the built-in key uses, best first.
  */
 enum class AiService(
@@ -40,6 +41,12 @@ enum class AiService(
         // Only the named company may run the model, and only without keeping or training on the text.
         extraBody = """{"reasoning":{"effort":"low"},"provider":{"only":["decart"],"zdr":true,"data_collection":"deny"}}""",
         keyPrefix = "sk-or-v1-",
+    ),
+    GEMINI( // spoken to in Google's own format, see OpenAiCompatibleProvider
+        "gemini", listOf("Google Gemini"), "generativelanguage.googleapis.com", "/v1beta", "https://aistudio.google.com/apikey",
+        listOf("gemini-3.5-flash-lite"),
+        requestsPerMinute = 5, tokensPerMinute = null, // Google shows its free limits only inside the account: a careful guess
+        consentNote = "Google may use this text to improve its products, and people may read it.",
     ),
     ;
 

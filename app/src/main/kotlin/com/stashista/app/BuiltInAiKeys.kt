@@ -6,12 +6,12 @@ import com.stashista.core.ai.AiService
 import com.stashista.core.ai.CompanyKey
 
 /**
- * The AI keys packed into this build (docs/AI_PROVIDERS.md); empty when the build had no key file. One slot per company.
+ * The AI keys packed into this build (docs/AI_PROVIDERS.md); empty when the build had no key file. Only Groq may have several.
  * These are plain strings in the APK: anyone can extract them, and hiding them better would only pretend otherwise. So billing
  * stays off on these accounts, and a key can be replaced on the phone (hidden key page) or in the next build.
  */
-internal fun builtInAiKeys(): List<CompanyKey> = listOfNotNull(
-    builtInKey(AiService.GROQ, BuildConfig.AI_GROQ),
+internal fun builtInAiKeys(): List<CompanyKey> = BuildConfig.AI_GROQ.split(',').mapNotNull { builtInKey(AiService.GROQ, it) } + listOfNotNull(
+    builtInKey(AiService.GEMINI, BuildConfig.AI_GEMINI),
     builtInKey(AiService.CLOUDFLARE, BuildConfig.AI_CLOUDFLARE, BuildConfig.AI_CLOUDFLARE_ACCOUNT),
     builtInKey(AiService.OPENROUTER, BuildConfig.AI_OPENROUTER),
 )

@@ -27,31 +27,15 @@ val aiKeysFile: File = file(
         .orElse(providers.systemProperty("user.home").map { "$it/.stashista/ai-keys.properties" })
         .get(),
 )
-val aiKeyNames = listOf("GROQ", "CLOUDFLARE", "CLOUDFLARE_ACCOUNT", "OPENROUTER")
-val aiKeys = Properties()
-if (aiKeysFile.isFile) {
-    // Notepad may put a mark in front of the first name.
-    val text = providers.fileContents(layout.projectDirectory.file(aiKeysFile.absolutePath)).asText.get().removePrefix("\uFEFF")
-    text.reader().use { aiKeys.load(it) }
-    // One key per company: a repeated name keeps its last value. Only these fixed names are ever printed, because a key pasted
-    // without its name would be read as a name.
-    aiKeyNames.filter { name -> Regex("(?m)^\\s*$name\\s*[=:]").findAll(text).count() > 1 }
-        .forEach { logger.warn("$it appears more than once; the last one is used") }
-}
-
-/** The value as a Kotlin/Java string literal. Only characters a key can have are let through, so nothing can break out of it. */
-fun aiKey(name: String): String {
-    val value = aiKeys.getProperty(name).orEmpty().trim().trim('"')
-    if (!value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "-_." }) {
-        throw GradleException("$name in the AI keys file has a character that no key has. Paste only the key.")
-    }
-    return "\"$value\""
-}
+val aiKeys = AiKeyFile(
+    if (aiKeysFile.isFile) providers.fileContents(layout.projectDirectory.file(aiKeysFile.absolutePath)).asText.get() else "",
+    warn = { logger.warn(it) },
+)
 
 android {
     buildFeatures.buildConfig = true
     defaultConfig {
-        aiKeyNames.forEach { buildConfigField("String", "AI_$it", aiKey(it)) }
+        aiKeys.values.forEach { (name, value) -> buildConfigField("String", "AI_$name", "\"$value\"") }
         applicationId = "com.stashista.app"
         versionCode = 3
         versionName = "1.1.0"
