@@ -573,7 +573,9 @@ private fun SavedStep(done: Done, landed: Pair<LinkItem, Int>?, busy: Boolean, a
         Modifier.fillMaxWidth().padding(top = 52.dp).semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SavedMark()
+        SavedMark(
+            thumbnail = if (done.added == 0) null else ({ SavedThumbnail(done, landed?.first?.domain.orEmpty()) }),
+        )
         Text(
             title,
             Modifier.padding(top = Spacing.m).semantics { heading() },
@@ -590,6 +592,24 @@ private fun SavedStep(done: Done, landed: Pair<LinkItem, Int>?, busy: Boolean, a
         Row(Modifier.padding(top = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             TextAction(stringResource(R.string.add_another), actions.another)
             if (done.undo.isNotEmpty()) TextAction(stringResource(R.string.add_undo), actions.undo, enabled = !busy)
+        }
+    }
+}
+
+/** What falls into the tree: the picture, or the shelf's icon when there is none. */
+@Composable
+private fun SavedThumbnail(done: Done, domain: String) {
+    val colors = StashistaTheme.colors
+    if (done.image != null) {
+        LinkImage(done.image, domain)
+    } else {
+        val type = when (done.shelf) {
+            Shelf.VIDEOS -> Type.VIDEO
+            Shelf.SHOPPING -> Type.PRODUCT
+            Shelf.OTHERS -> Type.WEBSITE
+        }
+        Box(Modifier.background(colors.surfaceHigh), contentAlignment = Alignment.Center) {
+            Icon(type.icon, null, Modifier.size(28.dp), tint = colors.primary)
         }
     }
 }

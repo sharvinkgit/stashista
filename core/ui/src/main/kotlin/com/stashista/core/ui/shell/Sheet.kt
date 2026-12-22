@@ -1,5 +1,7 @@
 package com.stashista.core.ui.shell
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -70,19 +73,31 @@ fun PlainSheet(
 ) {
     // Read out here: inside the sheet's window the size is the sheet's own.
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    ModalBottomSheet(
-        onDismiss,
-        modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        sheetMaxWidth = Sizes.sheetMaxWidth,
-        shape = StashistaTheme.shapes.sheet,
-        containerColor = StashistaTheme.colors.background,
-        contentColor = StashistaTheme.colors.text,
-        scrimColor = ThevaFixed.scrim,
-        dragHandle = null,
-    ) {
-        ScaledText { Box(Modifier.heightIn(max = window * maxHeight)) { content() } }
+    // Material's own slide is the sheet's entrance; it follows the phone's animator setting but not the in-app switch.
+    MaterialTheme(motionScheme = if (StashistaTheme.reduceMotion) StillMotion else MaterialTheme.motionScheme) {
+        ModalBottomSheet(
+            onDismiss,
+            modifier,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            sheetMaxWidth = Sizes.sheetMaxWidth,
+            shape = StashistaTheme.shapes.sheet,
+            containerColor = StashistaTheme.colors.background,
+            contentColor = StashistaTheme.colors.text,
+            scrimColor = ThevaFixed.scrim,
+            dragHandle = null,
+        ) {
+            ScaledText { Box(Modifier.heightIn(max = window * maxHeight)) { content() } }
+        }
     }
+}
+
+private object StillMotion : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = snap()
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
 }
 
 /** What is inside the sheet; separate so a screenshot can draw it without a window. */
