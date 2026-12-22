@@ -98,6 +98,17 @@ class FoldersScreenTest {
         assertEquals(listOf("openFolders(Library, Cooking)"), nav.calls)
     }
 
+    @Test fun thePageSplitsProductsFromLinksAndNarrowsToASubfolder_d24_d26() {
+        val mixed = library + link(5, "Pan", "Cooking", LinkCategory.PRODUCT)
+        showPage(services(links = mixed), "Cooking")
+        rule.onNodeWithText("Products · 1").assertExists()
+        rule.onNodeWithText("Links · 3").assertExists()
+        rule.onNodeWithContentDescription("Subfolder, All").performClick()
+        rule.onNodeWithText("Desserts (1)").performClick()
+        rule.onNodeWithText("Links · 1").assertExists()
+        rule.onNodeWithText("Products · 1").assertDoesNotExist()
+    }
+
     @Test fun aUsersFolderOpensTheCreatorListInsteadOfAFolder_i11() {
         val tree = FolderTree(
             listOf(

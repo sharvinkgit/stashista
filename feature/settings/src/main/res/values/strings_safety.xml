@@ -28,7 +28,7 @@
     <string name="backup_strong">This password is good enough. Longer is better.</string>
     <string name="backup_mismatch">The two passwords are not the same</string>
     <string name="backup_choose">Choose where to keep it</string>
-    <string name="backup_file" translatable="false">%1$s copy.lnbackup</string>
+    <string name="backup_file" translatable="false">%1$s copy %2$s.lnbackup</string>
     <string name="backup_saving">Saving your copy. This takes a few seconds.</string>
     <string name="backup_saved">Copy saved. In it:</string>
 

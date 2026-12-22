@@ -1,5 +1,7 @@
 package com.stashista.feature.settings
 
+import java.util.Locale
+import java.text.SimpleDateFormat
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -159,7 +161,9 @@ internal fun BackupPage(vm: BackupViewModel, lastBackupAt: Long?, onBack: () -> 
     val leave = { if (ui.busy == null) { vm.leave(); onBack() } }
     BackHandler(onBack = leave)
     SecureWindow()
-    val name = stringResource(R.string.backup_file, stringResource(UiR.string.app_name))
+    // L11: the day is in the name, so copies do not overwrite each other.
+    val day = remember { SimpleDateFormat("yyyyMMdd", Locale.US).format(Date()) }
+    val name = stringResource(R.string.backup_file, stringResource(UiR.string.app_name), day)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
         vm.export(it?.toString())
     }
