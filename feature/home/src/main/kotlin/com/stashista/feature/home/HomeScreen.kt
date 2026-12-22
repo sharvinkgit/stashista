@@ -1,5 +1,6 @@
 package com.stashista.feature.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,7 @@ import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
+import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.Load
 import com.stashista.core.model.PriceDisplay
@@ -61,6 +63,7 @@ import com.stashista.core.model.shelf.ShelfQuery
 import com.stashista.core.model.shelf.ShelfSort
 import com.stashista.core.model.shelf.TagNames
 import com.stashista.core.ui.LoadingBlocks
+import com.stashista.core.ui.active
 import com.stashista.core.ui.avatar.UserAvatar
 import com.stashista.core.ui.avatar.avatarRecipeOf
 import com.stashista.core.ui.cards.MediaCard
@@ -70,6 +73,10 @@ import com.stashista.core.ui.cards.cardRows
 import com.stashista.core.ui.cards.sourceIcon
 import com.stashista.core.ui.failureText
 import com.stashista.core.ui.filter.sortName
+import com.stashista.core.ui.menu.ItemMenuHost
+import com.stashista.core.ui.menu.ItemMenuState
+import com.stashista.core.ui.menu.ItemSelectionBar
+import com.stashista.core.ui.menu.rememberItemMenuState
 import com.stashista.core.ui.shelf.PriceStops
 import com.stashista.core.ui.shelf.ScrollPlace
 import com.stashista.core.ui.shelf.ShelfHolder
@@ -96,8 +103,7 @@ import com.stashista.core.ui.R as CoreR
 @Composable
 fun HomeScreen(services: AppServices, nav: AppNavigator) {
     val vm: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(services, createSavedStateHandle()) } })
-    // The item menu (T5-12) plugs in here.
-    Home(services, nav, vm, onOptions = {})
+    Home(services, nav, vm)
 }
 
 /** What the header, the chips and the list of one shelf show. */
@@ -146,8 +152,10 @@ private fun Home(
     services: AppServices,
     nav: AppNavigator,
     vm: HomeViewModel,
-    onOptions: (LinkItem) -> Unit,
 ) {
+    val menu = rememberItemMenuState()
+    val selecting = menu.selection.active
+    BackHandler(selecting) { menu.clearSelection() }
     val shelfName by vm.shelfName.collectAsStateWithLifecycle()
     val shelf = Shelf.valueOf(shelfName)
     val holder = vm.holders.getValue(shelf)
@@ -213,13 +221,25 @@ private fun Home(
         toTop()
     }
 
+    val onOptions: (LinkItem) -> Unit = { link ->
+        // Under a tapped tag that is not the main folder, the menu can offer to take the item out of it.
+        val folder = ui.tag?.let { tag -> link.tags.firstOrNull { FolderNormalizer.nameOf(it.folderPath).equals(tag, true) } }
+        menu.open(link, folder?.folderPath)
+    }
+
+    val show: (Shelf) -> Unit = { next ->
+        menu.clearSelection()
+        vm.show(next)
+    }
+
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
 
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         val columns = cardColumns(maxWidth)
         LazyColumn(Modifier.fillMaxSize(), listState, PaddingValues(bottom = Spacing.s)) {
+            // While items are ticked the selection bar takes the header's place, in the part that stays.
             item(key = "header") {
-                AppHeader(
+                if (!selecting) AppHeader(
                     onSettings = { nav.openSettings() },
                     onRefresh = { vm.refresh(shelf) },
                     onProfile = { nav.openProfilePage() },
@@ -239,7 +259,10 @@ private fun Home(
                 )
             }
             stickyHeader(key = "controls") {
-                Controls(ui, vm, ::change, pickSheet = { sheet = it }, removeTag = removeTag)
+                Column(Modifier.background(StashistaTheme.colors.background)) {
+                    if (selecting) ItemSelectionBar(menu, (ui.load as? Load.Ready)?.value?.items.orEmpty())
+                    Controls(ui, vm, ::change, show = show, pickSheet = { sheet = it }, removeTag = removeTag)
+                }
             }
             item(key = "strip") {
                 WaitingStrip(
@@ -272,20 +295,23 @@ private fun Home(
                 } else {
                     heading(ui, load.value, clearAll)
                     if (load.value.items.isEmpty()) {
-                        item(key = "nomatch") { NoMatch(ui, onShow = vm::show, onClear = clearAll) }
+                        item(key = "nomatch") { NoMatch(ui, onShow = show, onClear = clearAll) }
                     } else {
-                        links(ui.shelf, load.value, ui.filter.sort, columns, vm, onOptions, pickTag)
+                        links(ui.shelf, load.value, ui.filter.sort, columns, menu, vm::open, vm::favourite, onOptions, pickTag)
                     }
                 }
             }
         }
         val text = problem?.let { failureText(it) }
+        val failed = remember(problem) { text?.let { ToastMessage(it) } }
         ToastHost(
-            remember(problem) { text?.let { ToastMessage(it) } },
-            onDone = { vm.problem.value = null },
+            menu.toast ?: failed,
+            onDone = { if (menu.toast != null) menu.toastDone() else vm.problem.value = null },
             Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s),
         )
     }
+
+    ItemMenuHost(menu, onEdit = nav::editItem, onViewCart = nav::openCart, onCreateCollection = { nav.editProfile() })
 
     when (sheet) {
         Sheet.SORT -> AppSheet(stringResource(CoreR.string.filter_sort_by), { sheet = null }) {
@@ -339,6 +365,7 @@ private fun Controls(
     ui: ShelfUi,
     vm: HomeViewModel,
     change: ((ShelfFilter) -> ShelfFilter) -> Unit,
+    show: (Shelf) -> Unit,
     pickSheet: (Sheet) -> Unit,
     removeTag: () -> Unit,
 ) {
@@ -359,7 +386,7 @@ private fun Controls(
                 Segment(stringResource(R.string.home_others), StashistaIcons.MoreAcross),
             ),
             selected = ui.shelf.ordinal,
-            onSelect = { vm.show(Shelf.entries[it]) },
+            onSelect = { show(Shelf.entries[it]) },
             Modifier.padding(top = 4.dp),
         )
         key(ui.shelf) {
@@ -493,21 +520,28 @@ private fun LazyListScope.links(
     list: ShelfList,
     sort: ShelfSort,
     columns: Int,
-    vm: HomeViewModel,
+    menu: ItemMenuState,
+    onOpen: (LinkItem) -> Unit,
+    onFavourite: (LinkItem) -> Unit,
     onOptions: (LinkItem) -> Unit,
     onTag: (String) -> Unit,
 ) {
+    // While ticking, a tap ticks instead of opening.
+    fun tap(link: LinkItem) = if (menu.selection.active) menu.select(link.id) else onOpen(link)
+    fun ticked(link: LinkItem) = link.id in menu.selection.selectedIds
+
     fun part(part: List<LinkItem>) {
         if (shelf == Shelf.OTHERS) {
             items(part, key = { it.id }) { link ->
                 OtherRow(
                     link,
                     TagNames.of(link),
-                    onOpen = { vm.open(link) },
+                    onOpen = { tap(link) },
                     onOptions = { onOptions(link) },
-                    onFavourite = { vm.favourite(link) },
+                    onFavourite = { onFavourite(link) },
                     onTag = onTag,
                     modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap),
+                    selected = ticked(link),
                 )
             }
         } else {
@@ -515,10 +549,11 @@ private fun LazyListScope.links(
                 MediaCard(
                     link,
                     TagNames.of(link),
-                    onOpen = { vm.open(link) },
+                    onOpen = { tap(link) },
                     onOptions = { onOptions(link) },
-                    onFavourite = { vm.favourite(link) },
+                    onFavourite = { onFavourite(link) },
                     onTag = onTag,
+                    selected = ticked(link),
                 )
             }
         }
