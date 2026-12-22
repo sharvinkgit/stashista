@@ -1,6 +1,12 @@
 plugins {
     id("stashista.android-feature")
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
+}
+
+// Screenshot baselines live next to the tests, as in :core:ui.
+roborazzi {
+    outputDir.set(file("src/test/screenshots"))
 }
 
 dependencies {
@@ -14,6 +20,8 @@ dependencies {
 
     testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
     debugImplementation(libs.compose.ui.test.manifest)

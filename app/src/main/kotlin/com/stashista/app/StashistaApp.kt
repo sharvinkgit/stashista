@@ -62,8 +62,9 @@ import com.stashista.feature.browser.browserGraph
 import com.stashista.feature.cart.CartRoute
 import com.stashista.feature.cart.OrdersRoute
 import com.stashista.feature.cart.cartGraph
-import com.stashista.feature.folders.CreatorRoute
-import com.stashista.feature.folders.CreatorsRoute
+import com.stashista.feature.videos.VideoCreatorRoute
+import com.stashista.feature.videos.VideosRoute
+import com.stashista.feature.videos.videosGraph
 import com.stashista.feature.folders.FolderPageRoute
 import com.stashista.feature.folders.FoldersRoute
 import com.stashista.feature.folders.foldersGraph
@@ -161,6 +162,7 @@ private fun AppScaffold(services: AppServices, setBrowserOpener: (((String) -> B
             productsGraph(services, navigator)
             websitesGraph(services, navigator)
             foldersGraph(services, navigator)
+            videosGraph(services, navigator)
             settingsGraph(services, navigator)
             cartGraph(services, navigator)
             browserGraph(services, navigator)
@@ -178,8 +180,8 @@ internal class ControllerNavigator(private val controller: NavController) : AppN
         if (source != FolderSourceRef.Library) return
         if (path == null) openTab(MainTab.FOLDERS) else controller.navigate(FolderPageRoute(path)) { launchSingleTop = true }
     }
-    override fun openCreators(platform: String) = controller.navigate(CreatorsRoute(platform)) { launchSingleTop = true }
-    override fun openCreator(creatorId: String) = controller.navigate(CreatorRoute(creatorId)) { launchSingleTop = true }
+    override fun openCreators(platform: String) = controller.navigate(VideosRoute(platform)) { launchSingleTop = true }
+    override fun openCreator(creatorId: String) = controller.navigate(VideoCreatorRoute(creatorId)) { launchSingleTop = true }
     override fun openCart() = controller.navigate(CartRoute) { launchSingleTop = true }
     override fun openOrders() = controller.navigate(OrdersRoute) { launchSingleTop = true }
     override fun openBrowser(url: String?, showHistory: Boolean) = controller.navigate(BrowserRoute(url, showHistory)) { launchSingleTop = true }
