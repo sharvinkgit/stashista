@@ -7,14 +7,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,10 +26,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -46,6 +40,7 @@ import com.stashista.core.model.ShareTarget
 import com.stashista.core.model.SharedLinks
 import com.stashista.core.ui.LocalAppServices
 import com.stashista.core.ui.R
+import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.siteName
 
 /**
@@ -53,7 +48,6 @@ import com.stashista.core.ui.siteName
  * A link that may hold a private code (or points to the user's own network) must be ticked before either Stashista
  * option is enabled. A link too long to encode offers only the plain option.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareLinkSheet(link: LinkItem, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val services = LocalAppServices.current
@@ -64,19 +58,12 @@ fun ShareLinkSheet(link: LinkItem, onDismiss: () -> Unit, modifier: Modifier = M
     fun report(result: Outcome<Unit>) {
         if (result is Outcome.Ok) onDismiss() else error = true
     }
-    ModalBottomSheet(
-        onDismiss, modifier,
-        containerColor = StashistaTheme.colors.surface,
-        contentColor = StashistaTheme.colors.text,
-        shape = StashistaTheme.shapes.menu,
-    ) {
-        ScaledText {
-            ShareLinkContent(
-                link, payload != null, warning, services.sender.hasWhatsApp, error,
-                onStashista = { target -> report(services.sender.sendText(link.title + "\n" + ShareConfig.LINK_PREFIX + payload, link.title, target)) },
-                onPlain = { report(services.opener.sharePlain(link.url, link.title)) },
-            )
-        }
+    AppSheet(stringResource(R.string.share_link_title), onDismiss, modifier) {
+        ShareLinkContent(
+            link, payload != null, warning, services.sender.hasWhatsApp, error,
+            onStashista = { target -> report(services.sender.sendText(link.title + "\n" + ShareConfig.LINK_PREFIX + payload, link.title, target)) },
+            onPlain = { report(services.opener.sharePlain(link.url, link.title)) },
+        )
     }
 }
 
@@ -94,17 +81,16 @@ internal fun ShareLinkContent(
     val colors = StashistaTheme.colors
     var ticked by rememberSaveable(link.id) { mutableStateOf(false) }
     val allowed = warning == null || ticked
-    val sheetName = stringResource(R.string.share_link_title)
     Column(
-        modifier.fillMaxWidth().semantics { paneTitle = sheetName }.verticalScroll(rememberScrollState()).padding(bottom = Spacing.l),
+        modifier.fillMaxWidth().padding(bottom = Spacing.l),
     ) {
-        Column(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s)) {
+        Column(Modifier.padding(vertical = Spacing.s)) {
             Text(link.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(link.siteName(), style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1)
         }
         if (warning != null && canEncode) {
             val tickLabel = stringResource(R.string.share_warn_tick)
-            Surface(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), shape = StashistaTheme.shapes.card, color = colors.errorContainer) {
+            Surface(Modifier.padding(vertical = Spacing.s), shape = StashistaTheme.shapes.card, color = colors.errorContainer) {
                 Column(Modifier.padding(Spacing.m)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalAlignment = Alignment.Top) {
                         Icon(StashistaIcons.Warning, null, Modifier.size(Spacing.icon), tint = colors.onErrorContainer)
@@ -133,7 +119,7 @@ internal fun ShareLinkContent(
         } else {
             Text(
                 stringResource(R.string.share_too_long),
-                Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s),
+                Modifier.padding(vertical = Spacing.s),
                 style = MaterialTheme.typography.bodyMedium, color = colors.text2,
             )
         }
@@ -141,7 +127,7 @@ internal fun ShareLinkContent(
         if (failed) {
             Text(
                 stringResource(R.string.share_no_app),
-                Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s).semantics { liveRegion = LiveRegionMode.Assertive },
+                Modifier.padding(vertical = Spacing.s).semantics { liveRegion = LiveRegionMode.Assertive },
                 style = MaterialTheme.typography.bodyMedium, color = colors.error,
             )
         }

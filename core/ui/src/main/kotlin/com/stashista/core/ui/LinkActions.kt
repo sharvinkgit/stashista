@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +42,7 @@ import com.stashista.core.model.LinkItem
 import com.stashista.core.model.SourceAbility
 import com.stashista.core.ui.share.AddToProfileSheet
 import com.stashista.core.ui.share.ShareLinkSheet
+import com.stashista.core.ui.shell.AppTextField
 
 /** Everything the long-press menu and the multi-select bar can ask for. The screen decides what each one does. */
 enum class LinkAction(@StringRes val label: Int) {
@@ -237,12 +237,7 @@ internal fun EditTitlePanel(initial: String, onSave: (String) -> Unit, onDismiss
         stringResource(R.string.edit_title_title), stringResource(R.string.save), { onSave(text.trim()) }, onDismiss,
         confirmEnabled = text.isNotBlank(),
     ) {
-        OutlinedTextField(
-            text, { text = it.take(MAX_TITLE) },
-            Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.edit_title_label)) },
-            maxLines = 4,
-        )
+        AppTextField(text, { text = it.take(MAX_TITLE) }, label = stringResource(R.string.edit_title_label), singleLine = false)
     }
 }
 

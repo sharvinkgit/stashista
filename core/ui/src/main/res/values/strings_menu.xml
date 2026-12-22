@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Three-dot sheet -->
+    <string name="menu_edit">Edit name and tags</string>
+    <string name="menu_copy">Copy</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_remove_from_app">Remove from %1$s</string>
+    <string name="menu_watched">Mark as watched</string>
+    <string name="menu_not_watched">Mark as not watched</string>
+    <string name="menu_read">Mark as read</string>
+    <string name="menu_not_read">Mark as not read</string>
+    <string name="menu_browser">Open in the web browser</string>
+    <string name="menu_to_shopping">Move to Shopping</string>
+    <string name="menu_to_others">Move to Others</string>
+    <string name="menu_reprocess">Read the page again</string>
+    <string name="menu_select">Select several</string>
+    <string name="picker_move">Move</string>
+    <string name="menu_remove_collection">Remove from this collection</string>
+    <string name="menu_copy_library">Add to my links</string>
+
+    <!-- Remove question -->
+    <plurals name="menu_remove_title">
+        <item quantity="one">Remove this?</item>
+        <item quantity="other">Remove %d items?</item>
+    </plurals>
+    <string name="menu_remove_body">“%1$s” moves to Recently removed. You can bring it back.</string>
+    <string name="menu_remove_body_many">They move to Recently removed. You can bring them back.</string>
+    <string name="menu_keep">Keep</string>
+    <string name="menu_remove">Remove</string>
+
+    <!-- Selection bar -->
+    <string name="menu_bar_tags">Tags</string>
+    <string name="menu_bar_folder">Folder</string>
+    <string name="menu_bar_collection">Collection</string>
+    <string name="menu_bar_cart">Cart</string>
+    <string name="menu_bar_take_out">Take out</string>
+    <string name="menu_bar_save">Save</string>
+    <string name="menu_bar_all">All</string>
+
+    <!-- Messages -->
+    <string name="menu_copied">Copied</string>
+    <string name="menu_removed">Removed</string>
+    <plurals name="menu_removed_many">
+        <item quantity="one">%d removed</item>
+        <item quantity="other">%d removed</item>
+    </plurals>
+    <string name="menu_undo">Undo</string>
+    <string name="menu_cart_added">Added to cart</string>
+    <string name="menu_view_cart">View cart</string>
+    <string name="menu_cart_removed">Removed from cart</string>
+    <string name="menu_moved">Moved</string>
+    <string name="menu_added_folders">Added to folders</string>
+    <string name="menu_ordered">Marked as ordered</string>
+    <string name="menu_saved_to_links">Added to your links</string>
+    <string name="menu_sent_ai">Sent to AI</string>
+    <string name="menu_reading">Reading the page again</string>
+    <string name="menu_price_looking">Looking for the price</string>
+    <string name="menu_busy">Still busy. Try again soon.</string>
+</resources>

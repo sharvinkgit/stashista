@@ -11,10 +11,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +34,9 @@ import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.Failure
 import com.stashista.core.model.FolderNormalizer
+import com.stashista.core.ui.shell.AppTextField
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.SearchField
 
 /**
  * What typed text becomes as a new folder path under [parent], or the reason it cannot (PARITY E07).
@@ -128,20 +130,46 @@ fun FolderPicker(
             if (shown.isEmpty()) item { Text(stringResource(R.string.picker_no_match), Modifier.padding(Spacing.l), color = colors.text2) }
         }
         val parent = inside?.takeIf { it in selected }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.Top) {
-            OutlinedTextField(
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.Bottom) {
+            AppTextField(
                 typed, { typed = it; failure = null },
                 Modifier.weight(1f),
-                label = { Text(if (parent == null) stringResource(R.string.picker_new_folder) else stringResource(R.string.picker_new_folder_in, parent)) },
-                isError = failure != null,
-                supportingText = failure?.let { { Text(failureText(it)) } },
-                singleLine = true,
+                label = if (parent == null) stringResource(R.string.picker_new_folder) else stringResource(R.string.picker_new_folder_in, parent),
+                error = failure?.let { failureText(it) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { create() }),
             )
-            Button({ create() }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget).padding(top = Spacing.xs), shape = StashistaTheme.shapes.button) {
-                Text(stringResource(R.string.picker_create))
-            }
+            OutlineButton(stringResource(R.string.picker_create), { create() }, small = true)
+        }
+    }
+}
+
+/**
+ * [FolderPicker] in a dialog, for "Move to folder" (one choice) and "Add to other folders" ([multi]). [onDone] gets the
+ * chosen paths; its button is off while nothing is chosen.
+ */
+@Composable
+fun FolderPickerDialog(
+    folders: List<String>,
+    multi: Boolean,
+    mainFolder: String?,
+    onCreate: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onDone: (Set<String>) -> Unit,
+) {
+    var chosen by rememberSaveable(stateSaver = listSaver<Set<String>, String>({ it.toList() }, { it.toSet() })) {
+        mutableStateOf(emptySet())
+    }
+    StashistaDialog(onDismiss) {
+        DialogPanel(
+            stringResource(if (multi) R.string.action_add_to_folders else R.string.action_move),
+            stringResource(if (multi) R.string.add_link_add else R.string.picker_move),
+            { onDone(chosen) },
+            onDismiss,
+            confirmEnabled = chosen.isNotEmpty(),
+            scroll = false,
+        ) {
+            FolderPicker(folders, chosen, { chosen = it }, onCreate, Modifier.weight(1f, fill = false), multi, mainFolder)
         }
     }
 }
