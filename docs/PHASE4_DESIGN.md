@@ -323,7 +323,7 @@ JSON    = UTF-8, one object, no whitespace, keys in this order, absent keys left
 | `d` | string | no | `clean(description, 300)` | `clean(d, 300)` | |
 | `f` | array of strings | no | path segments of the **main** folder only, ≤ 10, each `clean(…, 60)` | more than 10 → first 10; each `clean(…, 60)`; `/` in a name → replaced by space; empty names dropped | path injection, deep trees |
 | `s` | string | no | `clean(siteName, 60)` | `clean(s, 60)`; shown only as a label, never instead of the host | T2 fake site name |
-| `c` | string | no | creator handle, `clean(…, 60)` | `^[A-Za-z0-9._-]{1,60}$` else dropped | |
+| `c` | string | no | creator handle, only if it passes the read rule and its site is the site of `u` (else the reader would name another person) | `^[A-Za-z0-9._-]{1,60}$` else dropped | |
 
 Written as `SharedLink`: decode returns `price = null`, `imageUrl = null`,
 `creator = c?.let { SharedCreator(UrlUtils.socialAppFor(u)?.lowercase() ?: "", it) }?.takeIf { it.site.isNotEmpty() }`,
