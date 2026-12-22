@@ -57,6 +57,13 @@ Work starts with the proposal. An answer that differs changes only the task name
 5. to 7. (colours, saved files, Hindi and Marathi): as proposed.
 8. **Phases:** 5 and 6 are one phase, **final**, on branch `phase/final`. Task numbers stay. One merge into develop at the end, then a signed APK.
 
+### Settled after T5-01
+
+- **Kept files (T5-06, T5-07):** `FileKeeper` gets one more member that returns a kept file's name, type and shareable `content://` address, so
+  `openItem` can open it. The type is worked out from the kept file's extension; no new database column.
+- **Fetch check (T5-07):** a page is read when `kind` is LINK, or MAP with an https address. Nothing else is ever fetched or sent to AI.
+- **Undo right after saving (T5-07):** `cancel()` deletes for good and never puts the item into Recently removed.
+
 ## 2. Look: tokens
 
 Code names stay `Stashista…` (theme, icons, package). Only text people see changes. Renaming classes would touch every file for no gain.
