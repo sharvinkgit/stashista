@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Stashista</string>
-    <string name="share_label">Save to Stashista</string>
-    <string name="open_with_label">Save link to Stashista</string>
+    <string name="app_name">Link Nest</string>
+    <string name="share_label">Save to Link Nest</string>
+    <string name="open_with_label">Save link to Link Nest</string>
     <string name="incoming_saving">Saving link</string>
     <string name="incoming_already_saved">Already saved: %1$s</string>
     <string name="incoming_already_waiting">Already waiting to be saved</string>

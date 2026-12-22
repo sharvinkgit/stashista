@@ -73,7 +73,9 @@ dependencies {
     implementation(project(":feature:browser"))
     implementation(project(":feature:cart"))
     implementation(project(":feature:settings"))
-    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:videos"))
+    implementation(project(":feature:add"))
+    implementation(project(":feature:you"))
 
     // shortcut: services without a real version yet are the in-memory fakes, so they ship in the APK. Each one is replaced in its own task; delete this line with the last one.
     implementation(testFixtures(project(":core:model")))
