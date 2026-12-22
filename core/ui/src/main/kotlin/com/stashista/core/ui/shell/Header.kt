@@ -5,10 +5,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -53,6 +57,8 @@ fun AppHeader(
     onProfile: () -> Unit,
     modifier: Modifier = Modifier,
     refreshing: Boolean = false,
+    cartCount: Int? = null, // null = no cart button
+    onCart: () -> Unit = {},
     picture: @Composable () -> Unit = {
         Icon(StashistaIcons.Person, null, Modifier.size(Sizes.headerIcon), tint = StashistaTheme.colors.text)
     },
@@ -71,6 +77,21 @@ fun AppHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (cartCount != null) {
+            HeaderButton(pluralStringResource(R.plurals.shell_cart, cartCount, cartCount), onCart) {
+                Icon(StashistaIcons.Cart, null, Modifier.size(Sizes.headerIcon), tint = colors.text)
+                if (cartCount > 0) {
+                    Text(
+                        "$cartCount",
+                        Modifier.align(Alignment.TopEnd).padding(end = 6.dp).clearAndSetSemantics {}
+                            .background(colors.action, CircleShape).padding(horizontal = 4.dp),
+                        color = colors.onAction,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
         HeaderButton(stringResource(R.string.shell_settings), onSettings) {
             Icon(StashistaIcons.Settings, null, Modifier.size(Sizes.headerIcon), tint = colors.text)
         }
@@ -94,7 +115,7 @@ fun AppHeader(
 
 /** 48 dp wide; drawn as high as the header, and Compose widens the touch area to 48 dp above and below. */
 @Composable
-private fun HeaderButton(label: String, onClick: () -> Unit, state: String? = null, content: @Composable () -> Unit) {
+private fun HeaderButton(label: String, onClick: () -> Unit, state: String? = null, content: @Composable BoxScope.() -> Unit) {
     Box(
         Modifier
             .width(Spacing.touchTarget)

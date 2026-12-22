@@ -119,6 +119,7 @@ fun StashistaApp(
     StashistaTheme(
         darkTheme = dark,
         textScale = settings.textScale,
+        itemsPerRow = settings.itemsPerRow,
         reduceMotion = settings.reduceMotion,
     ) {
         CompositionLocalProvider(LocalAppServices provides services, LocalLinkImageLoader provides imageLoader) {

@@ -1,315 +1,602 @@
 package com.stashista.feature.home
 
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.stashista.core.designsystem.Elevation
+import com.stashista.core.designsystem.Sizes
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
-import com.stashista.core.model.Failure
-import com.stashista.core.model.FolderSourceRef
-import com.stashista.core.model.HomeState
+import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.Load
-import com.stashista.core.model.SelectionState
-import com.stashista.core.model.SourceAbility
-import com.stashista.core.ui.AddLinkDialog
-import com.stashista.core.ui.CategoryButton
-import com.stashista.core.ui.EmptyState
-import com.stashista.core.ui.FolderPicker
-import com.stashista.core.ui.LinkAction
-import com.stashista.core.ui.LinkActionsSheet
-import com.stashista.core.ui.LinkTile
-import com.stashista.core.ui.LoadContent
-import com.stashista.core.ui.ProcessingBanner
-import com.stashista.core.ui.SearchField
-import com.stashista.core.ui.SelectionChip
-import com.stashista.core.ui.SelectionTopBar
-import com.stashista.core.ui.SortButton
+import com.stashista.core.model.PriceDisplay
+import com.stashista.core.model.shelf.Group
+import com.stashista.core.model.shelf.Shelf
+import com.stashista.core.model.shelf.ShelfFilter
+import com.stashista.core.model.shelf.ShelfList
+import com.stashista.core.model.shelf.ShelfQuery
+import com.stashista.core.model.shelf.ShelfSort
+import com.stashista.core.model.shelf.TagNames
+import com.stashista.core.ui.LoadingBlocks
+import com.stashista.core.ui.active
+import com.stashista.core.ui.avatar.UserAvatar
+import com.stashista.core.ui.avatar.avatarRecipeOf
+import com.stashista.core.ui.cards.MediaCard
+import com.stashista.core.ui.cards.OtherRow
+import com.stashista.core.ui.cards.cardColumns
+import com.stashista.core.ui.cards.cardRows
+import com.stashista.core.ui.cards.sourceIcon
 import com.stashista.core.ui.failureText
-import com.stashista.core.ui.linkActionsFor
-import com.stashista.core.ui.selectAll
-import com.stashista.core.ui.selectionActionsFor
-import com.stashista.core.ui.toggle
+import com.stashista.core.ui.filter.sortName
+import com.stashista.core.ui.menu.ItemMenuHost
+import com.stashista.core.ui.menu.ItemMenuState
+import com.stashista.core.ui.menu.ItemSelectionBar
+import com.stashista.core.ui.menu.rememberItemMenuState
+import com.stashista.core.ui.shelf.PriceStops
+import com.stashista.core.ui.shelf.ScrollPlace
+import com.stashista.core.ui.shelf.ShelfHolder
+import com.stashista.core.ui.shell.AppHeader
+import com.stashista.core.ui.shell.AppSheet
+import com.stashista.core.ui.shell.ChipRow
+import com.stashista.core.ui.shell.FilterChip
+import com.stashista.core.ui.shell.HeadingRow
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.SearchField
+import com.stashista.core.ui.shell.Segment
+import com.stashista.core.ui.shell.SegmentSwitch
+import com.stashista.core.ui.shell.SheetChoice
+import com.stashista.core.ui.shell.SourceChip
+import com.stashista.core.ui.shell.StateMessage
+import com.stashista.core.ui.shell.ToastHost
+import com.stashista.core.ui.shell.ToastMessage
+import com.stashista.core.ui.shell.WaitingStrip
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import com.stashista.core.ui.R as CoreR
 
 @Composable
 fun HomeScreen(services: AppServices, nav: AppNavigator) {
     val vm: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(services, createSavedStateHandle()) } })
-    val state by vm.state.collectAsStateWithLifecycle()
-    val selection by vm.selection.collectAsStateWithLifecycle()
-    val problem by vm.problem.collectAsStateWithLifecycle()
-    val folders by vm.folders.collectAsStateWithLifecycle()
-    HomeContent(
-        state, selection, vm.abilities, folders, problem, vm,
-        onBrowser = { nav.openBrowser() },
-        onOpenFolder = { nav.openFolders(FolderSourceRef.Library, it) },
-    )
+    Home(services, nav, vm)
 }
 
-private enum class Picker { MOVE, TAGS }
-
-/** The screen without its services, so tests and screenshots can feed it any state. [selection] null = not selecting. */
-@Composable
-internal fun HomeContent(
-    state: HomeState,
-    selection: SelectionState?,
-    abilities: Set<SourceAbility>,
-    folders: List<String>,
-    problem: Failure?,
-    actions: HomeActions,
-    onBrowser: () -> Unit,
-    onOpenFolder: (String) -> Unit,
+/** What the header, the chips and the list of one shelf show. */
+private class ShelfUi(
+    val holder: ShelfHolder,
+    val filter: ShelfFilter,
+    val tag: String?,
+    val load: Load<ShelfList>,
+    val sources: List<String>,
+    val prices: PriceStops,
+    val elsewhere: Map<Shelf, Int>,
 ) {
-    val colors = StashistaTheme.colors
-    val context = LocalContext.current
-    var menuFor by remember { mutableStateOf<LinkItem?>(null) }
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var picking by remember { mutableStateOf<Pair<Picker, Set<Long>>?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    val problemText = problem?.let { failureText(it) }
-    LaunchedEffect(problemText) {
-        if (problemText != null) {
-            snackbar.showSnackbar(problemText)
-            actions.problemShown()
-        }
-    }
-    BackHandler(enabled = selection != null) { actions.stopSelecting() }
-
-    val picked = state.menu.options.firstOrNull { it.key == state.menu.selectedKey }
-    val links = (state.links as? Load.Ready)?.value
-    // Library abilities, except multi-share: that opens with profile sharing (P4).
-    val bulk = selectionActionsFor(abilities)
-
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            if (selection != null) {
-                SelectionTopBar(
-                    selection, links?.size ?: 0,
-                    if (selection.selectedIds.isEmpty()) emptyList() else bulk,
-                    onAction = { perform(it, selection.selectedIds, actions) { picking = it to selection.selectedIds } },
-                    onSelectAll = { actions.setSelection(selection.selectAll(links.orEmpty().map { it.id })) },
-                    onClear = actions::stopSelecting,
-                )
-            } else {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = Spacing.screenEdge, end = Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall, color = colors.text)
-                    Box(Modifier.weight(1f)) { SelectionChip(state.menu) }
-                    IconButton(onBrowser, Modifier.size(Spacing.touchTarget)) {
-                        Icon(StashistaIcons.Browser, stringResource(R.string.home_browser), tint = colors.text)
-                    }
-                    IconButton(actions::startSelecting, Modifier.size(Spacing.touchTarget), enabled = !links.isNullOrEmpty()) {
-                        Icon(StashistaIcons.CheckCircle, stringResource(R.string.home_select), tint = colors.text)
-                    }
-                    IconButton(actions::sync, Modifier.size(Spacing.touchTarget), enabled = !state.processing.running) {
-                        Icon(StashistaIcons.Sync, stringResource(R.string.home_sync), tint = colors.text)
-                    }
-                    CategoryButton(state.menu, { actions.select(it.key) })
-                }
-            }
-            if (state.totalLinks > 0) {
-                SearchField(
-                    state.query, actions::setQuery, stringResource(R.string.home_search),
-                    Modifier.padding(horizontal = Spacing.screenEdge),
-                )
-            }
-            ProcessingBanner(state.processing, state.waiting, actions::sync, actions::noticeShown)
-            if (!links.isNullOrEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val folder = picked?.takeIf { it.key.startsWith(FOLDER_PREFIX) }?.folderPath
-                    if (folder != null) {
-                        TextButton({ onOpenFolder(folder) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                            Text(stringResource(R.string.home_open_folder))
-                            Icon(StashistaIcons.ChevronRight, null, Modifier.size(18.dp))
-                        }
-                    }
-                    Box(Modifier.weight(1f))
-                    SortButton(state.sort, actions::setSort, options = HomeSorts)
-                }
-            }
-            BoxWithConstraints(Modifier.weight(1f)) {
-                val gridState = rememberLazyGridState()
-                // Back to the top when the list, sort or search changes.
-                LaunchedEffect(state.menu.selectedKey, state.sort, state.query) { gridState.scrollToItem(0) }
-                LoadContent(
-                    state.links, actions::retry, stringResource(R.string.home_error),
-                    isEmpty = { it.isEmpty() },
-                    empty = { Empty(state, actions) { adding = true } },
-                    Modifier.fillMaxSize(),
-                ) { list ->
-                    LazyVerticalGrid(
-                        if (LocalDensity.current.fontScale >= 1.5f) GridCells.Adaptive(156.dp) else StashistaTheme.grid.tiles(maxWidth), // 2 across at big text (DESIGN.md section 10)
-                        Modifier.fillMaxSize(), gridState,
-                        contentPadding = PaddingValues(Spacing.screenEdge, Spacing.xs, Spacing.screenEdge, 96.dp),
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.gridGap),
-                        verticalArrangement = Arrangement.spacedBy(Spacing.gridGap),
-                    ) {
-                        items(list, key = { it.id }) { link ->
-                            val chosen = selection != null && link.id in selection.selectedIds
-                            LinkTile(
-                                link,
-                                onClick = {
-                                    if (selection != null) actions.setSelection(selection.toggle(link.id))
-                                    else actions.perform(LinkAction.OPEN, setOf(link.id))
-                                },
-                                selected = chosen,
-                                onLongClick = {
-                                    if (selection != null) actions.setSelection(selection.toggle(link.id)) else menuFor = link
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (selection == null) {
-            ExtendedFloatingActionButton(
-                { adding = true },
-                Modifier.align(Alignment.BottomEnd).padding(Spacing.screenEdge),
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-                shape = StashistaTheme.shapes.button,
-                elevation = androidx.compose.material3.FloatingActionButtonDefaults.elevation(Elevation.addButton, Elevation.addButton, Elevation.addButton, Elevation.addButton),
-            ) {
-                Icon(StashistaIcons.Add, null)
-                Text(stringResource(R.string.home_add), Modifier.padding(start = Spacing.s))
-            }
-        }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
-    }
-
-    menuFor?.let { link ->
-        LinkActionsSheet(
-            link, linkActionsFor(link, abilities),
-            onAction = { perform(it, setOf(link.id), actions) { picking = it to setOf(link.id) } },
-            onEditTitle = { actions.editTitle(link.id, it) },
-            onDismiss = { menuFor = null },
-        )
-    }
-    if (adding) {
-        AddLinkDialog(
-            clipboardHasText = remember { clipboard(context)?.hasPrimaryClip() == true },
-            readClipboard = { clipboard(context)?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() },
-            onAdd = { url, title -> actions.add(url, title); adding = false },
-            onDismiss = { adding = false },
-        )
-    }
-    picking?.let { (kind, ids) ->
-        FolderDialog(kind, folders, actions::createFolder, mainFolder = links?.singleOrNull { it.id in ids }?.folderPath, onDismiss = { picking = null }) { paths ->
-            if (kind == Picker.MOVE) actions.move(ids, paths.first()) else actions.addToFolders(ids, paths)
-            picking = null
-            actions.stopSelecting()
-        }
-    }
+    val shelf = holder.shelf
+    val source = filter.picks[holder.sourceFacet]?.singleOrNull()
+    val filtered = tag != null || filter.favourites || filter.unseen || filter.short ||
+        filter.minPrice != null || filter.maxPrice != null
 }
 
-private fun clipboard(context: Context) = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+private val DRAWN_APPS = listOf("YouTube", "Instagram", "Pinterest", "Facebook", "TikTok")
+private val DRAWN_SHOPS = listOf("Amazon", "Flipkart", "Myntra", "Nykaa", "Meesho")
+private val TYPES = listOf("Maps", "Phone numbers", "Websites", "Emails", "Files") // as Shelves.sourceOf names them
+private const val MORE_SHOPS = 10
+private val PRICE_LIMITS = listOf(500.0, 1_000.0, 2_000.0)
 
-private fun perform(action: LinkAction, ids: Set<Long>, actions: HomeActions, ask: (Picker) -> Unit) {
-    when (action) {
-        LinkAction.MOVE -> ask(Picker.MOVE)
-        LinkAction.ADD_TO_FOLDERS -> ask(Picker.TAGS)
-        else -> {
-            actions.perform(action, ids)
-            if (action == LinkAction.DELETE) actions.stopSelecting()
+private fun sources(shelf: Shelf, groups: List<Group>, favouriteApps: Set<String>, chosen: String?): List<String> {
+    val found = groups.map { it.name }
+    val names = when (shelf) {
+        Shelf.VIDEOS -> (DRAWN_APPS + (found - DRAWN_APPS.toSet())).sortedByDescending { it in favouriteApps }
+        Shelf.SHOPPING -> DRAWN_SHOPS + (found - DRAWN_SHOPS.toSet()).take(MORE_SHOPS)
+        Shelf.OTHERS -> TYPES
+    }
+    return if (chosen == null || chosen in names) names else names + chosen
+}
+
+private fun sorts(shelf: Shelf) = when (shelf) {
+    Shelf.VIDEOS -> listOf(ShelfSort.NEWEST, ShelfSort.OLDEST, ShelfSort.LONGEST, ShelfSort.SHORTEST)
+    Shelf.SHOPPING -> listOf(ShelfSort.NEWEST, ShelfSort.OLDEST, ShelfSort.PRICE_LOW, ShelfSort.PRICE_HIGH)
+    Shelf.OTHERS -> listOf(ShelfSort.NEWEST, ShelfSort.OLDEST, ShelfSort.NAME, ShelfSort.SITE)
+}
+
+private enum class Sheet { SORT, PRICE }
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Home(
+    services: AppServices,
+    nav: AppNavigator,
+    vm: HomeViewModel,
+) {
+    val menu = rememberItemMenuState()
+    val selecting = menu.selection.active
+    BackHandler(selecting) { menu.clearSelection() }
+    val shelfName by vm.shelfName.collectAsStateWithLifecycle()
+    val shelf = Shelf.valueOf(shelfName)
+    val holder = vm.holders.getValue(shelf)
+    val settings by services.settings.settings.collectAsStateWithLifecycle()
+
+    // Keyed, or the first frame after the switch would still show the other list.
+    val ui = key(shelf) {
+        val filter by holder.filter.collectAsStateWithLifecycle()
+        val tag by holder.tag.collectAsStateWithLifecycle()
+        val load by holder.list.collectAsStateWithLifecycle()
+        val groups by remember { holder.groups(holder.sourceFacet) }.collectAsStateWithLifecycle(emptyList())
+        val prices by remember { holder.prices }.collectAsStateWithLifecycle(PriceStops())
+        val elsewhere by remember { holder.elsewhere }.collectAsStateWithLifecycle(emptyMap())
+        val chosen = filter.picks[holder.sourceFacet]?.singleOrNull()
+        ShelfUi(holder, filter, tag, load, sources(shelf, groups, settings?.videoApps.orEmpty(), chosen), prices, elsewhere)
+    }
+
+    val libraryEmpty by vm.libraryEmpty.collectAsStateWithLifecycle()
+    val cartCount by vm.cartCount.collectAsStateWithLifecycle()
+    val waiting by vm.waiting.collectAsStateWithLifecycle()
+    val processing by services.pipeline.state.collectAsStateWithLifecycle()
+    val dismissed by vm.dismissedNotice.collectAsStateWithLifecycle()
+    val priceRefresh by services.prices.state.collectAsStateWithLifecycle()
+    val problem by vm.problem.collectAsStateWithLifecycle()
+
+    // Each list keeps its own place. While loading, a throwaway state, so that a restored place is not cut short.
+    val places = Shelf.entries.map { rememberLazyListState() }
+    val loadingPlace = rememberLazyListState()
+    val listState = if (ui.load is Load.Ready) places[shelf.ordinal] else loadingPlace
+    val scope = rememberCoroutineScope()
+
+    /** A changed list starts at its top, under the controls. */
+    fun toTop() {
+        scope.launch { if (listState.firstVisibleItemIndex > 0) listState.scrollToItem(1) }
+    }
+
+    fun change(with: (ShelfFilter) -> ShelfFilter) {
+        holder.update(with)
+        toTop()
+    }
+
+    // The list from before the tag went, and where to scroll in the one that replaces it.
+    var back by remember { mutableStateOf<Pair<Load<ShelfList>, ScrollPlace>?>(null) }
+    val latest by rememberUpdatedState(ui.load)
+    LaunchedEffect(back) {
+        val (old, place) = back ?: return@LaunchedEffect
+        withTimeoutOrNull(500) { snapshotFlow { latest }.first { it !== old } }
+        withFrameNanos { }
+        listState.scrollToItem(place.index, place.offset)
+        back = null
+    }
+
+    val pickTag: (String) -> Unit = { tag ->
+        holder.pickTag(tag, ScrollPlace(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset))
+        scope.launch { listState.scrollToItem(0) }
+    }
+    val removeTag = {
+        val old = ui.load
+        back = old to holder.removeTag()
+    }
+    val clearAll = {
+        holder.clearAll()
+        toTop()
+    }
+
+    val onOptions: (LinkItem) -> Unit = { link ->
+        // Under a tapped tag that is not the main folder, the menu can offer to take the item out of it.
+        val folder = ui.tag?.let { tag -> link.tags.firstOrNull { FolderNormalizer.nameOf(it.folderPath).equals(tag, true) } }
+        menu.open(link, folder?.folderPath)
+    }
+
+    val show: (Shelf) -> Unit = { next ->
+        menu.clearSelection()
+        vm.show(next)
+    }
+
+    var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
+
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+        val columns = cardColumns(maxWidth)
+        LazyColumn(Modifier.fillMaxSize(), listState, PaddingValues(bottom = Spacing.s)) {
+            // While items are ticked the selection bar takes the header's place, in the part that stays.
+            item(key = "header") {
+                if (!selecting) AppHeader(
+                    onSettings = { nav.openSettings() },
+                    onRefresh = { vm.refresh(shelf) },
+                    onProfile = { nav.openProfilePage() },
+                    refreshing = processing.running || (shelf == Shelf.SHOPPING && priceRefresh.running),
+                    cartCount = if (shelf == Shelf.SHOPPING) cartCount else null,
+                    onCart = { nav.openCart() },
+                    picture = {
+                        val me = settings
+                        if (me?.username == null && me?.photoFile == null && me?.avatar == null) {
+                            Icon(StashistaIcons.Person, null, Modifier.size(Sizes.headerIcon), tint = StashistaTheme.colors.text)
+                        } else {
+                            Box(Modifier.clearAndSetSemantics {}) {
+                                UserAvatar(me.photoFile, avatarRecipeOf(me.avatar), me.username.orEmpty(), Sizes.avatar)
+                            }
+                        }
+                    },
+                )
+            }
+            stickyHeader(key = "controls") {
+                Column(Modifier.background(StashistaTheme.colors.background)) {
+                    if (selecting) ItemSelectionBar(menu, (ui.load as? Load.Ready)?.value?.items.orEmpty())
+                    Controls(ui, vm, ::change, show = show, pickSheet = { sheet = it }, removeTag = removeTag)
+                }
+            }
+            item(key = "strip") {
+                WaitingStrip(
+                    if (processing.notice?.id == dismissed) processing.copy(notice = null) else processing,
+                    waiting,
+                    onSync = { services.pipeline.processNow() },
+                    onNoticeTimeout = { vm.dismissedNotice.value = processing.notice?.id },
+                )
+            }
+            when (val load = ui.load) {
+                Load.Loading -> item(key = "loading") { LoadingBlocks() }
+                is Load.Failed -> item(key = "error") {
+                    StateMessage(
+                        stringResource(R.string.home_error),
+                        failureText(load.reason),
+                        actionLabel = stringResource(R.string.home_try_again),
+                        onAction = holder::retry,
+                        announce = true,
+                    )
+                }
+                is Load.Ready -> if (libraryEmpty) {
+                    item(key = "nothing") {
+                        StateMessage(
+                            stringResource(R.string.home_empty_title),
+                            stringResource(R.string.home_empty_body, stringResource(CoreR.string.app_name)),
+                            actionLabel = stringResource(R.string.home_empty_action),
+                            onAction = { nav.openHowToSave() },
+                        )
+                    }
+                } else {
+                    heading(ui, load.value, clearAll)
+                    if (load.value.items.isEmpty()) {
+                        item(key = "nomatch") { NoMatch(ui, onShow = show, onClear = clearAll) }
+                    } else {
+                        links(ui.shelf, load.value, ui.filter.sort, columns, menu, vm::open, vm::favourite, onOptions, pickTag)
+                    }
+                }
+            }
         }
+        val text = problem?.let { failureText(it) }
+        val failed = remember(problem) { text?.let { ToastMessage(it) } }
+        ToastHost(
+            menu.toast ?: failed,
+            onDone = { if (menu.toast != null) menu.toastDone() else vm.problem.value = null },
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s),
+        )
+    }
+
+    ItemMenuHost(menu, onEdit = nav::editItem, onViewCart = nav::openCart, onCreateCollection = { nav.editProfile() })
+
+    when (sheet) {
+        Sheet.SORT -> AppSheet(stringResource(CoreR.string.filter_sort_by), { sheet = null }) {
+            sorts(shelf).forEach { sort ->
+                SheetChoice(
+                    stringResource(sortName(sort)),
+                    {
+                        change { it.copy(sort = sort) }
+                        sheet = null
+                    },
+                    selected = sort == ui.filter.sort,
+                )
+            }
+        }
+        Sheet.PRICE -> AppSheet(stringResource(R.string.home_price), { sheet = null }) {
+            PriceChoices(ui.filter, ui.prices.currency) { min, max ->
+                change { it.copy(minPrice = min, maxPrice = max) }
+                sheet = null
+            }
+        }
+        null -> Unit
     }
 }
 
 @Composable
-private fun Empty(state: HomeState, actions: HomeActions, onAdd: () -> Unit) {
-    val picked = state.menu.options.firstOrNull { it.key == state.menu.selectedKey }
-    val label = picked?.label.orEmpty()
-    val inList = state.menu.selectedKey != KEY_ALL
-    when {
-        state.totalLinks == 0 -> EmptyState(
-            stringResource(R.string.home_empty_title), stringResource(R.string.home_empty_body),
-            actionLabel = stringResource(R.string.home_empty_action), onAction = onAdd,
-        )
-        state.query.isNotBlank() -> EmptyState(
-            if (inList) stringResource(R.string.home_no_results_in, label) else stringResource(R.string.home_no_results),
-            stringResource(R.string.home_no_results_body, state.query.trim()),
-            actionLabel = if (inList) stringResource(R.string.home_search_all) else stringResource(R.string.home_clear_search),
-            onAction = { if (inList) actions.select(KEY_ALL) else actions.setQuery("") },
-        )
-        else -> EmptyState(
-            stringResource(R.string.home_nothing_in, label), stringResource(R.string.home_nothing_in_body),
-            actionLabel = stringResource(R.string.home_show_all), onAction = { actions.select(KEY_ALL) },
-        )
-    }
-}
-
-@Composable
-private fun FolderDialog(kind: Picker, folders: List<String>, onCreate: (String) -> Unit, mainFolder: String?, onDismiss: () -> Unit, onDone: (Set<String>) -> Unit) {
-    var chosen by remember { mutableStateOf(emptySet<String>()) }
-    val multi = kind == Picker.TAGS
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (multi) R.string.home_tags_title else R.string.home_move_title)) },
-        text = {
-            FolderPicker(folders, chosen, { chosen = it }, onCreate = onCreate, multi = multi, mainFolder = mainFolder.takeIf { multi })
-        },
-        confirmButton = {
-            TextButton({ onDone(chosen) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = chosen.isNotEmpty()) {
-                Text(stringResource(if (multi) R.string.home_tags_confirm else R.string.home_move_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(android.R.string.cancel)) }
-        },
+private fun PriceChoices(f: ShelfFilter, currency: String?, choose: (min: Double?, max: Double?) -> Unit) {
+    SheetChoice(
+        stringResource(R.string.home_price_any),
+        { choose(null, null) },
+        selected = f.minPrice == null && f.maxPrice == null,
     )
+    PRICE_LIMITS.forEach { limit ->
+        val max = ShelfQuery.priceUnder(limit)
+        SheetChoice(
+            stringResource(R.string.home_price_under, PriceDisplay.price(limit, currency)),
+            { choose(null, max) },
+            selected = f.maxPrice == max,
+        )
+    }
+    val top = PRICE_LIMITS.last()
+    SheetChoice(
+        stringResource(R.string.home_price_from, PriceDisplay.price(top, currency)),
+        { choose(top, null) },
+        selected = f.minPrice == top,
+    )
+}
+
+/** Search, switch, source chips and filter chips; they stay while the list scrolls. */
+@Composable
+private fun Controls(
+    ui: ShelfUi,
+    vm: HomeViewModel,
+    change: ((ShelfFilter) -> ShelfFilter) -> Unit,
+    show: (Shelf) -> Unit,
+    pickSheet: (Sheet) -> Unit,
+    removeTag: () -> Unit,
+) {
+    val f = ui.filter
+    Column(Modifier.fillMaxWidth().background(StashistaTheme.colors.background)) {
+        SearchField(
+            f.query,
+            { text ->
+                vm.search(text)
+                change { it } // only scrolls to the top
+            },
+            stringResource(R.string.home_search),
+        )
+        SegmentSwitch(
+            listOf(
+                Segment(stringResource(R.string.home_videos), StashistaIcons.YouTube),
+                Segment(stringResource(R.string.home_shopping), StashistaIcons.Products),
+                Segment(stringResource(R.string.home_others), StashistaIcons.MoreAcross),
+            ),
+            selected = ui.shelf.ordinal,
+            onSelect = { show(Shelf.entries[it]) },
+            Modifier.padding(top = 4.dp),
+        )
+        key(ui.shelf) {
+            ChipRow {
+                fun choose(name: String?) {
+                    ui.holder.setSource(name)
+                    change { it }
+                }
+                SourceChip(stringResource(R.string.home_source_all), ui.source == null, { choose(null) })
+                ui.sources.forEach { name ->
+                    SourceChip(sourceLabel(name), name == ui.source, { choose(name) }, icon = chipIcon(ui.shelf, name))
+                }
+            }
+            ChipRow {
+                FilterChip(
+                    stringResource(sortName(f.sort)),
+                    { pickSheet(Sheet.SORT) },
+                    icon = StashistaIcons.Sort,
+                    trailing = StashistaIcons.ChevronDown,
+                )
+                ui.tag?.let { tag ->
+                    FilterChip(
+                        tag,
+                        removeTag,
+                        selected = true,
+                        icon = StashistaIcons.Tag,
+                        trailing = StashistaIcons.Close,
+                        spoken = stringResource(R.string.home_remove_tag, tag),
+                    )
+                }
+                if (ui.shelf == Shelf.VIDEOS) {
+                    FilterChip(
+                        stringResource(R.string.home_unwatched),
+                        { change { it.copy(unseen = !it.unseen) } },
+                        selected = f.unseen,
+                        icon = StashistaIcons.PlayCircle,
+                    )
+                    FilterChip(
+                        stringResource(R.string.home_short),
+                        { change { it.copy(short = !it.short) } },
+                        selected = f.short,
+                        icon = StashistaIcons.Clock,
+                    )
+                }
+                if (ui.shelf == Shelf.SHOPPING) {
+                    FilterChip(
+                        priceLabel(f, ui.prices.currency),
+                        { pickSheet(Sheet.PRICE) },
+                        // Null while no price is chosen: it is then a button that opens a sheet.
+                        selected = true.takeIf { f.minPrice != null || f.maxPrice != null },
+                        icon = StashistaIcons.Products,
+                        trailing = StashistaIcons.ChevronDown,
+                    )
+                }
+                FilterChip(
+                    stringResource(R.string.home_favourites),
+                    { change { it.copy(favourites = !it.favourites) } },
+                    selected = f.favourites,
+                    icon = StashistaIcons.Heart,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun priceLabel(f: ShelfFilter, currency: String?): String {
+    val max = f.maxPrice
+    val min = f.minPrice
+    return when {
+        max != null -> stringResource(
+            R.string.home_price_under,
+            PriceDisplay.price(PRICE_LIMITS.firstOrNull { ShelfQuery.priceUnder(it) == max } ?: max, currency),
+        )
+        min != null -> stringResource(R.string.home_price_from, PriceDisplay.price(min, currency))
+        else -> stringResource(R.string.home_price)
+    }
+}
+
+@Composable
+private fun sourceLabel(name: String): String = when (name) {
+    "Maps" -> stringResource(R.string.home_type_maps)
+    "Phone numbers" -> stringResource(R.string.home_type_phones)
+    "Websites" -> stringResource(R.string.home_type_websites)
+    "Emails" -> stringResource(R.string.home_type_emails)
+    "Files" -> stringResource(R.string.home_type_files)
+    else -> name
+}
+
+private fun chipIcon(shelf: Shelf, name: String): ImageVector = when (name) {
+    "Maps" -> StashistaIcons.Place
+    "Phone numbers" -> StashistaIcons.Phone
+    "Emails" -> StashistaIcons.Mail
+    "Files" -> StashistaIcons.File
+    else -> sourceIcon(name, shelf == Shelf.SHOPPING)
+}
+
+private fun LazyListScope.heading(ui: ShelfUi, list: ShelfList, onClear: () -> Unit) {
+    item(key = "heading") {
+        HeadingRow(
+            ui.tag ?: ui.source?.let { sourceLabel(it) } ?: stringResource(
+                when (ui.shelf) {
+                    Shelf.VIDEOS -> R.string.home_all_videos
+                    Shelf.SHOPPING -> R.string.home_all_shopping
+                    Shelf.OTHERS -> R.string.home_all_others
+                },
+            ),
+            count = pluralStringResource(R.plurals.home_count, list.items.size, list.items.size),
+            onClear = onClear.takeIf { ui.filtered },
+        )
+    }
+    if (ui.shelf == Shelf.SHOPPING) {
+        item(key = "pricenote") {
+            Column(Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.s)) {
+                Note(stringResource(R.string.home_price_note))
+                val hidden = list.hiddenOtherCurrency
+                if (hidden > 0) Note(pluralStringResource(R.plurals.home_other_currency, hidden, hidden))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Note(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, color = StashistaTheme.colors.text2, style = MaterialTheme.typography.bodySmall)
+}
+
+/** The cards or rows; items with no known length or price come last, under a line saying so. */
+private fun LazyListScope.links(
+    shelf: Shelf,
+    list: ShelfList,
+    sort: ShelfSort,
+    columns: Int,
+    menu: ItemMenuState,
+    onOpen: (LinkItem) -> Unit,
+    onFavourite: (LinkItem) -> Unit,
+    onOptions: (LinkItem) -> Unit,
+    onTag: (String) -> Unit,
+) {
+    // While ticking, a tap ticks instead of opening.
+    fun tap(link: LinkItem) = if (menu.selection.active) menu.select(link.id) else onOpen(link)
+    fun ticked(link: LinkItem) = link.id in menu.selection.selectedIds
+
+    fun part(part: List<LinkItem>) {
+        if (shelf == Shelf.OTHERS) {
+            items(part, key = { it.id }) { link ->
+                OtherRow(
+                    link,
+                    TagNames.of(link),
+                    onOpen = { tap(link) },
+                    onOptions = { onOptions(link) },
+                    onFavourite = { onFavourite(link) },
+                    onTag = onTag,
+                    modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap),
+                    selected = ticked(link),
+                )
+            }
+        } else {
+            cardRows(part, columns, itemKey = { it.id }) { link ->
+                MediaCard(
+                    link,
+                    TagNames.of(link),
+                    onOpen = { tap(link) },
+                    onOptions = { onOptions(link) },
+                    onFavourite = { onFavourite(link) },
+                    onTag = onTag,
+                    selected = ticked(link),
+                )
+            }
+        }
+    }
+
+    val from = list.unknownFrom
+    if (from == null) {
+        part(list.items)
+        return
+    }
+    part(list.items.subList(0, from))
+    item(key = "unknown") {
+        val byPrice = sort == ShelfSort.PRICE_LOW || sort == ShelfSort.PRICE_HIGH
+        Note(
+            stringResource(if (byPrice) R.string.home_price_unknown else R.string.home_length_unknown),
+            Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.s),
+        )
+    }
+    part(list.items.subList(from, list.items.size))
+}
+
+@Composable
+private fun NoMatch(ui: ShelfUi, onShow: (Shelf) -> Unit, onClear: () -> Unit) {
+    val searching = ui.filter.query.isNotBlank()
+    val narrowed = ui.filtered || ui.source != null
+    if (!searching && !narrowed) {
+        StateMessage(stringResource(R.string.home_shelf_empty_title), stringResource(R.string.home_shelf_empty_body))
+        return
+    }
+    StateMessage(
+        stringResource(R.string.home_no_matches),
+        stringResource(if (searching) R.string.home_no_matches_word else R.string.home_no_matches_filters),
+    ) {
+        if (narrowed) OutlineButton(stringResource(CoreR.string.shell_clear_all), onClear)
+        if (searching) {
+            ui.elsewhere.forEach { (shelf, count) ->
+                val label = when (shelf) {
+                    Shelf.VIDEOS -> R.string.home_found_videos
+                    Shelf.SHOPPING -> R.string.home_found_shopping
+                    Shelf.OTHERS -> R.string.home_found_others
+                }
+                OutlineButton(stringResource(label, count), { onShow(shelf) })
+            }
+        }
+    }
 }

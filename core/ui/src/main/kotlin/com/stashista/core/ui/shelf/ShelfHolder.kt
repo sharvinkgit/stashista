@@ -187,7 +187,7 @@ class ShelfHolder(
         val old = before ?: return place
         val back = ScrollPlace(state["index_before"] as? Int ?: 0, state["offset_before"] as? Int ?: 0)
         dropTag()
-        update { old.copy(sort = it.sort) }
+        update { old.copy(sort = it.sort, query = it.query) } // words typed while the tag was on stay
         keepPlace(back)
         return back
     }
