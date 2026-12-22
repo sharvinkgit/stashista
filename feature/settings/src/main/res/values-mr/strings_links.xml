@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="links_title">लिंक आणा किंवा बाहेर काढा</string>
+    <string name="links_words">बुकमार्क ब्राउझर तक्ता फाइल नवीन फोन लिंक आणा काढा bookmarks browser Chrome Firefox table spreadsheet CSV HTML file new phone</string>
+
+    <string name="links_export">बाहेर काढा</string>
+    <string name="links_export_warning">फाइल सुरक्षित केलेली नाही. ज्याच्याकडे ती असेल तो तुमच्या लिंक वाचू शकतो.</string>
+    <plurals name="links_export_count">
+        <item quantity="one">%d वेब लिंक नाव आणि टॅगसह फाइलमध्ये येईल.</item>
+        <item quantity="other">%d वेब लिंक नावं आणि टॅगसह फाइलमध्ये येतील.</item>
+    </plurals>
+    <plurals name="links_left_out">
+        <item quantity="one">%d गोष्ट वगळली, कारण ती वेब लिंक नाही.</item>
+        <item quantity="other">%d गोष्टी वगळल्या, कारण त्या वेब लिंक नाहीत.</item>
+    </plurals>
+    <plurals name="links_private">
+        <item quantity="one">%d पत्त्यात खाजगी कोड असू शकतो. फाइल इतरांना देऊ नका:</item>
+        <item quantity="other">%d पत्त्यांमध्ये खाजगी कोड असू शकतो. फाइल इतरांना देऊ नका:</item>
+    </plurals>
+    <string name="links_more">आणि आणखी %d</string>
+    <string name="links_save_html">बुकमार्क फाइल म्हणून सेव्ह करा</string>
+    <string name="links_save_csv">तक्ता (CSV) म्हणून सेव्ह करा</string>
+    <string name="links_file_name">my-links</string>
+    <string name="links_saved">फाइल सेव्ह झाली</string>
+    <string name="links_save_failed">फाइल सेव्ह करता आली नाही. दुसरी जागा निवडून पहा.</string>
+
+    <string name="links_import">आणा</string>
+    <string name="links_import_hint">तुमच्या ब्राउझरची बुकमार्क फाइल किंवा तक्ता (CSV) निवडा. जास्तीत जास्त 5 MB आणि 5,000 लिंक. काहीही जोडण्याआधी त्यात काय आहे ते तुम्हाला दिसेल.</string>
+    <string name="links_choose">फाइल निवडा</string>
+    <string name="links_reading">फाइल वाचत आहे…</string>
+    <string name="links_nothing_yet">अजून काहीही जोडलेलं नाही. फाइलमध्ये हे आहे.</string>
+    <string name="links_new">नवीन लिंक: %d</string>
+    <string name="links_already">आधीच सेव्ह किंवा दोनदा आलेल्या: %d</string>
+    <string name="links_refused">नाकारल्या, वेब लिंक नाहीत: %d</string>
+    <string name="links_add">नवीन लिंक जोडा</string>
+    <string name="links_adding">लिंक जोडत आहे: %2$d पैकी %1$d</string>
+    <string name="links_adding_hint">तुम्ही हे पान सोडू शकता. हे संपेपर्यंत अॅप चालू ठेवा.</string>
+    <string name="links_done">जोडल्या: %d. त्यांची पानं एक एक करून वाचली जातात, म्हणून नाव आणि फोटो यायला वेळ लागू शकतो.</string>
+    <string name="links_failed">जोडता आल्या नाहीत: %d</string>
+    <string name="links_error_large">ही फाइल खूप मोठी आहे. मर्यादा 5 MB आणि 5,000 लिंक आहे.</string>
+    <string name="links_error_damaged">ही फाइल खराब आहे.</string>
+    <string name="links_error_nothing">या फाइलमध्ये लिंक सापडल्या नाहीत.</string>
+    <string name="links_error_read">फाइल वाचता आली नाही.</string>
+</resources>
