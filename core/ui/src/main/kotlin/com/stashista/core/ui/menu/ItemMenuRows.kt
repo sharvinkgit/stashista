@@ -86,3 +86,11 @@ internal fun selectionRows(links: List<LinkItem>, abilities: Set<SourceAbility>)
     if (SourceAbility.COPY_OUT in abilities) add(MenuRow.COPY_TO_LIBRARY)
     if (edit) add(MenuRow.REMOVE)
 }
+
+/** The bar's extra buttons on the Cart and the Orders page. */
+internal fun listRows(inCart: Boolean, ordered: Boolean, abilities: Set<SourceAbility>): List<MenuRow> = when {
+    SourceAbility.EDIT_LINKS !in abilities -> emptyList()
+    inCart -> listOf(MenuRow.CART_REMOVE, MenuRow.ORDERED)
+    ordered -> listOf(MenuRow.NOT_ORDERED)
+    else -> emptyList()
+}

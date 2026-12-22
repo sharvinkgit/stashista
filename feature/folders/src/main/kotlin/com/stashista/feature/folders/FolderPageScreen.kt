@@ -1,5 +1,6 @@
 package com.stashista.feature.folders
 
+import com.stashista.core.ui.shownTag
 import com.stashista.core.ui.shownFolderName
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -207,8 +208,8 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
                             }
                             tag?.let {
                                 FilterChip(
-                                    it, { tag = null }, selected = true, trailing = StashistaIcons.Close,
-                                    spoken = stringResource(R.string.folder_remove_tag, it),
+                                    shownTag(it), { tag = null }, selected = true, trailing = StashistaIcons.Close,
+                                    spoken = stringResource(R.string.folder_remove_tag, shownTag(it)),
                                 )
                             }
                             sub?.let {

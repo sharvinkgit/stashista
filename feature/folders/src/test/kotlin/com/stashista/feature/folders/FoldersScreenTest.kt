@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -145,6 +146,21 @@ class FoldersScreenTest {
         rule.onNode(nameField).performTextReplacement("a/b")
         rule.onNodeWithText("Create").performClick()
         rule.onNodeWithText("A name can't contain “/”. Create a subfolder instead.").assertIsDisplayed()
+    }
+
+    @Test fun theRenameDialogSurvivesRotationAndSaysRenamed_d17() {
+        val services = services("Cooking/Desserts" to FolderOrigin.USER)
+        val rotation = StateRestorationTester(rule)
+        rotation.setContent { StashistaTheme { CompositionLocalProvider(LocalAppServices provides services) { FoldersScreen(services, nav) } } }
+        await("Show empty folders")
+        rule.onNodeWithContentDescription("Expand Cooking").performClick()
+        rule.onNodeWithContentDescription("Menu for Desserts").performClick()
+        rule.onNodeWithText("Rename").performClick()
+        rotation.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("Rename folder").assertExists() // still open, on the same folder
+        rule.onNode(nameField).performTextReplacement("Sweets")
+        rule.onNodeWithText("Rename").performClick()
+        await("Renamed to “Sweets”")
     }
 
     @Test fun deleteAsksFirstThenRemovesTheFolderKeepingLinks_d13_d15() {

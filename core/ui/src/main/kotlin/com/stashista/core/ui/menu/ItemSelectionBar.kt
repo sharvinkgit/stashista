@@ -39,7 +39,13 @@ import com.stashista.core.ui.R
  * sheets are drawn by [ItemMenuHost], so the screen needs both.
  */
 @Composable
-fun ItemSelectionBar(state: ItemMenuState, visible: List<LinkItem>, modifier: Modifier = Modifier) {
+fun ItemSelectionBar(
+    state: ItemMenuState,
+    visible: List<LinkItem>,
+    modifier: Modifier = Modifier,
+    inCart: Boolean = false,
+    ordered: Boolean = false,
+) {
     val services = LocalAppServices.current
     val context = LocalContext.current.applicationContext
     val actions = remember(state, services) { ItemActions(services, context, state) }
@@ -47,7 +53,8 @@ fun ItemSelectionBar(state: ItemMenuState, visible: List<LinkItem>, modifier: Mo
     val ticked = visible.filter { it.id in state.selection.selectedIds }
     SelectionPanel(
         state.selection.selectedIds.size,
-        selectionRows(ticked, abilities),
+        // Nothing ticked: nothing to act on yet.
+        if (ticked.isEmpty()) emptyList() else listRows(inCart, ordered, abilities) + selectionRows(ticked, abilities),
         allTicked = visible.all { it.id in state.selection.selectedIds },
         onRow = { actions.run(it, ticked) },
         onAll = { state.selectAll(visible.map { it.id }) },
@@ -107,6 +114,9 @@ private fun MenuRow.barLabel(): String = stringResource(
         MenuRow.MOVE_FOLDER -> R.string.menu_bar_folder
         MenuRow.COLLECTION -> R.string.menu_bar_collection
         MenuRow.CART_ADD -> R.string.menu_bar_cart
+        MenuRow.CART_REMOVE -> R.string.action_remove_cart
+        MenuRow.ORDERED -> R.string.action_mark_ordered
+        MenuRow.NOT_ORDERED -> R.string.action_remove_orders
         MenuRow.REMOVE_FROM_COLLECTION -> R.string.menu_bar_take_out
         MenuRow.COPY_TO_LIBRARY -> R.string.menu_bar_save
         else -> R.string.menu_remove

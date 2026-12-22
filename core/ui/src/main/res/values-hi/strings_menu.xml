@@ -44,6 +44,7 @@
     <string name="menu_moved">ले जाया गया</string>
     <string name="menu_added_folders">फ़ोल्डर में जोड़ दिया</string>
     <string name="menu_ordered">ऑर्डर में लिख दिया</string>
+    <string name="menu_not_ordered">ऑर्डर से हटा दिया</string>
     <string name="menu_saved_to_links">आपके लिंक में जुड़ गया</string>
     <string name="menu_sent_ai">AI को भेज दिया</string>
     <string name="menu_reading">पेज दोबारा पढ़ा जा रहा है</string>

@@ -64,10 +64,10 @@ import com.stashista.core.ui.shell.ToggleRow
 import com.stashista.core.ui.R as UiR
 
 /** The pages under Settings. Only which one is open is kept across a restart, never a draft or a key. */
-internal enum class Page { MAIN, AI, KEYS, DETAILS, TIDY, VIDEO, HOW, HELP, PRIVACY, ABOUT, LICENCES, BACKUP, RESTORE, LINKS, DELETE_ALL, DELETE }
+internal enum class Page { MAIN, AI, KEYS, DETAILS, TIDY, VIDEO, HOW, HELP, PRIVACY, ABOUT, LICENCES, NEW, BACKUP, RESTORE, LINKS, DELETE_ALL, DELETE }
 
 /** Where Back goes from a page. */
-internal fun parentOf(page: Page): Page = if (page == Page.KEYS || page == Page.LICENCES) Page.ABOUT else Page.MAIN
+internal fun parentOf(page: Page): Page = if (page == Page.KEYS || page == Page.LICENCES || page == Page.NEW) Page.ABOUT else Page.MAIN
 
 @Composable
 fun SettingsScreen(
@@ -146,7 +146,8 @@ fun SettingsScreen(
         Page.HOW -> HowToSavePage(back)
         Page.HELP -> HelpPage(back)
         Page.PRIVACY -> PrivacyPage(back)
-        Page.ABOUT -> AboutPage(back, onKeys = { page = Page.KEYS }, onLicences = { page = Page.LICENCES })
+        Page.ABOUT -> AboutPage(back, onKeys = { page = Page.KEYS }, onLicences = { page = Page.LICENCES }, onNew = { page = Page.NEW })
+        Page.NEW -> WhatsNewPage(back)
         Page.LICENCES -> LicencesPage(back)
     }
 }

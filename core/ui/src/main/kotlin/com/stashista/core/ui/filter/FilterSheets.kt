@@ -1,5 +1,6 @@
 package com.stashista.core.ui.filter
 
+import com.stashista.core.ui.shownTag
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,7 +95,8 @@ fun FilterChoices(
                 val on = choice.value in picked
                 ChoiceRow(on, Modifier.toggleable(on, role = Role.Checkbox) { onToggle(choice.value) }) {
                     Mark(on)
-                    ChoiceName(choice.value, on, Modifier.weight(1f))
+                    val tag = facet == Facet.TAGS || facet == Facet.TYPE || facet == Facet.OCCASION || facet == Facet.MORE_TAGS
+                    ChoiceName(if (tag) shownTag(choice.value) else choice.value, on, Modifier.weight(1f))
                     Text(
                         choice.count.toString(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal).tabular(),

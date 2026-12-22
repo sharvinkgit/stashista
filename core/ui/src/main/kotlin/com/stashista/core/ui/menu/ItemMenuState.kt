@@ -23,6 +23,15 @@ class ItemMenuState internal constructor(val source: FolderSourceRef, ticked: Se
     var selection by mutableStateOf(SelectionState(ticked))
         private set
 
+    private var picking by mutableStateOf(false)
+
+    /** The selection bar is up: something is ticked, or a "Select" button asked for it. */
+    val selecting: Boolean get() = picking || selection.selectedIds.isNotEmpty()
+
+    fun startSelecting() {
+        picking = true
+    }
+
     /** The screen shows it: `ToastHost(menu.toast, menu::toastDone, Modifier.align(Alignment.BottomCenter))`. */
     var toast by mutableStateOf<ToastMessage?>(null)
         internal set
@@ -48,6 +57,7 @@ class ItemMenuState internal constructor(val source: FolderSourceRef, ticked: Se
     }
 
     fun clearSelection() {
+        picking = false
         selection = SelectionState()
     }
 

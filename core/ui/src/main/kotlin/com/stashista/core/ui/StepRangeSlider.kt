@@ -3,11 +3,8 @@ package com.stashista.core.ui
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,11 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,12 +40,8 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.stashista.core.designsystem.Spacing
@@ -65,34 +55,7 @@ import kotlin.math.roundToInt
 
 enum class RangeKind { PRICE, FOLLOWERS }
 
-/** What the screen owns: the live range (labels follow at once) and the filter call 150 ms after the last move. */
-@Stable
-class StepRangeState internal constructor(initial: StepRange) {
-    var range by mutableStateOf(initial)
-    internal var sent = initial
-
-    fun reset() { range = range.reset() }
-}
-
-/**
- * Keeps one [StepRangeState] for a screen. [onFilter] runs [FILTER_DELAY_MILLIS] after the last change. When [stops]
- * change (links changed) the values are kept, not the positions ([StepRange.withStops]).
- */
-@Composable
-fun rememberStepRangeState(stops: List<Double>, onFilter: (StepRange) -> Unit): StepRangeState {
-    val state = remember { StepRangeState(StepRange(stops)) }
-    val latest by rememberUpdatedState(onFilter)
-    LaunchedEffect(stops) { if (state.range.stops != stops) state.range = state.range.withStops(stops) }
-    LaunchedEffect(state.range) {
-        if (state.range != state.sent) {
-            kotlinx.coroutines.delay(FILTER_DELAY_MILLIS)
-            state.sent = state.range
-            latest(state.range)
-        }
-    }
-    return state
-}
-
+/** How long after the last move a list is filtered. */
 const val FILTER_DELAY_MILLIS = 150L
 private const val HAPTIC_GAP_NANOS = 40_000_000L
 private const val BIG_STEP = 5
@@ -101,63 +64,6 @@ private val LabelGap = Spacing.m
 private val HandleRadius = 9.dp
 private val CompactHeight = 25.dp
 private val CompactReach = 15.dp // half of Target less HandleRadius
-
-/**
- * The price or follower panel: kept label, the slider, Reset, Done and, with more than one currency, a currency
- * button (cycles to the next). Stateless; [onRangeChange] fires on every move, so debounce the filter with
- * [rememberStepRangeState].
- */
-@Composable
-fun StepRangePanel(
-    range: StepRange,
-    kind: RangeKind,
-    onRangeChange: (StepRange) -> Unit,
-    onReset: () -> Unit,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-    currency: String? = null,
-    currencies: List<String> = emptyList(),
-    onCurrency: (String) -> Unit = {},
-) {
-    val colors = StashistaTheme.colors
-    val kept = if (kind == RangeKind.PRICE) PriceDisplay.priceLabel(range, currency) else PriceDisplay.followerLabel(range)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(StashistaTheme.shapes.card)
-            .background(colors.surface)
-            .border(1.dp, colors.line, StashistaTheme.shapes.card)
-            .padding(horizontal = Spacing.l, vertical = Spacing.m),
-    ) {
-        Text(
-            if (kind == RangeKind.PRICE) "Showing prices" else "Showing followers",
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.text2,
-        )
-        Text(
-            kept,
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleMedium.tabular(),
-            color = colors.text,
-        )
-        StepRangeSlider(range, kind, onRangeChange, currency = currency, onReset = onReset)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (kind == RangeKind.PRICE && currencies.size > 1 && currency != null) {
-                TextButton(
-                    { onCurrency(currencies[(currencies.indexOf(currency) + 1) % currencies.size]) },
-                    Modifier
-                        .defaultMinSize(Target, Target)
-                        .semantics { contentDescription = "Currency, $currency. Tap to switch" },
-                    shape = StashistaTheme.shapes.button,
-                ) { Text(currency, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            }
-            Box(Modifier.weight(1f))
-            TextButton({ onReset() }, Modifier.defaultMinSize(Target, Target), enabled = !range.isFull, shape = StashistaTheme.shapes.button) { Text("Reset") }
-            TextButton({ onDone() }, Modifier.defaultMinSize(Target, Target), shape = StashistaTheme.shapes.button) { Text("Done") }
-        }
-    }
-}
 
 /**
  * Two handles over stop indexes, so every stop is equally wide. Built on Material [RangeSlider] with `steps` set so

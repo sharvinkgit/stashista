@@ -233,7 +233,9 @@ object ShelfQuery {
                     link.brand?.let(::add)
                     link.creatorName?.let(::add)
                     creatorOf(link)?.let { add(it.name) }
-                    addAll(TagNames.of(link))
+                    val tags = TagNames.of(link)
+                    addAll(tags)
+                    addAll(tags.mapNotNull(TagNames.shownAs))
                 },
             )
         }

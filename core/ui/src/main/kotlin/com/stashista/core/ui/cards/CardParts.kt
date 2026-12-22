@@ -1,5 +1,6 @@
 package com.stashista.core.ui.cards
 
+import com.stashista.core.ui.shownTag
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -155,15 +156,16 @@ internal fun cardActions(
         action(stringResource(R.string.card_open), onOpen),
         action(stringResource(R.string.card_options), onOptions),
         action(stringResource(if (favourite) R.string.card_favourite_remove else R.string.card_favourite_add), onFavourite),
-    ) + tags.map { tag -> action(stringResource(R.string.card_show_tag, tag)) { onTag(tag) } }
+    ) + tags.map { tag -> action(stringResource(R.string.card_show_tag, shownTag(tag))) { onTag(tag) } }
 }
 
 /** "tags Food, Snack and Diwali", or null without tags. */
 @Composable
 internal fun spokenTags(tags: List<String>): String? {
     if (tags.isEmpty()) return null
-    val joined = if (tags.size == 1) tags[0]
-    else stringResource(R.string.card_and, tags.dropLast(1).joinToString(", "), tags.last())
+    val words = tags.map { shownTag(it) }
+    val joined = if (words.size == 1) words[0]
+    else stringResource(R.string.card_and, words.dropLast(1).joinToString(", "), words.last())
     return stringResource(R.string.card_tags_spoken, joined)
 }
 
@@ -184,7 +186,7 @@ internal fun TagRow(tags: List<String>, onTag: (String) -> Unit, modifier: Modif
             horizontalArrangement = Arrangement.spacedBy(Sizes.tagGap),
             verticalArrangement = Arrangement.spacedBy(Sizes.tagGap),
         ) {
-            tags.take(2).forEach { Tag(it, Modifier.clickable { onTag(it) }) }
+            tags.take(2).forEach { Tag(shownTag(it), Modifier.clickable { onTag(it) }) }
             if (tags.size > 2) Tag("+${tags.size - 2}")
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -146,7 +147,7 @@ class CartScreenTest {
         rule.waitForIdle()
         waitFor { !gone("Cast iron pan") }
         rule.onNodeWithText("Cast iron pan").performTouchInput { longClick() }
-        rule.onNodeWithText("Edit title").assertExists()
+        rule.onNodeWithText("Edit name and tags").assertExists()
         rule.onNodeWithText("Remove from cart").assertExists()
     }
 
@@ -164,13 +165,26 @@ class CartScreenTest {
         assertEquals(listOf("openOrders", "back"), nav.calls)
     }
 
-    @Test fun selectingAndDeletingAsksFirst_h01() {
+    @Test fun selectingAndRemovingAsksFirstAndCanBeUndone_h01() {
         show()
         rule.onNodeWithText("Select").performClick()
         rule.onNodeWithText("Cast iron pan").performClick()
         rule.onNodeWithText("1 selected").assertIsDisplayed()
-        rule.onNode(androidx.compose.ui.test.hasContentDescription("Delete")).performClick()
-        rule.onNodeWithText("Delete 1 link?").assertIsDisplayed()
+        rule.onNodeWithText("Remove").performClick()
+        rule.onNodeWithText("Remove this?").assertIsDisplayed()
         assertEquals(4, repo.all.value.size)
+        rule.onAllNodesWithText("Remove").onLast().performClick()
+        waitFor { repo.all.value.size == 3 }
+        rule.onNodeWithText("Undo").performClick()
+        waitFor { repo.all.value.size == 4 }
+    }
+
+    @Test fun theBarMarksTickedItemsOrdered_h01() {
+        show()
+        rule.onNodeWithText("Select").performClick()
+        rule.onNodeWithText("Cast iron pan").performClick()
+        rule.onNodeWithText("Mark as ordered").performClick()
+        waitFor { repo.all.value.count { it.isOrder } == 1 }
+        assertEquals(3, inCart().size)
     }
 }

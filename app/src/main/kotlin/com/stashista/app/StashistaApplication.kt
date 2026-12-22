@@ -1,5 +1,6 @@
 package com.stashista.app
 
+import com.stashista.core.ui.tagRes
 import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -7,6 +8,7 @@ import android.content.res.Resources
 import android.os.Build
 import android.os.StrictMode
 import com.stashista.core.model.SafeLog
+import com.stashista.core.model.shelf.TagNames
 import com.stashista.core.ui.AppLanguage
 
 class StashistaApplication : Application() {
@@ -44,6 +46,7 @@ class StashistaApplication : Application() {
                 StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites().detectNetwork().penaltyLog().penaltyDeath().build(),
             )
         }
+        TagNames.shownAs = { name -> tagRes(name)?.let { resources.getString(it) } } // asked anew, so it follows the language
         if (!newerData) container = AppContainer(this)
     }
 }
