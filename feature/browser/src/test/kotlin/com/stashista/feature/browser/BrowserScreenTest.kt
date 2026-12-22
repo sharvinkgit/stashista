@@ -42,9 +42,9 @@ class BrowserScreenTest {
 
     @Test fun withoutAnAddressTheStartPageShows_andPageActionsWait_k04() {
         show()
-        rule.onNodeWithText("Stashista browser").assertIsDisplayed()
+        rule.onNodeWithText("Browser").assertIsDisplayed()
         rule.onNodeWithText("New tab").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Save to Stashista").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Save this page").assertIsNotEnabled()
         rule.onNodeWithContentDescription("Back").assertIsNotEnabled()
         rule.onNodeWithContentDescription("History").assertIsEnabled()
     }
@@ -66,12 +66,12 @@ class BrowserScreenTest {
 
     @Test fun anUnsafeStartAddressShowsTheStartPageInstead() {
         show("javascript:alert(1)")
-        rule.onNodeWithText("Stashista browser").assertIsDisplayed()
+        rule.onNodeWithText("Browser").assertIsDisplayed()
     }
 
     @Test fun saveUsesTheNormalPipeline_k10() {
         show("https://shop.example/cooker")
-        rule.onNodeWithContentDescription("Save to Stashista").performClick()
+        rule.onNodeWithContentDescription("Save this page").performClick()
         rule.waitForIdle()
         val request = (services.pipeline as FakeSavePipeline).submitted.single()
         assertEquals("https://shop.example/cooker", request.url)
@@ -82,7 +82,7 @@ class BrowserScreenTest {
     @Test fun theMenuHasEveryV12Action_k01() {
         show("https://shop.example/cooker")
         rule.onNodeWithContentDescription("More options").performClick()
-        listOf("Save to Stashista", "Fill form", "Open in external browser", "Share", "Copy link", "History", "Clear history").forEach {
+        listOf("Save this page", "Fill form", "Open in external browser", "Share", "Copy link", "History", "Clear history").forEach {
             rule.onNode(hasText(it) and hasAnyAncestor(isPopup())).assertIsDisplayed()
         }
         rule.onNode(hasText("Open in external browser") and hasAnyAncestor(isPopup())).performClick()

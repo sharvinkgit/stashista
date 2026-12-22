@@ -16,6 +16,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,25 +37,24 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -63,7 +63,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -74,6 +73,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -87,6 +87,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -95,22 +96,36 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.stashista.core.designsystem.ScaledText
+import com.stashista.core.designsystem.Sizes
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.HistoryEntry
+import com.stashista.core.ui.SecureFlag
+import com.stashista.core.ui.SecureWindow
 import com.stashista.core.ui.failureText
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
+import com.stashista.core.ui.shell.AppSheet
+import com.stashista.core.ui.shell.BoxDivider
+import com.stashista.core.ui.shell.IconTouch
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.PrimaryButton
+import com.stashista.core.ui.shell.RowBox
+import com.stashista.core.ui.shell.SectionLabel
+import com.stashista.core.ui.shell.ToastHost
+import com.stashista.core.ui.shell.ToastMessage
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.coroutines.resume
 
 /** How long Fill waits for a page script before it gives up. A busy page must not keep Fill spinning. */
 private const val SCRIPT_TIMEOUT_MILLIS = 10_000L
+
+private val BOTTOM_BAR = 56.dp
 
 /** [FillPage] over the real WebView. The address comes from the WebView, never from the page's own script. */
 private class WebViewFillPage(private val webView: WebView, private val state: BrowserPageState) : FillPage {
@@ -167,12 +182,12 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
     var crashes by remember { mutableIntStateOf(0) }
     var editingAddress by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
-    val showHistory by vm.showHistory.collectAsStateWithLifecycle()
-    val fill by vm.fill.collectAsStateWithLifecycle()
-    val external by vm.external.collectAsStateWithLifecycle()
-    val notice by vm.notice.collectAsStateWithLifecycle()
-    val recent by vm.recent.collectAsStateWithLifecycle()
-    val history by vm.history.collectAsStateWithLifecycle()
+    val showHistory = vm.showHistory.collectAsStateWithLifecycle().value
+    val fill = vm.fill.collectAsStateWithLifecycle().value
+    val external = vm.external.collectAsStateWithLifecycle().value
+    val notice = vm.notice.collectAsStateWithLifecycle().value
+    val recent = vm.recent.collectAsStateWithLifecycle().value
+    val history = vm.history.collectAsStateWithLifecycle().value
 
     // <input type="file">: the WebView's callback is answered with the picker's result.
     val pending = remember { arrayOfNulls<ValueCallback<Array<Uri>>>(1) }
@@ -254,20 +269,15 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
         }
     }
 
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+    var toast by remember { mutableStateOf<ToastMessage?>(null) }
     LaunchedEffect(notice) {
         val n = notice ?: return@LaunchedEffect
         vm.noticeShown()
-        // Its own scope: clearing the notice restarts this effect, which must not cancel the message.
-        scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            snackbar.showSnackbar(noticeText(context, n))
-        }
+        toast = ToastMessage(noticeText(context, n))
     }
 
-    Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
+    Box(Modifier.fillMaxSize().background(StashistaTheme.colors.background).imePadding()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             BrowserTopBar(state, editingAddress, { editingAddress = true }, { editingAddress = false; focusManager.clearFocus() }, ::load, nav::back)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 key(crashes) {
@@ -283,17 +293,22 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
                     LinearProgressIndicator(
                         { state.progress.coerceIn(5, 100) / 100f },
                         Modifier.fillMaxWidth().height(3.dp).align(Alignment.TopCenter),
+                        color = StashistaTheme.colors.primary,
+                        trackColor = StashistaTheme.colors.container,
                     )
                 }
                 if (state.hasPage && !editingAddress) {
                     ExtendedFloatingActionButton(
                         onClick = ::startFill,
                         icon = {
-                            if (fill == FillUi.Working) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            if (fill == FillUi.Working) CircularProgressIndicator(Modifier.size(20.dp), StashistaTheme.colors.onAction, strokeWidth = 2.dp)
                             else Icon(StashistaIcons.Person, null)
                         },
                         text = { Text(stringResource(R.string.browser_fill)) },
                         modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.l),
+                        shape = StashistaTheme.shapes.button,
+                        containerColor = StashistaTheme.colors.action,
+                        contentColor = StashistaTheme.colors.onAction,
                     )
                 }
             }
@@ -319,7 +334,12 @@ fun BrowserScreen(services: AppServices, nav: AppNavigator, initialUrl: String? 
                 modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
             )
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // Drawn last: above the page, the history page and, through imePadding on the Box, the keyboard.
+        ToastHost(
+            toast, onDone = { toast = null },
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(bottom = if (showHistory) Spacing.s else BOTTOM_BAR + Spacing.s),
+        )
     }
 
     (fill as? FillUi.Preview)?.let { ui ->
@@ -370,58 +390,64 @@ private fun noticeText(context: Context, n: BrowserNotice): String = when (n) {
 @Composable
 internal fun FillPreviewDialog(preview: FillPreview, onTick: (Int, Boolean) -> Unit, onFill: () -> Unit, onCancel: () -> Unit) {
     val colors = StashistaTheme.colors
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.browser_fill_title, preview.host)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                Text(stringResource(R.string.browser_fill_body), style = MaterialTheme.typography.bodyMedium, color = colors.text2)
-                LazyColumn(Modifier.fillMaxWidth()) {
-                    items(preview.items, key = { it.index }) { item ->
-                        Row(
-                            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.touchTarget)
-                                .clickable(role = Role.Checkbox) { onTick(item.index, !item.ticked) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Checkbox(item.ticked, null)
-                            Column(Modifier.weight(1f).padding(start = Spacing.s)) {
-                                Text(item.detailLabel, style = MaterialTheme.typography.labelLarge, color = colors.text, fontWeight = FontWeight.SemiBold)
-                                Text(item.value, style = MaterialTheme.typography.bodyMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    stringResource(R.string.browser_fill_field, item.pageLabel),
-                                    style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
+    SecureWindow() // the person's values: no screenshots and a blank recent-apps picture while they are up
+    AppSheet(stringResource(R.string.browser_fill_title, preview.host), onCancel) {
+        SecureSheetWindow()
+        Text(
+            stringResource(R.string.browser_fill_body), Modifier.padding(bottom = Spacing.s),
+            style = MaterialTheme.typography.bodyMedium, color = colors.text2,
+        )
+        preview.items.forEach { item ->
+            key(item.index) {
+                Row(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.touchTarget)
+                        .toggleable(item.ticked, role = Role.Checkbox) { onTick(item.index, it) }
+                        .padding(vertical = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(item.ticked, null)
+                    Column(Modifier.weight(1f).padding(start = Spacing.s)) {
+                        Text(item.detailLabel, style = MaterialTheme.typography.labelLarge, color = colors.text, fontWeight = FontWeight.SemiBold)
+                        Text(item.value, style = MaterialTheme.typography.bodyMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            stringResource(R.string.browser_fill_field, item.pageLabel),
+                            style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onFill, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = preview.items.any { it.ticked }) {
-                Text(stringResource(R.string.browser_fill_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onCancel, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+        }
+        // Fill is last: the sheet's lowest button sits below where the Fill button was, so a double tap cannot confirm.
+        OutlineButton(stringResource(android.R.string.cancel), onCancel, Modifier.fillMaxWidth().padding(top = Spacing.s))
+        PrimaryButton(
+            stringResource(R.string.browser_fill_confirm), onFill, Modifier.fillMaxWidth().padding(top = Spacing.s),
+            enabled = preview.items.any { it.ticked },
+        )
+    }
+}
+
+/** The same protection for the sheet's own window, whatever the flag of the window under it. */
+@Composable
+private fun SecureSheetWindow() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    DisposableEffect(window) {
+        window?.let(SecureFlag::acquire)
+        onDispose { window?.let(SecureFlag::release) }
+    }
 }
 
 /** "Open in another app?" Nothing starts until Open is tapped. */
 @Composable
 internal fun ExternalDialog(appLabel: String?, onOpen: () -> Unit, onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.browser_open_app_title)) },
-        text = { Text(stringResource(R.string.browser_open_app_body, appLabel ?: stringResource(R.string.browser_open_app_unknown))) },
-        confirmButton = {
-            TextButton(onOpen, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.browser_open_app_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onCancel, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+    AppSheet(stringResource(R.string.browser_open_app_title), onCancel) {
+        Text(
+            stringResource(R.string.browser_open_app_body, appLabel ?: stringResource(R.string.browser_open_app_unknown)),
+            Modifier.padding(vertical = Spacing.s),
+            style = MaterialTheme.typography.bodyMedium, color = StashistaTheme.colors.text2,
+        )
+        OutlineButton(stringResource(android.R.string.cancel), onCancel, Modifier.fillMaxWidth())
+        PrimaryButton(stringResource(R.string.browser_open_app_confirm), onOpen, Modifier.fillMaxWidth().padding(top = Spacing.s))
+    }
 }
 
 @Composable
@@ -438,16 +464,19 @@ private fun BrowserTopBar(
         Modifier.fillMaxWidth().background(colors.surface).defaultMinSize(minHeight = 64.dp).padding(horizontal = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClose, Modifier.size(Spacing.touchTarget)) { Icon(StashistaIcons.Close, stringResource(R.string.browser_close), tint = colors.text) }
+        IconTouch(StashistaIcons.Close, stringResource(R.string.browser_close), onClose)
         if (editing) {
             AddressField(if (state.hasPage) state.url else "", onSubmit, Modifier.weight(1f), autoFocus = true)
-            TextButton(onCancelEditing, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.browser_cancel)) }
+            OutlineButton(stringResource(R.string.browser_cancel), onCancelEditing, Modifier.padding(horizontal = Spacing.xs), small = true)
         } else {
             val host = AddressInput.displayHost(state.url)
             val editLabel = stringResource(R.string.browser_edit_address)
             Column(
-                Modifier.weight(1f).clip(StashistaTheme.shapes.field).clickable(onClickLabel = editLabel, onClick = onStartEditing)
-                    .padding(horizontal = Spacing.s, vertical = Spacing.xs),
+                Modifier.weight(1f).padding(vertical = Spacing.xs).clip(StashistaTheme.shapes.field)
+                    .background(colors.background).border(Sizes.fieldLine, colors.line, StashistaTheme.shapes.field)
+                    .clickable(onClickLabel = editLabel, onClick = onStartEditing)
+                    .defaultMinSize(minHeight = Spacing.touchTarget)
+                    .padding(horizontal = Spacing.m, vertical = Spacing.xs),
             ) {
                 Text(
                     when {
@@ -495,6 +524,10 @@ private fun AddressField(initialText: String, onSubmit: (String) -> Unit, modifi
             }
         },
         shape = StashistaTheme.shapes.field,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = StashistaTheme.colors.surface, unfocusedContainerColor = StashistaTheme.colors.surface,
+            focusedBorderColor = StashistaTheme.colors.primary, unfocusedBorderColor = StashistaTheme.colors.outline,
+        ),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false,
             keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go,
@@ -510,7 +543,7 @@ internal fun StartPage(recent: List<HistoryEntry>, onSubmit: (String) -> Unit, o
     val colors = StashistaTheme.colors
     LazyColumn(
         Modifier.fillMaxSize().background(colors.background),
-        contentPadding = PaddingValues(horizontal = Spacing.xl, vertical = Spacing.xxl),
+        contentPadding = PaddingValues(horizontal = Spacing.screenEdge, vertical = Spacing.xxl),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         item(key = "intro") {
@@ -527,24 +560,24 @@ internal fun StartPage(recent: List<HistoryEntry>, onSubmit: (String) -> Unit, o
         if (recent.isNotEmpty()) {
             item(key = "recent") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.browser_recent), Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall, color = colors.primary,
-                    )
-                    TextButton(onOpenHistory, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.browser_see_all)) }
+                    SectionLabel(stringResource(R.string.browser_recent), Modifier.weight(1f))
+                    OutlineButton(stringResource(R.string.browser_see_all), onOpenHistory, small = true)
                 }
-            }
-            items(recent, key = { it.id }) { entry ->
-                val host = remember(entry.url) { AddressInput.displayHost(entry.url) }
-                Column(
-                    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.touchTarget).clickable { onSubmit(entry.url) }
-                        .padding(horizontal = Spacing.s, vertical = Spacing.s),
-                ) {
-                    Text(
-                        cleanTitle(entry.title).ifBlank { host.ifBlank { entry.url } },
-                        style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(host.ifBlank { entry.url }, style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RowBox {
+                    recent.forEachIndexed { i, entry ->
+                        if (i > 0) BoxDivider()
+                        val host = remember(entry.url) { AddressInput.displayHost(entry.url) }
+                        Column(
+                            Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.touchTarget).clickable { onSubmit(entry.url) }
+                                .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                        ) {
+                            Text(
+                                cleanTitle(entry.title).ifBlank { host.ifBlank { entry.url } },
+                                style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(host.ifBlank { entry.url }, style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         }
@@ -572,30 +605,36 @@ private fun BrowserBottomBar(
     Column(Modifier.background(colors.surface)) {
         HorizontalDivider(color = colors.line)
         Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().height(BOTTOM_BAR),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onBack, enabled = state.hasPage && state.canGoBack) { Icon(StashistaIcons.Back, stringResource(R.string.browser_back)) }
-            IconButton(onForward, enabled = state.hasPage && state.canGoForward) { Icon(StashistaIcons.Forward, stringResource(R.string.browser_forward)) }
-            IconButton(onReloadOrStop, enabled = state.hasPage) {
+            val icons = IconButtonDefaults.iconButtonColors(contentColor = colors.text)
+            IconButton(onBack, enabled = state.hasPage && state.canGoBack, colors = icons) { Icon(StashistaIcons.Back, stringResource(R.string.browser_back)) }
+            IconButton(onForward, enabled = state.hasPage && state.canGoForward, colors = icons) { Icon(StashistaIcons.Forward, stringResource(R.string.browser_forward)) }
+            IconButton(onReloadOrStop, enabled = state.hasPage, colors = icons) {
                 if (state.loading) Icon(StashistaIcons.Close, stringResource(R.string.browser_stop))
                 else Icon(StashistaIcons.Refresh, stringResource(R.string.browser_reload))
             }
-            IconButton(onHome) { Icon(StashistaIcons.Home, stringResource(R.string.browser_home)) }
-            IconButton(onSave, enabled = pageActions) { Icon(StashistaIcons.Add, stringResource(R.string.browser_save)) }
-            IconButton(onHistory) { Icon(StashistaIcons.History, stringResource(R.string.browser_history)) }
+            IconButton(onHome, colors = icons) { Icon(StashistaIcons.Home, stringResource(R.string.browser_home)) }
+            FilledIconButton(
+                onSave, enabled = pageActions,
+                colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.action, contentColor = colors.onAction),
+            ) { Icon(StashistaIcons.Add, stringResource(R.string.browser_save)) }
+            IconButton(onHistory, colors = icons) { Icon(StashistaIcons.History, stringResource(R.string.browser_history)) }
             Box {
-                IconButton({ menuOpen = true }) { Icon(StashistaIcons.More, stringResource(R.string.browser_more)) }
-                DropdownMenu(menuOpen, { menuOpen = false }, shape = StashistaTheme.shapes.menu) {
-                    DropdownMenuItem({ Text(stringResource(R.string.browser_save)) }, { menuOpen = false; onSave() }, enabled = pageActions)
-                    DropdownMenuItem({ Text(stringResource(R.string.browser_menu_fill)) }, { menuOpen = false; onFill() }, enabled = state.hasPage)
-                    DropdownMenuItem({ Text(stringResource(R.string.browser_menu_external)) }, { menuOpen = false; onOpenExternal() }, enabled = pageActions)
-                    DropdownMenuItem({ Text(stringResource(R.string.browser_menu_share)) }, { menuOpen = false; onShare() }, enabled = pageActions)
-                    DropdownMenuItem({ Text(stringResource(R.string.browser_menu_copy)) }, { menuOpen = false; onCopy() }, enabled = state.hasPage && state.url.isNotBlank())
-                    HorizontalDivider()
-                    DropdownMenuItem({ Text(stringResource(R.string.browser_history)) }, { menuOpen = false; onHistory() })
-                    DropdownMenuItem({ Text(stringResource(R.string.history_clear), color = colors.error) }, { menuOpen = false; onClearHistory() })
+                IconButton({ menuOpen = true }, colors = icons) { Icon(StashistaIcons.More, stringResource(R.string.browser_more)) }
+                DropdownMenu(menuOpen, { menuOpen = false }, shape = StashistaTheme.shapes.menu, containerColor = colors.surface) {
+                    ScaledText {
+                        DropdownMenuItem({ Text(stringResource(R.string.browser_save)) }, { menuOpen = false; onSave() }, enabled = pageActions)
+                        DropdownMenuItem({ Text(stringResource(R.string.browser_menu_fill)) }, { menuOpen = false; onFill() }, enabled = state.hasPage)
+                        DropdownMenuItem({ Text(stringResource(R.string.browser_menu_external)) }, { menuOpen = false; onOpenExternal() }, enabled = pageActions)
+                        DropdownMenuItem({ Text(stringResource(R.string.browser_menu_share)) }, { menuOpen = false; onShare() }, enabled = pageActions)
+                        DropdownMenuItem({ Text(stringResource(R.string.browser_menu_copy)) }, { menuOpen = false; onCopy() }, enabled = state.hasPage && state.url.isNotBlank())
+                        HorizontalDivider()
+                        DropdownMenuItem({ Text(stringResource(R.string.browser_history)) }, { menuOpen = false; onHistory() })
+                        DropdownMenuItem({ Text(stringResource(R.string.history_clear), color = colors.error) }, { menuOpen = false; onClearHistory() })
+                    }
                 }
             }
         }
