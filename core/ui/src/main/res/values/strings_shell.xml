@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The only copy of the app's name; :app's manifest label reads it too. -->
+    <string name="app_name" translatable="false">Link Nest</string>
+
+    <string name="shell_settings">Settings</string>
+    <string name="shell_refresh">Refresh</string>
+    <string name="shell_refreshing">Refreshing</string>
+    <string name="shell_profile">Your profile</string>
+    <string name="shell_back">Back</string>
+    <string name="shell_close">Close</string>
+    <string name="shell_clear_search">Clear search</string>
+    <string name="shell_clear_all">Clear all</string>
+    <string name="shell_tab_home">Home</string>
+    <string name="shell_tab_videos">Videos</string>
+    <string name="shell_tab_add">Add</string>
+    <string name="shell_tab_others">Others</string>
+    <string name="shell_tab_shopping">Shopping</string>
+</resources>

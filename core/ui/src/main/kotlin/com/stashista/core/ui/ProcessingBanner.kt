@@ -97,7 +97,7 @@ fun ProcessingBanner(
 }
 
 @Composable
-private fun noticeText(notice: ProcessingNotice): String = when (notice) {
+internal fun noticeText(notice: ProcessingNotice): String = when (notice) {
     is ProcessingNotice.Done -> when {
         notice.stillWaiting > 0 -> stringResource(R.string.banner_done_partial, notice.saved, notice.saved + notice.stillWaiting, notice.stillWaiting)
         notice.saved == 0 -> stringResource(R.string.banner_none)

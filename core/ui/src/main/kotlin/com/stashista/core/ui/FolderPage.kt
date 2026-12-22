@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -395,9 +396,11 @@ fun SubfolderButton(options: List<SubfolderOption>, selected: String?, total: In
             Text(label, Modifier.padding(start = Spacing.xs), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         DropdownMenu(open, { open = false }, shape = StashistaTheme.shapes.menu) {
-            Column(Modifier.defaultMinSize(minWidth = 240.dp)) {
-                MenuRow("All", selected == null, { onSelect(null); open = false }, total)
-                options.forEach { MenuRow(it.name, it.path.equals(selected, true), { onSelect(it.path); open = false }, it.count) }
+            ScaledText {
+                Column(Modifier.defaultMinSize(minWidth = 240.dp)) {
+                    MenuRow("All", selected == null, { onSelect(null); open = false }, total)
+                    options.forEach { MenuRow(it.name, it.path.equals(selected, true), { onSelect(it.path); open = false }, it.count) }
+                }
             }
         }
     }
@@ -439,7 +442,9 @@ fun FolderPageMenu(abilities: Set<SourceAbility>, onAction: (FolderPageAction) -
     Box(modifier) {
         IconButton({ open = true }, Modifier.size(Spacing.touchTarget)) { Icon(StashistaIcons.More, "Folder menu", tint = StashistaTheme.colors.text) }
         DropdownMenu(open, { open = false }, shape = StashistaTheme.shapes.menu) {
-            items.forEach { a -> MenuTextRow(a.label, a == FolderPageAction.DELETE) { open = false; onAction(a) } }
+            ScaledText {
+                items.forEach { a -> MenuTextRow(a.label, a == FolderPageAction.DELETE) { open = false; onAction(a) } }
+            }
         }
     }
 }
