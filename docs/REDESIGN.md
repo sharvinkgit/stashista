@@ -52,8 +52,8 @@ Work starts with the proposal. An answer that differs changes only the task name
    Each phone gets a daily AI limit. A user's own key is still supported and is used first.
 2. **No login.** A profile is only a name (and picture) kept on the phone. No Log in, Log out, Saved online or Delete my account.
 3. **No ads** and no ad spaces.
-4. **Name:** a new short Marathi word, easy to spell: **Potli** (a small pouch for precious things). It replaces "Theva" in every visible text;
-   keep it in one string resource. The tree logo, application id, signing key and web address stay.
+4. **Name: Link Nest** (two words, the user's final choice). It replaces "Theva" in every visible text; keep it in one string resource.
+   "It is in your treasure" becomes "It is in your nest". The tree logo, application id, signing key and web address stay.
 5. to 7. (colours, saved files, Hindi and Marathi): as proposed.
 8. **Phases:** 5 and 6 are one phase, **final**, on branch `phase/final`. Task numbers stay. One merge into develop at the end, then a signed APK.
 
