@@ -6,6 +6,8 @@ import com.stashista.core.model.AiItem
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AiJobs
 import com.stashista.core.model.AiStop
+import com.stashista.core.model.CreatorRepository
+import com.stashista.core.model.SitePriceRepository
 import com.stashista.core.model.FolderNormalizer
 import com.stashista.core.model.FolderRepository
 import com.stashista.core.model.LinkItem
@@ -22,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -46,6 +49,8 @@ class DefaultLinkOrganizer(
     private val folders: FolderRepository,
     private val ai: AiJobs? = null,
     private val now: () -> Long = System::currentTimeMillis,
+    sitePrices: SitePriceRepository? = null,
+    creators: CreatorRepository? = null,
 ) : LinkOrganizer {
 
     companion object {
@@ -57,7 +62,8 @@ class DefaultLinkOrganizer(
 
     private val running = AtomicBoolean(false)
     private val tagger = FolderTagger(links, folders)
-    private val applier = AnswerApplier(links, tagger, now)
+    private val extras = AiExtras(links, sitePrices, creators, now, ZoneId::systemDefault)
+    private val applier = AnswerApplier(links, tagger, now, extras)
 
     override fun organizeNew(folderPath: String?, useAi: Boolean): Boolean = start {
         val base = folderPath?.let { FolderNormalizer.normalizePath(it) }?.takeIf { it.isNotEmpty() }
@@ -102,13 +108,20 @@ class DefaultLinkOrganizer(
         for (batch in ids.chunked(BATCH_SIZE)) {
             val items = batch.mapNotNull { links.get(it) }
             val readable = items.filter { it.mayBeRead() } // phone numbers, emails, places and files never go to AI
-            val batchResult = if (useAi && readable.isNotEmpty()) askAi(readable, known, fresh) else null
+            // Only "Send to AI" (fresh) asks for the creator and the shop range (FIX-05).
+            val asked = if (useAi) readable.map { link ->
+                val item = toAiItem(link)
+                (if (fresh) extras.ask(item, link, wantsShopRange = true, wantsCreator = true) else item) to link
+            } else emptyList()
+            val batchResult = if (asked.isNotEmpty()) askAi(asked.map { it.first }, known, fresh) else null
+            extras.sent(asked, batchResult?.notSent ?: asked.map { it.first.linkId }.toSet())
+            val sentItems = asked.associate { it.first.linkId to it.first }
             batchResult?.stop?.let { stop -> _state.update { it.copy(stop = stop) } }
             if (batchResult != null) _state.update { it.copy(usedAi = it.usedAi || batchResult.answers.isNotEmpty()) }
             for (link in items) {
                 try {
                     val answer = batchResult?.answers?.get(link.id)
-                    val placed = if (answer != null) applier.apply(link, answer, known, fresh) else applyRules(link, known)
+                    val placed = if (answer != null) applier.apply(link, answer, known, fresh, sentItems[link.id]) else applyRules(link, known)
                     if (placed) _state.update { it.copy(placed = it.placed + 1) }
                 } catch (e: CancellationException) {
                     throw e
@@ -121,8 +134,8 @@ class DefaultLinkOrganizer(
         }
     }
 
-    private suspend fun askAi(items: List<LinkItem>, known: Set<String>, fresh: Boolean) = try {
-        ai?.run(AiJob.SORT, items.map(::toAiItem), known.toList(), fresh)
+    private suspend fun askAi(items: List<AiItem>, known: Set<String>, fresh: Boolean) = try {
+        ai?.run(AiJob.SORT, items, known.toList(), fresh)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

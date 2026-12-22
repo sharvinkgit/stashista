@@ -14,9 +14,10 @@ internal class AnswerApplier(
     private val links: LinkRepository,
     private val tagger: FolderTagger,
     private val now: () -> Long,
+    private val extras: AiExtras,
 ) {
     /** True when the link got a new tag or text. */
-    suspend fun apply(link: LinkItem, answer: AiAnswer, known: MutableSet<String>, fresh: Boolean): Boolean {
+    suspend fun apply(link: LinkItem, answer: AiAnswer, known: MutableSet<String>, fresh: Boolean, asked: AiItem? = null): Boolean {
         val result = tagger.addTags(link, answer.folders, known, TagSource.AI)
         var changed = result.added.isNotEmpty()
         val stamp = now()
@@ -34,6 +35,7 @@ internal class AnswerApplier(
                 updatedAt = if (title != null || description != null) stamp else current.updatedAt,
             )
         }
+        if (asked != null) extras.apply(link.id, answer, asked)
         return changed
     }
 
@@ -43,7 +45,7 @@ internal class AnswerApplier(
      * "isProduct" turns the link into a product (type and main folder) only when the user has not sorted or edited it;
      * otherwise only folders are added. Title order for a new link (v1.2 350-360): the user's own title, then the AI title,
      * then the page title; the AI title replaces the page title only while the title is still the queued one. Description
-     * and price fill gaps and never replace the user's choices. [queued] is the item that was sent.
+     * and price fill gaps and never replace the user's choices. [queued] is the item as it was sent.
      */
     suspend fun applyQueued(link: LinkItem, answer: AiAnswer, known: MutableSet<String>, queued: AiItem): Boolean {
         var changed = false
@@ -77,6 +79,8 @@ internal class AnswerApplier(
                 updatedAt = if (product || text) stamp else c.updatedAt,
             )
         } ?: return false
-        return tagger.addTags(stored, answer.folders, known, TagSource.AI).added.isNotEmpty() || changed
+        val tagged = tagger.addTags(stored, answer.folders, known, TagSource.AI).added.isNotEmpty()
+        extras.apply(link.id, answer, queued)
+        return tagged || changed
     }
 }
