@@ -53,7 +53,7 @@ class FillIsolatedWorldTest {
             try {
                 repeat(2) { // the second document must bring its own way back
                     state.hasPage = false
-                    page.webView.loadDataWithBaseURL("https://shop.example/pay", "<!doctype html>$html", "text/html", "utf-8", null)
+                    page.webView.loadDataWithBaseURL("https://shop.example/pay", "<!doctype html>$html", "text/html", "utf-8", "https://shop.example/pay")
                     withTimeout(20_000) { while (!state.hasPage) delay(50) }
                     delay(300)
                 }
@@ -62,6 +62,11 @@ class FillIsolatedWorldTest {
                 destroyWebView(page.webView)
             }
         }
+    }
+
+    private suspend fun WebViewFillPage.ready(): FillPreview {
+        val step = Filler.prepare(this, details)
+        return (step as? FillStep.Ready)?.preview ?: throw AssertionError("$step at $url, the scan said ${run(FillScripts.SCAN)}")
     }
 
     private suspend fun WebViewFillPage.inPage(script: String): String {
@@ -74,7 +79,7 @@ class FillIsolatedWorldTest {
     @Test fun aHostilePageSeesNeitherTheScriptsNorTheValuesOnTheirWay() = onPage(spies + form) { page ->
         assumeTrue("this WebView has no isolated worlds", page.isolated)
         page.inPage("seen = []; 1")
-        val preview = (Filler.prepare(page, details) as FillStep.Ready).preview
+        val preview = page.ready()
         assertEquals("the scan used a function of the page", "\"\"", page.inPage("seen.join('|')"))
         assertEquals(FillStep.Filled(3), Filler.fill(page, preview))
         assertEquals("the fill used a function of the page", "\"\"", page.inPage("seen.join('|')"))
@@ -86,7 +91,7 @@ class FillIsolatedWorldTest {
     }
 
     @Test fun anotherOriginInTheQuestionStopsTheFill() = onPage(form) { page ->
-        val preview = (Filler.prepare(page, details) as FillStep.Ready).preview
+        val preview = page.ready()
         assertEquals("-1", page.run(FillScripts.fill("https://evil.example", preview.href, preview.items)))
         assertFalse(page.inPage("document.documentElement.innerHTML + document.getElementsByName('email')[0].value").contains("asha"))
     }
