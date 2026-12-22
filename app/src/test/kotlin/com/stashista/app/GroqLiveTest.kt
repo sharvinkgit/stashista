@@ -1,7 +1,7 @@
 package com.stashista.app
 
 import com.stashista.core.ai.DefaultAiJobs
-import com.stashista.core.ai.GroqProvider
+import com.stashista.core.ai.OpenAiCompatibleProvider
 import com.stashista.core.ai.ModelPick
 import com.stashista.core.model.AiItem
 import com.stashista.core.model.AiJob
@@ -51,14 +51,14 @@ class GroqLiveTest {
         assumeTrue("GROQ_TEST_KEY is not set", key != null)
         val secret = key!!
         val client = PinnedAiClient.create()
-        val groq = Recording(GroqProvider(client))
+        val groq = Recording(OpenAiCompatibleProvider(client))
 
         val models = (groq.listModels(secret) as? AiReply.Ok)?.value
         println("LIVE models=${models?.joinToString(",")}")
         assertTrue("model list not read", models != null)
         println("LIVE known present: qwen=${ModelPick.QWEN3 in models!!} oss20=${ModelPick.GPT_OSS_20B in models} oss120=${ModelPick.GPT_OSS_120B in models}")
 
-        // Raw limits: the headers GroqProvider does not expose (limit, not only what is left).
+        // Raw limits: the headers OpenAiCompatibleProvider does not expose (limit, not only what is left).
         val raw = Request.Builder().url("https://api.groq.com/openai/v1/chat/completions")
             .header("Authorization", "Bearer $secret")
             .post("""{"model":"${models.firstOrNull { ModelPick.GPT_OSS_20B == it } ?: models.first()}","messages":[{"role":"user","content":"Say ok"}],"max_completion_tokens":50}""".toRequestBody("application/json".toMediaType()))
@@ -76,7 +76,7 @@ class GroqLiveTest {
             groq.lines.clear()
             val batch = jobs.run(AiJob.SORT, links(n), listOf("Websites", "Websites/Recipes"))
             println("LIVE sort$n answers=${batch.answers.size} stop=${batch.stop} calls=${groq.lines}")
-            Thread.sleep(15_000) // keep the second batch from sharing a minute with the first
+            Thread.sleep(60_000) // the limits are per minute: the second batch needs its own
         }
 
         groq.lines.clear()

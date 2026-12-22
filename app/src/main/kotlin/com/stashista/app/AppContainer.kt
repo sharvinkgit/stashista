@@ -9,7 +9,7 @@ import com.stashista.core.data.SqliteFolderRepository
 import com.stashista.core.data.SqliteHistoryRepository
 import com.stashista.core.data.SqliteLinkRepository
 import com.stashista.core.ai.DefaultAiJobs
-import com.stashista.core.ai.GroqProvider
+import com.stashista.core.ai.OpenAiCompatibleProvider
 import com.stashista.core.data.SqlitePendingRepository
 import com.stashista.core.data.SqliteAiKeyRepository
 import com.stashista.core.data.SqliteAiStore
@@ -37,6 +37,7 @@ import com.stashista.core.model.AppServices
 import com.stashista.core.model.FolderSource
 import com.stashista.core.model.FolderSourceRef
 import com.stashista.core.model.FolderSources
+import com.stashista.core.model.KeyState
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.fake.FakeAppServices
 import com.stashista.core.model.fake.FakeFolderSources
@@ -44,7 +45,10 @@ import com.stashista.core.security.KeystoreSecretStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -57,7 +61,7 @@ import java.io.File
  */
 class AppContainer(
     context: Context,
-    aiProvider: com.stashista.core.model.AiProvider? = null, // tests only: a counting provider instead of Groq
+    aiProvider: com.stashista.core.model.AiProvider? = null, // tests only: a counting provider instead of the real ones, and no built-in keys
     private val secretStore: com.stashista.core.model.SecretStore = KeystoreSecretStore(),
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -88,7 +92,12 @@ class AppContainer(
     private val aiHttp by lazy { PinnedAiClient.create() }
     private val aiKeys = SqliteAiKeyRepository(database, secretStore)
     private val aiStore = SqliteAiStore(database)
-    private val aiJobs = DefaultAiJobs(aiProvider ?: GroqProvider(aiClient), aiKeys, aiStore, settings)
+    private val aiJobs = DefaultAiJobs(
+        aiProvider ?: OpenAiCompatibleProvider(aiClient), aiKeys, aiStore, settings,
+        builtInKeys = if (aiProvider == null) builtInAiKeys() else emptyList(),
+        notes = PrefsAiNotes(appContext),
+        providerOf = { key -> aiProvider ?: OpenAiCompatibleProvider(aiClient, key) },
+    )
 
     private val pipeline = DefaultSavePipeline(
         links, pending, scraper, throttle, settings, scheduler,
@@ -129,7 +138,9 @@ class AppContainer(
 
     init {
         // AI switched on or a key added: rows that wait for it start now, not after their 6 h wait (PROGRESS P3-04).
-        scope.launch { aiJobs.ready.collect { if (it) { aiStore.wake(AiJob.SORT, System.currentTimeMillis()); scheduler.startWorker() } } }
+        // A working key added later counts too: built-in keys make AI ready from the start, but may all be resting.
+        val working = aiKeys.observeAll().map { list -> list.filter { it.enabled && it.state == KeyState.OK }.map { it.id }.toSet() }
+        scope.launch { combine(aiJobs.ready, working, ::Pair).distinctUntilChanged().collect { (ready, _) -> if (ready) { aiStore.wake(AiJob.SORT, System.currentTimeMillis()); scheduler.startWorker() } } }
         scope.launch { aiHttp } // TLS set-up happens now, off the main thread, not on the first AI call
         StartupWork(
             scope,

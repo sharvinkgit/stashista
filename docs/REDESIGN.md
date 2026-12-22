@@ -471,7 +471,7 @@ screen (S). When a screen is replaced, its old screen tests and pictures are del
 | T5-25 | app | Tabs, routes, Add and Edit over any page, start page, text size, real services, "made by a newer version" message (was P5-10), first start | wave 3, T5-06 to T5-08 | sonnet +review | `NavigationTest`, `DatabaseTooNewScreenTest` |
 | T5-26 | app | Share card activity 4.7: takes the `SEND text/plain` filter from `MainActivity`; second exported activity, so SECURITY_PLAN 7 and `ManifestSecurityTest` change with it; no recents entry, no result, no received Intent started | T5-25 | opus | `ManifestSecurityTest`, `ShareCardTest` |
 | T5-27 | all | Old look removed: unused components, old tabs and settings fields, `AddLinkDialog`, `LinkMatcher` scopes, palettes, Figtree; every visible "Stashista" checked; `design/DESIGN.md` points here | T5-25 | haiku | whole build; `grep` list |
-| T5-30 | core:ai, settings | **RESERVED: shared AI key.** Not planned here | user's decision | – | – |
+| T5-30 | core:ai, app | Built-in keys, switching, fair use, keys of any company: [AI_PROVIDERS.md](AI_PROVIDERS.md). Also the `:core:ai` half of T5-29 | – | opus | `BuiltInAiTest`, `PacingTest` |
 | T5-28 | all | Phase check: all 19 pictures side by side with the emulator; `v2.db` frozen; signed 1.2.0 (code 4) over 1.1.0 keeps links; PARITY, PROGRESS; then the one merge | all | supervisor | full build |
 
 Longest chain: T5-01 → T5-05b → T5-06 → T5-25 → T5-26 → T5-28. Up to 9 builders in wave 3 without a shared file (T5-22 starts after T5-16).

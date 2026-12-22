@@ -2,6 +2,7 @@
 *.jks
 *.keystore
 keystore.properties
+ai-keys.properties
 local.properties
 .env*
 *private-keep-safe*

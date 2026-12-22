@@ -60,9 +60,9 @@ object ModelPick {
         return ordered.toList()
     }
 
-    /** Per link, times [items], never above the v1.2 batch ceiling (2500, or 4000 for gpt-oss which also thinks). */
+    /** Per link, times [items], never above the v1.2 batch ceiling (2500, or 4000 for gpt-oss and glm-5 which also think). */
     fun maxTokens(job: AiJob, model: String, items: Int = 1): Int {
-        val reasoning = "gpt-oss" in model.lowercase(Locale.ROOT)
+        val reasoning = model.lowercase(Locale.ROOT).let { "gpt-oss" in it || "glm-5" in it }
         val each = when (job) {
             AiJob.SORT -> if (reasoning) 900 else 300
             AiJob.PRICE -> if (reasoning) 800 else 160

@@ -2,6 +2,7 @@ package com.stashista.core.model
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /** Provider: the only thing to add for a new AI service. Lives in :core:ai. */
 data class AiRequest(
@@ -20,7 +21,7 @@ data class AiLimits(val requestsLeft: Int? = null, val tokensLeft: Int? = null, 
 
 sealed interface AiReply<out T> {
     data class Ok<out T>(val value: T, val limits: AiLimits) : AiReply<T>
-    data class RateLimited(val until: Long) : AiReply<Nothing> // 429: header time, else 60 s
+    data class RateLimited(val until: Long, val known: Boolean = true) : AiReply<Nothing> // 429: header time, else 60 s and not [known]
     data object KeyRejected : AiReply<Nothing> // 401, and 403 that is not about the model
     data object ModelUnavailable : AiReply<Nothing> // 404, or 403/400 with a model error code
     data object ServerError : AiReply<Nothing> // 5xx
@@ -82,7 +83,29 @@ sealed interface AiStop {
 
 data class AiBatch(val answers: Map<Long, AiAnswer>, val stop: AiStop? = null) // links without an answer stay queued
 
+/**
+ * Who links may be sent to, for the privacy text in Settings (SECURITY_PLAN 9.4). Never holds a key.
+ * [builtInLinksADay] = the daily links this phone may sort with the app's own keys; null = no such keys in this build.
+ */
+data class AiReach(val companies: List<String>, val builtInLinksADay: Int? = null)
+
+/**
+ * A company a person's own key can belong to, for the page that adds keys. [id] goes into `AiKeyRepository.add` as the provider and
+ * [secret] as the secret. [keyPrefix] is set only where it proves the company; otherwise the page asks.
+ */
+data class AiKeyChoice(val id: String, val name: String, val keyPageUrl: String, val needsAccount: Boolean = false, val keyPrefix: String? = null) {
+    /** What is tested and saved: the account id is kept sealed together with the key, so the database needs no column for it. */
+    fun secret(key: String, account: String = ""): String = if (needsAccount) "${account.trim()}:${key.trim()}" else key.trim()
+}
+
+/** The company whose key [typed] certainly is, or null: then the person chooses. */
+fun List<AiKeyChoice>.recognise(typed: String): AiKeyChoice? =
+    typed.trim().let { key -> singleOrNull { c -> c.keyPrefix?.let { key.startsWith(it) } == true } }
+
 interface AiJobs {
+    /** Follows the keys: a saved key of another company adds that company. */
+    val reach: Flow<AiReach> get() = flowOf(AiReach(listOf("Groq")))
+    val keyChoices: List<AiKeyChoice> get() = listOf(AiKeyChoice("groq", "Groq", "https://console.groq.com/keys", keyPrefix = "gsk_"))
     val ready: Flow<Boolean> // switched on and at least one usable key
     /** At most 20 items = at most one answered request. [fresh] skips the cache: Reprocess and "Send to AI" only. */
     suspend fun run(job: AiJob, items: List<AiItem>, knownFolders: List<String>, fresh: Boolean = false): AiBatch
@@ -96,8 +119,14 @@ interface AiJobs {
      */
     suspend fun testSecret(secret: String): KeyTest
 
+    /** The same for a key of company [provider] ([AiKeyChoice.id], [AiKeyChoice.secret]). */
+    suspend fun testSecret(provider: String, secret: String): KeyTest = testSecret(secret)
+
     /** Refreshes and saves the model list. [secret] (typed, unsaved) is tried first; null uses the saved keys. Same rules as [testSecret]. */
     suspend fun refreshModels(secret: String? = null): Outcome<List<String>>
+
+    /** The same for one company. Only Groq has a list to read; the others use the fixed models that were checked for the free plan. */
+    suspend fun refreshModelsOf(provider: String, secret: String? = null): Outcome<List<String>> = refreshModels(secret)
 }
 
 sealed interface KeyTest {

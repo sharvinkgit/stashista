@@ -513,14 +513,17 @@ All page, price, creator and Coil image requests use `GuardedHttp` (`:core:domai
 Only HTML, XML, JSON and images are read. No SVG from the web. Regular expressions run on cut text only.
 
 ### 9.4 AI
-- The key goes only to the provider's fixed `https` host, with redirects off.
+- The key goes only to its own company's fixed `https` host (`AiService`), with redirects off.
+- Built-in keys (T5-30, [AI_PROVIDERS.md](AI_PROVIDERS.md)) are plain strings in the APK: anyone can extract them. Billing stays off on those accounts.
+  They are never shown in Settings, logs, errors, backups or shares.
 - Send fixed rules in the system message. Send page data as JSON in the user message, named as untrusted, at most
   1,500 characters. Remove the query and fragment from URLs. Never send personal details, keys, history or cart.
 - The model has no tools and starts no action. Treat its answer like any stranger's input: strict JSON, known values,
   folder rules, limits, no URLs, prices only if they are in the page text.
 - In a batch, accept only IDs that were sent, and check each one alone. One bad page can still push a *wrong folder* onto
   others in its batch. Harm is low: sorting only adds folders.
-- Tell users: "AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to Groq."
+- Tell users: "AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to <every company in `AiJobs.reach`>." The list follows the
+  build and the saved keys: a new company may receive links only after this text names it.
 
 ### 9.5 Adult sites (creator websites only; never applied to links the user saves)
 - Bundled list with exact and sub-domain match, plus whole-word checks on host, path and title.

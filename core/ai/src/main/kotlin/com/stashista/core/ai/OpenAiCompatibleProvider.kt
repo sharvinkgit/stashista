@@ -21,27 +21,31 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
- * Groq through the OpenAI-compatible API. Every problem comes back as an [AiReply], never as an exception, and the key is
- * only ever put in the Authorization header: it is not stored, logged or part of any reply.
+ * One company of [AiService] through its OpenAI-compatible API. Every problem comes back as an [AiReply], never as an exception,
+ * and the key is only ever put in the Authorization header: it is not stored, logged or part of any reply.
  *
- * [client] must be the pinned AI client: https to api.groq.com:443 only, redirects off, no cookies or cache, timeouts
- * set. [baseUrl] only changes in tests. A 400 that blames a parameter this class sent (JSON mode, reasoning) is repeated
+ * [client] must be the pinned AI client: https to the hosts of [AiService] on 443 only, redirects off, no cookies or cache,
+ * timeouts set. [baseUrl] is another host only in tests. A 400 that blames a parameter this class sent (JSON mode, reasoning) is repeated
  * once without it, if `mayRepeat` agrees, so one [complete] can send two requests.
  */
-class GroqProvider(
+class OpenAiCompatibleProvider(
     private val client: Call.Factory,
-    private val baseUrl: String = BASE_URL,
+    private val service: AiService = AiService.GROQ,
+    private val baseUrl: String = service.baseUrl(),
     private val now: () -> Long = System::currentTimeMillis,
 ) : AiProvider {
 
-    override val id = "groq"
-    override val keyPageUrl = "https://console.groq.com/keys"
+    /** The address is that of the key's own company, so the key can go nowhere else. */
+    constructor(client: Call.Factory, key: CompanyKey) : this(client, key.service, key.service.baseUrl(key.account))
+
+    override val id = service.id
+    override val keyPageUrl = service.keyPageUrl
 
     // Models that refused an added parameter in this run; they are not asked again.
     private val noReasoning = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private val noJsonMode = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    override fun toString() = "GroqProvider"
+    override fun toString() = "OpenAiCompatibleProvider(${service.id})"
 
     override suspend fun listModels(key: String): AiReply<List<String>> =
         send(key, Request.Builder().url("$baseUrl/models").get()) { root, _ ->
@@ -74,7 +78,9 @@ class GroqProvider(
             .put("model", r.model)
             .put("messages", JSONArray().put(msg("system", r.system)).put(msg("user", r.user)))
             .put("temperature", r.temperature)
-            .put("max_completion_tokens", r.maxTokens)
+            .put(service.maxTokensField, r.maxTokens)
+        val extra = JSONObject(service.extraBody)
+        extra.keys().forEach { body.put(it, extra.get(it)) }
         if (sendJson) body.put("response_format", JSONObject().put("type", "json_object"))
         if (effort != null) body.put("reasoning_effort", effort)
         var blame = ""
@@ -148,14 +154,14 @@ class GroqProvider(
         val error = errorOf(text)
         val modelProblem = error.code.let { c ->
             listOf("model_not_found", "decommission", "model_permission", "model_not_active", "model_terms").any { it in c }
-        } || (error.message.contains("model") && listOf("decommission", "not found", "does not exist", "no longer supported", "do not have access").any { it in error.message })
+        } || error.message.startsWith("no such model") || (error.message.contains("model") && listOf("decommission", "not found", "does not exist", "no longer supported", "do not have access").any { it in error.message })
         return when {
-            code == 429 -> AiReply.RateLimited(retryAt(response))
+            code == 429 || code == 402 -> rateLimited(response, error) // 402: no free use left on this account
             code == 401 -> AiReply.KeyRejected
-            code == 404 || ((code == 403 || code == 400) && modelProblem) -> AiReply.ModelUnavailable
+            code == 404 || code == 410 || ((code == 403 || code == 400) && modelProblem) -> AiReply.ModelUnavailable
             code == 403 && "invalid_api_key" in error.code -> AiReply.KeyRejected
             code == 403 -> AiReply.ServerError // forbidden for another reason (region, account, proxy): not the key's fault
-            code in 500..599 -> AiReply.ServerError
+            code == 408 || code in 500..599 -> AiReply.ServerError
             code == 400 -> {
                 onBadRequest((error.param + " " + error.message).lowercase(Locale.ROOT))
                 AiReply.BadAnswer
@@ -167,7 +173,8 @@ class GroqProvider(
     private class ApiError(val code: String, val message: String, val param: String)
 
     private fun errorOf(body: String): ApiError = try {
-        val e = JSONObject(body).optJSONObject("error")
+        val root = JSONObject(body)
+        val e = root.optJSONObject("error") ?: root.optJSONArray("errors")?.optJSONObject(0) // the second form is Cloudflare's
         fun field(name: String) = e?.optString(name).orEmpty().takeIf { it != "null" }.orEmpty().lowercase(Locale.ROOT)
         ApiError(field("code"), field("message"), field("param"))
     } catch (e: JSONException) {
@@ -191,10 +198,16 @@ class GroqProvider(
         resetSeconds(r)?.let { now() + (it * 1000).toLong() },
     )
 
-    /** `retry-after` seconds, else the limit's reset time, else 60 s; never less than 1 s or more than a day. */
-    private fun retryAt(r: Response): Long {
-        val s = r.header("retry-after")?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: resetSeconds(r) ?: 60.0
-        return now() + (s.coerceIn(1.0, 86_400.0) * 1000).toLong()
+    /**
+     * `retry-after` seconds, else the limit's reset time, else 60 s and not `known`; never less than 1 s or more than a day.
+     * Cloudflare sends no time when the free day is used up (code 3036): its day ends at 00:00 UTC.
+     */
+    private fun rateLimited(r: Response, error: ApiError): AiReply.RateLimited {
+        val s = r.header("retry-after")?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() }
+            ?: resetSeconds(r)
+            ?: r.header("x-ratelimit-reset")?.trim()?.toLongOrNull()?.let { (it - now()) / 1000.0 }?.takeIf { it > 0 } // OpenRouter: epoch ms
+            ?: ((DAY_MS - now() % DAY_MS) / 1000.0).takeIf { error.code == "3036" }
+        return AiReply.RateLimited(now() + ((s ?: 60.0).coerceIn(1.0, 86_400.0) * 1000).toLong(), known = s != null)
     }
 
     /** "1m26.4s", "7.66s", "250ms", "2h3m" to seconds. */
@@ -216,7 +229,7 @@ class GroqProvider(
     }
 
     companion object {
-        const val BASE_URL = "https://api.groq.com/openai/v1"
+        private const val DAY_MS = 86_400_000L
         private const val MAX_BODY = 256L * 1024
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val JSON_TERMS = listOf("response_format", "json output", "json mode", "json_object")
