@@ -122,3 +122,10 @@ A person's **own** keys still work as in v1.2: after a 429 their next saved key 
 
 A saved key uses the existing `provider` column of `api_keys`; no database change is needed. Cloudflare's account id is sealed together with the key as `account:key`
 (`AiKeyChoice.secret`).
+
+## Decart's own terms (read 22 Dec 2026, [API terms](https://cogito.decart.ai/legal/terms.pdf), 1 June 2026)
+
+- Building the API into an app for its end users is allowed; reselling the API is not. No ban on consumer use and no age or region rule was found.
+- It says input and output are not used for training and not kept for other commercial purposes.
+- The developer must keep keys safe (ours can be read from the APK: known risk), keep sensitive data out, get consent for personal data, and tell end
+  users that AI can be wrong and that Decart is not responsible for the app. The AI page and first start must say this in all three languages.
