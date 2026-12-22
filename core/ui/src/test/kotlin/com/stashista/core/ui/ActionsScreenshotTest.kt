@@ -24,6 +24,7 @@ import com.stashista.core.model.ProcessingNotice
 import com.stashista.core.model.ProcessingState
 import com.stashista.core.model.SelectionState
 import com.stashista.core.model.SourceAbility
+import com.stashista.core.ui.shell.WaitingStrip
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -104,8 +105,8 @@ private fun Picker() {
 private fun Bars() {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
         SelectionTopBar(SelectionState(setOf(1, 2, 3)), 9, selectionActionsFor(SourceAbility.entries.toSet()), {}, {}, {})
-        ProcessingBanner(ProcessingState(running = true, current = 3, total = 7), 4, {}, {})
-        ProcessingBanner(ProcessingState(), 3, {}, {})
-        ProcessingBanner(ProcessingState(notice = ProcessingNotice.Done(1, 2, 3)), 3, {}, {})
+        WaitingStrip(ProcessingState(running = true, current = 3, total = 7), 4, {}, {})
+        WaitingStrip(ProcessingState(), 3, {}, {})
+        WaitingStrip(ProcessingState(notice = ProcessingNotice.Done(1, 2, 3)), 3, {}, {})
     }
 }

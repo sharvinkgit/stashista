@@ -1,5 +1,6 @@
 package com.stashista.feature.profiles
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,6 +85,26 @@ internal fun CollectionsScreen(services: AppServices, nav: AppNavigator, saved: 
     var options by remember { mutableStateOf<Entry?>(null) }
     var asking by remember { mutableStateOf<Entry?>(null) }
 
+    // SECURITY_PLAN 9.2: a chat app may send the file with another type, so it can also be opened from here.
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    var picks by rememberSaveable { mutableStateOf(0) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            picks++
+            picked = uri.toString()
+        }
+    }
+    picked?.let { source ->
+        BackHandler { picked = null }
+        val here = object : AppNavigator by nav {
+            override fun back() {
+                picked = null
+            }
+        }
+        ImportFileScreen(services, here, source, key = "picked $picks")
+        return
+    }
+
     val entries = (load as? Load.Ready)?.value
     Page(
         stringResource(if (saved) R.string.coll_received else R.string.coll_mine),
@@ -95,6 +116,9 @@ internal fun CollectionsScreen(services: AppServices, nav: AppNavigator, saved: 
         },
     ) {
         if (work.failed) item { Note(stringResource(R.string.coll_failed), error = true) }
+        if (saved) item {
+            OutlineButton(stringResource(R.string.coll_import_file), { pick.launch(arrayOf("*/*")) }, Modifier.block())
+        }
         if (entries == null) {
             item { LoadContent(load, {}, stringResource(R.string.coll_failed), { false }, {}) {} }
         } else if (entries.isEmpty()) {

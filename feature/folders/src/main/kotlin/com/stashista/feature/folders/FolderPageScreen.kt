@@ -78,6 +78,7 @@ import com.stashista.core.ui.cards.MediaCard
 import com.stashista.core.ui.cards.OtherRow
 import com.stashista.core.ui.cards.cardColumns
 import com.stashista.core.ui.cards.cardRows
+import com.stashista.core.ui.cards.filterMotion
 import com.stashista.core.ui.filter.RangeSheetContent
 import com.stashista.core.ui.filterBySubfolder
 import com.stashista.core.ui.folderPageActionsFor
@@ -250,7 +251,7 @@ fun FolderPageScreen(services: AppServices, nav: AppNavigator, initialPath: Stri
                                 onOptions = { menu.open(link, tagFolder(link, path)) },
                                 onFavourite = { vm.favourite(link) },
                                 onTag = { tag = it },
-                                modifier = Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap),
+                                modifier = filterMotion().padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap),
                                 selected = link.id in menu.selection.selectedIds,
                             )
                         }

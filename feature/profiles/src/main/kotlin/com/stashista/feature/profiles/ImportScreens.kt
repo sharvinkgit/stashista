@@ -230,9 +230,10 @@ internal class ImportFileViewModel(
 
 /** A received file: what it holds, then Save or Discard. Nothing enters the library here. */
 @Composable
-internal fun ImportFileScreen(services: AppServices, nav: AppNavigator, source: String) {
+internal fun ImportFileScreen(services: AppServices, nav: AppNavigator, source: String, key: String? = null) {
     val context = LocalContext.current.applicationContext
     val vm: ImportFileViewModel = viewModel(
+        key = key,
         factory = viewModelFactory { initializer { ImportFileViewModel(services, source, createSavedStateHandle(), { context.cacheDir }) } },
     )
     val state = vm.state.collectAsStateWithLifecycle().value

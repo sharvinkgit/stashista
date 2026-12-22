@@ -82,7 +82,7 @@ fun AppHeader(
                 Icon(StashistaIcons.Cart, null, Modifier.size(Sizes.headerIcon), tint = colors.text)
                 if (cartCount > 0) {
                     Text(
-                        "$cartCount",
+                        "${cartCount.coerceAtMost(99)}",
                         Modifier.align(Alignment.TopEnd).padding(end = 6.dp).clearAndSetSemantics {}
                             .background(colors.action, CircleShape).padding(horizontal = 4.dp),
                         color = colors.onAction,
