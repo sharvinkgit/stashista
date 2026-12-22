@@ -57,6 +57,11 @@ Work starts with the proposal. An answer that differs changes only the task name
 5. to 7. (colours, saved files, Hindi and Marathi): as proposed.
 8. **Phases:** 5 and 6 are one phase, **final**, on branch `phase/final`. Task numbers stay. One merge into develop at the end, then a signed APK.
 
+9. **Hidden key page (T5-21):** adding, testing, ordering, switching off and removing keys moves to its own page, opened by tapping the version
+   in About seven times (TalkBack: a custom action on the same row). Settings > AI sorting keeps the on/off switches, what is sent and to whom,
+   and today's use, and says "AI is resting" when nothing can answer. No feature of the old key list is lost. The page picks the company from the
+   key's shape where that is certain and asks otherwise; it is protected from screenshots. A pasted key is used before the built-in ones.
+
 ### Settled after T5-01
 
 - **Kept files (T5-06, T5-07):** `FileKeeper` gets one more member that returns a kept file's name, type and shareable `content://` address, so
