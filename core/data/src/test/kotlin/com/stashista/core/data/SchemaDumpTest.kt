@@ -36,7 +36,7 @@ class SchemaDumpTest {
 
     @Test
     fun schemaUsesNothingNewerThanSqlite318() {
-        val text = Schema.V1.joinToString("\n").uppercase()
+        val text = (Schema.V1 + Schema.V2).joinToString("\n").uppercase()
         assertFalse("DO UPDATE" in text)
         assertFalse("RETURNING" in text)
         assertFalse(Regex("""\bOVER\s*\(""").containsMatchIn(text))

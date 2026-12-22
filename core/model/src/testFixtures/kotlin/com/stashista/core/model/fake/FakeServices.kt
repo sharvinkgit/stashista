@@ -7,6 +7,7 @@ import com.stashista.core.model.FileKeeper
 import com.stashista.core.model.FolderSource
 import com.stashista.core.model.ItemDraft
 import com.stashista.core.model.KeptFile
+import com.stashista.core.model.KeptFileRef
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
 import com.stashista.core.model.LinkKind
@@ -27,6 +28,7 @@ import com.stashista.core.model.SavePipeline
 import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
 import com.stashista.core.model.allFolderPaths
+import com.stashista.core.model.withExtras
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
@@ -139,6 +141,9 @@ class FakeFileKeeper : FileKeeper {
     override suspend fun delete(id: String) {
         deleted += id
     }
+
+    override fun find(id: String): KeptFileRef? =
+        if (id in deleted) null else KeptFileRef("file.pdf", "application/pdf", "content://fake.kept/$id/file.pdf")
 }
 
 class FakeLinkOrganizer : LinkOrganizer {

@@ -843,10 +843,13 @@ interface SavePipeline {                                            // added mem
     suspend fun saveItem(draft: ItemDraft): SaveResult              // phone, email, place, file: Saved or AlreadySaved, no queue
 }
 interface LinkOpener { fun openItem(link: LinkItem): Outcome<Unit> }   // added: page, map, dialler (ACTION_DIAL), email (SENDTO), file
-interface FileKeeper {                                              // :core:data; files in filesDir/saved_files/<random>
+interface FileKeeper {                                              // :core:data; files in filesDir/saved_files/<random>/<name>
     suspend fun keep(source: String): Outcome<KeptFile>             // TOO_LARGE above 25 MB, counted while copying
     suspend fun delete(id: String)                                  // called by purgeRemoved, after commit
+    fun find(id: String): KeptFileRef?                              // null = gone; id = the part after "kept:"
 }
+data class KeptFileRef(val name: String, val mime: String, val uri: String)   // content:// address, needs a read grant
+// LinkEdits.kt: LinkItem.withExtras, withEdit, withTagNames and ItemAddress.of(kind, detail) = address and key of a number, email or place
 data class KeptFile(val id: String, val name: String, val mime: String, val size: Long, val sha256: String)
 ```
 

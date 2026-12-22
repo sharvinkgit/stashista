@@ -3,6 +3,7 @@ package com.stashista.app
 import android.content.Context
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.stashista.core.data.AppFileKeeper
 import com.stashista.core.data.LibraryFolderSource
 import com.stashista.core.data.SqliteCreatorRepository
 import com.stashista.core.data.SqliteFolderRepository
@@ -73,7 +74,8 @@ class AppContainer(
     private val appContext = context.applicationContext
     private val database = StashistaDatabase(context)
     private val folders = SqliteFolderRepository(database)
-    private val links = SqliteLinkRepository(database, scope)
+    private val files = AppFileKeeper(appContext)
+    private val links = SqliteLinkRepository(database, scope, files)
     private val pending = SqlitePendingRepository(database)
     private val creators = SqliteCreatorRepository(database)
     private val settings = SqliteSettingsRepository(database, scope)

@@ -75,10 +75,14 @@ data class ItemDraft(
 
 data class KeptFile(val id: String, val name: String, val mime: String, val size: Long, val sha256: String)
 
+/** For opening or sharing a kept file: [uri] is a content:// address; the receiver needs a read grant. */
+data class KeptFileRef(val name: String, val mime: String, val uri: String)
+
 /** The app's own copies of saved files. Implemented in :core:data (T5-06); wired by AppContainer, not part of AppServices. */
 interface FileKeeper {
     suspend fun keep(source: String): Outcome<KeptFile> // TOO_LARGE above 25 MB, counted while copying
     suspend fun delete(id: String) // called by purgeRemoved, after commit
+    fun find(id: String): KeptFileRef? // null = gone; one quick look in a folder; [id] is the part after "kept:"
 }
 
 interface SavePipeline {
@@ -130,5 +134,5 @@ interface PendingRepository {
     suspend fun remove(id: Long)
     suspend fun markFailed(id: Long, error: Failure)
     /** One transaction: [SaveExtras.plus] on the waiting row for [url]. False = no such row (any more). */
-    suspend fun addExtras(url: String, extras: SaveExtras): Boolean = TODO("T5-06")
+    suspend fun addExtras(url: String, extras: SaveExtras): Boolean
 }

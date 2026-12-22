@@ -1,5 +1,6 @@
 package com.stashista.core.data
 
+import android.database.sqlite.SQLiteDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,12 +25,9 @@ class FrozenFixtureTest {
     @Test
     fun schemaOfV1MatchesItsDump() {
         val dump = File(dir, "schema-v1.txt").readText().replace("\r\n", "\n")
-        val db = newDb(tempFile().also { File(dir, "v1.db").copyTo(it, overwrite = true) })
-        try {
-            assertEquals(dump, schemaDump(db.writableDatabase))
-        } finally {
-            db.close()
-        }
+        // Opened without the app's code, which would upgrade it.
+        val copy = tempFile().also { File(dir, "v1.db").copyTo(it, overwrite = true) }
+        SQLiteDatabase.openDatabase(copy.path, null, SQLiteDatabase.OPEN_READONLY).use { assertEquals(dump, schemaDump(it)) }
     }
 
     private companion object {

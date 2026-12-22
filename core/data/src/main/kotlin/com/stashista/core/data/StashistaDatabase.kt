@@ -58,11 +58,12 @@ class StashistaDatabase(context: Context, name: String = FILE_NAME) :
 
     override fun onCreate(db: SQLiteDatabase) {
         Schema.V1.forEach(db::execSQL)
+        Schema.V2.forEach(db::execSQL)
     }
 
+    /** SQLiteOpenHelper runs this and the new version number in one transaction: a step that fails leaves the old file as it was. */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the first one, so there is nothing to upgrade from. The next version adds migrateNtoN+1 here.
-        throw SQLiteException("No upgrade path from database version $oldVersion to $newVersion")
+        if (oldVersion < 2) Schema.V2.forEach(db::execSQL)
     }
 
     /** Never deletes. Opening stops with a clear error and the file stays as it is. */
@@ -116,6 +117,6 @@ class StashistaDatabase(context: Context, name: String = FILE_NAME) :
 
     companion object {
         const val FILE_NAME = "stashista.db"
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

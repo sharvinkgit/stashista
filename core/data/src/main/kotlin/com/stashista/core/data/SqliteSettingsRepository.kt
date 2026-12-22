@@ -3,10 +3,10 @@ package com.stashista.core.data
 import android.database.sqlite.SQLiteDatabase
 import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppSettings
-import com.stashista.core.model.GridDensity
+import com.stashista.core.model.MainTab
 import com.stashista.core.model.SettingsRepository
 import com.stashista.core.model.ThemeMode
-import com.stashista.core.model.ThemeStyle
+import com.stashista.core.model.shelf.ShelfSort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
  * [AppSettings] in the `settings` table, one row per field (PLAN section 5). A missing row, an unknown name or a bad value
  * gives the default of that field; a null field has no row. [scope] comes from the app container (no hidden scopes);
  * reads run on the IO pool, never on the main thread. After [update] returns, [settings] already holds the new value.
+ * The settings of the old look (style, palette, accent, density) are not read or written; stored values are left alone.
  */
 class SqliteSettingsRepository(private val db: StashistaDatabase, scope: CoroutineScope) : SettingsRepository {
 
@@ -62,11 +63,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
             photoFile = r["photo_file"]?.takeIf { it.isNotBlank() },
             avatar = r["avatar"]?.takeIf { it.isNotBlank() },
             themeMode = ThemeMode.entries.firstOrNull { it.name == r["theme_mode"] } ?: d.themeMode,
-            style = ThemeStyle.entries.firstOrNull { it.name == r["style"] } ?: d.style,
-            paletteId = r["palette_id"]?.takeIf { it.isNotBlank() } ?: d.paletteId,
-            accent = r["accent"]?.toIntOrNull(),
             textScale = r["text_scale"]?.toFloatOrNull()?.takeIf { it.isFinite() && it > 0f } ?: d.textScale,
-            gridDensity = GridDensity.entries.firstOrNull { it.name == r["grid_density"] } ?: d.gridDensity,
             reduceMotion = bool("reduce_motion", d.reduceMotion),
             aiOn = bool("ai_on", d.aiOn),
             aiAutoSort = bool("ai_auto_sort", d.aiAutoSort),
@@ -77,6 +74,12 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
             openLinksInApps = bool("open_links_in_apps", d.openLinksInApps),
             appLock = bool("app_lock", d.appLock),
             hideInRecents = bool("hide_in_recents", d.hideInRecents),
+            itemsPerRow = r["items_per_row"]?.toIntOrNull()?.takeIf { it in 1..6 } ?: d.itemsPerRow,
+            startTab = MainTab.entries.firstOrNull { it.name == r["start_tab"] } ?: d.startTab,
+            askBeforeRemoving = bool("ask_before_removing", d.askBeforeRemoving),
+            videoApps = r["video_apps"]?.lines()?.filter { it.isNotBlank() }?.toSet() ?: d.videoApps,
+            videoSort = ShelfSort.entries.firstOrNull { it.name == r["video_sort"] } ?: d.videoSort,
+            language = r["language"]?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -86,11 +89,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
         s.photoFile?.let { put("photo_file", it) }
         s.avatar?.let { put("avatar", it) }
         put("theme_mode", s.themeMode.name)
-        put("style", s.style.name)
-        put("palette_id", s.paletteId)
-        s.accent?.let { put("accent", it.toString()) }
         put("text_scale", s.textScale.toString())
-        put("grid_density", s.gridDensity.name)
         bool("reduce_motion", s.reduceMotion)
         bool("ai_on", s.aiOn)
         bool("ai_auto_sort", s.aiAutoSort)
@@ -101,14 +100,21 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
         bool("open_links_in_apps", s.openLinksInApps)
         bool("app_lock", s.appLock)
         bool("hide_in_recents", s.hideInRecents)
+        put("items_per_row", s.itemsPerRow.toString())
+        put("start_tab", s.startTab.name)
+        bool("ask_before_removing", s.askBeforeRemoving)
+        put("video_apps", s.videoApps.joinToString("\n"))
+        put("video_sort", s.videoSort.name)
+        s.language?.let { put("language", it) }
     }
 
     private companion object {
         const val MODEL = "ai_model."
         val KNOWN = listOf(
-            "username", "photo_file", "avatar", "theme_mode", "style", "palette_id", "accent", "text_scale", "grid_density",
+            "username", "photo_file", "avatar", "theme_mode", "text_scale",
             "reduce_motion", "ai_on", "ai_auto_sort", "ai_sort_reels", "ai_provider", "ai_daily_limit",
             "open_links_in_apps", "app_lock", "hide_in_recents",
+            "items_per_row", "start_tab", "ask_before_removing", "video_apps", "video_sort", "language",
         ) + AiJob.entries.map { MODEL + it.name }
     }
 }

@@ -25,7 +25,7 @@ class SqliteFolderRepository(
     private val now: () -> Long = System::currentTimeMillis,
 ) : FolderRepository {
 
-    private val tables = arrayOf("folders", "links", "link_tags", "my_profile_links", "ai_queue")
+    private val tables = arrayOf("folders", "links", "link_tags", "my_profile_links", "ai_queue", "removed_links")
 
     override fun observeAll(): Flow<List<Folder>> = db.observe("folders") { d ->
         d.rawQuery("SELECT id, path, origin, created_at FROM folders ORDER BY path COLLATE NOCASE", null).use { c ->
@@ -103,9 +103,10 @@ class SqliteFolderRepository(
         d.delete("folders", "path = ? OR path LIKE ? ESCAPE '\\'", args)
         when (mode) {
             FolderDeleteMode.DELETE_LINKS -> {
-                // Links whose main folder is inside go with all their tags; tag-only links lose just the tag.
-                d.rawQuery("SELECT canonical_key FROM links WHERE ${FolderSql.SUBTREE}", args).use { while (it.moveToNext()) gone += it.getString(0) }
-                d.delete("links", FolderSql.SUBTREE, args)
+                // Links whose main folder is inside go to Recently removed with all their tags; tag-only links lose just the tag.
+                val ids = d.rawQuery("SELECT id FROM links WHERE ${FolderSql.SUBTREE}", args)
+                    .use { c -> generateSequence { if (c.moveToNext()) c.getLong(0) else null }.toList() }
+                gone += RemovedSql.moveAway(d, ids, t)
                 FolderSql.deleteTagsInSubtree(d, stored)
             }
             FolderDeleteMode.MOVE_LINKS_TO_PARENT -> {
