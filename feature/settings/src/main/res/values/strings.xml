@@ -3,7 +3,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_error">Settings could not be loaded.</string>
 
-    <string name="settings_treasure">Your treasure</string>
+    <string name="settings_treasure">Your nest</string>
     <string name="settings_treasure_counting">Counting…</string>
     <string name="settings_treasure_counts">%1$s, %2$s, %3$s</string>
     <plurals name="settings_videos">

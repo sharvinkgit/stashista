@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_title">Add to %s</string>
+    <string name="add_edit_title">Edit</string>
+    <string name="add_paste_hint">Paste a link, number or address</string>
+    <string name="add_paste_video">Paste the video link</string>
+    <string name="add_paste_product">Paste the product link</string>
+    <string name="add_paste_website">Paste the website link</string>
+    <string name="add_paste">Paste</string>
+    <string name="add_clear">Clear</string>
+    <string name="add_nothing_copied">Nothing copied yet</string>
+    <string name="add_choose_what">Or choose what it is</string>
+    <string name="add_what_is_this">What is this?</string>
+    <string name="add_right_type">Choose the right type</string>
+    <string name="add_type_video">Video</string>
+    <string name="add_type_product">Product</string>
+    <string name="add_type_website">Website</string>
+    <string name="add_type_map">Map</string>
+    <string name="add_type_phone">Phone</string>
+    <string name="add_type_email">Email</string>
+    <string name="add_type_file">File</string>
+    <string name="add_app_video">%s video</string>
+    <string name="add_app_product">%s product</string>
+    <string name="add_change">Change</string>
+    <string name="add_faster_title">Even faster: tap Share</string>
+    <string name="add_faster_body">In any app, tap Share and choose %s. See how it looks.</string>
+    <string name="add_name_hint">Give it a name</string>
+    <string name="add_name_place">Name of the place</string>
+    <string name="add_name_phone">Whose number is it?</string>
+    <string name="add_name_email">Whose email is it?</string>
+    <string name="add_name_file">Name of the file</string>
+    <string name="add_detail_place">Address</string>
+    <string name="add_detail_phone">Phone number</string>
+    <string name="add_detail_email">Email address</string>
+    <string name="add_creator">Creator (if you know)</string>
+    <string name="add_price">Price in ₹</string>
+    <string name="add_brand">Brand</string>
+    <string name="add_no_name">We could not read the name from this link. You can type one.</string>
+    <string name="add_tags">Tags</string>
+    <string name="add_skip">You can skip this</string>
+    <string name="add_own_tag">Your own tag</string>
+    <string name="add_add_tag">Add</string>
+    <string name="add_reading">Reading the page</string>
+    <string name="add_videos">Videos</string>
+    <string name="add_shopping">Shopping</string>
+    <string name="add_others">Others</string>
+    <string name="add_save_to">Save to %s</string>
+    <string name="add_save_again">Save again</string>
+    <string name="add_save_changes">Save changes</string>
+    <plurals name="add_links_found">
+        <item quantity="one">%d link found</item>
+        <item quantity="other">%d links found</item>
+    </plurals>
+    <string name="add_same_tags">They get the same tags</string>
+    <string name="add_leave_out">Leave out %s</string>
+    <plurals name="add_save_things">
+        <item quantity="one">Save %d thing</item>
+        <item quantity="other">Save %d things</item>
+    </plurals>
+    <string name="add_have_title">You already have this</string>
+    <string name="add_have_all">You already have these</string>
+    <string name="add_see_it">See it</string>
+    <string name="add_done_title">It is in your nest</string>
+    <plurals name="add_done_many">
+        <item quantity="one">%d thing is in your nest</item>
+        <item quantity="other">%d things are in your nest</item>
+    </plurals>
+    <string name="add_done_count">%1$s. You now have %2$d in %3$s.</string>
+    <string name="add_done_later">The picture and name come when the page is read.</string>
+    <plurals name="add_done_already">
+        <item quantity="one">%d was already there.</item>
+        <item quantity="other">%d were already there.</item>
+    </plurals>
+    <plurals name="add_done_failed">
+        <item quantity="one">%d could not be saved.</item>
+        <item quantity="other">%d could not be saved.</item>
+    </plurals>
+    <string name="add_another">Add another</string>
+    <string name="add_undo">Undo</string>
+    <string name="add_not_saved">Not saved</string>
+    <string name="add_undo_failed">Could not undo</string>
+    <string name="add_bad_link">That link cannot be saved.</string>
+    <string name="add_bad_phone">That is not a phone number.</string>
+    <string name="add_bad_email">That is not an email address.</string>
+    <string name="add_bad_place">Type an address.</string>
+    <string name="add_exists">You already have this one.</string>
+    <string name="add_too_large">The file is too big. The limit is 25 MB.</string>
+    <string name="add_no_room">There is no room left on the phone.</string>
+    <string name="add_save_failed">Could not save. Try again.</string>
+    <string name="add_gone">This is no longer saved.</string>
+</resources>

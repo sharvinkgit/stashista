@@ -58,7 +58,7 @@ class SettingsScreenTest {
     @Test fun theTreasureCardShowsEveryNumber() {
         show()
         rule.waitUntil(5_000) { rule.onAllNodesWithText("product", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Your treasure").performClick()
+        rule.onNodeWithText("Your nest").performClick()
         listOf("All saved links: 6", "In cart: 1", "Orders: 1", "Waiting to be read: 0").forEach {
             rule.onNodeWithContentDescription(it).assertExists()
         }
@@ -88,7 +88,7 @@ class SettingsScreenTest {
         open("My details for forms")
         rule.onNodeWithText("No personal details yet").assertIsDisplayed()
         rule.onNodeWithContentDescription("Back").performClick()
-        rule.onNodeWithText("Your treasure").assertExists()
+        rule.onNodeWithText("Your nest").assertExists()
     }
 
     @Test fun theKeyPageOpensFromTheVersionWithSevenTapsOrTheTalkBackAction() {
