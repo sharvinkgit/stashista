@@ -1,3 +1,4 @@
+// Stashista. Created by Kandregula Sharvin. Authorship fingerprint: sha256:b1263f346d2a398bf9fb0d81ecd0af46b9d85a3f4798d5665896ff5ee4ab2ba2
 package com.stashista.feature.browser
 
 import com.stashista.core.ui.shownLabel
