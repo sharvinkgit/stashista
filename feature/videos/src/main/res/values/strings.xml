@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="videos_search">Search videos, creators, tags</string>
+    <string name="videos_tab_all">All</string>
+    <string name="videos_tab_app">App</string>
+    <string name="videos_tab_creator">Creator</string>
+    <string name="videos_tab_tags">Tags</string>
+    <string name="videos_unwatched">Unwatched</string>
+    <string name="videos_short">Short videos</string>
+    <string name="videos_favourites">Favourites</string>
+    <string name="videos_remove_tag">Remove tag %1$s</string>
+    <string name="videos_heading">All videos</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="videos_count_on">
+        <item quantity="one">%1$d video on %2$s</item>
+        <item quantity="other">%1$d videos on %2$s</item>
+    </plurals>
+    <string name="videos_with_followers">%1$s · %2$s followers</string>
+    <string name="videos_length_unknown">Length not known</string>
+    <string name="videos_under_1">Under 1 minute</string>
+    <string name="videos_1_to_5">1 to 5 minutes</string>
+    <string name="videos_5_to_20">5 to 20 minutes</string>
+    <string name="videos_over_20">Over 20 minutes</string>
+    <string name="videos_your_apps">Your video apps</string>
+    <string name="videos_top_tags">Most used tags</string>
+    <plurals name="videos_tag_count">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <string name="videos_more_tags">More tags, A to Z</string>
+    <string name="videos_no_tags">No tags yet</string>
+    <string name="videos_no_tags_body">Open a video\'s menu and add a tag.</string>
+    <string name="videos_empty_title">Nothing saved yet</string>
+    <string name="videos_empty_body">In any app, tap Share and choose %1$s.</string>
+    <string name="videos_how_to_save">How to save</string>
+    <string name="videos_error">Your links could not be loaded.</string>
+    <string name="videos_no_match">No matches</string>
+    <string name="videos_try_word">Try another word.</string>
+    <string name="videos_clear_filters">Clear some filters to see more.</string>
+    <string name="videos_found_shopping">%d found in Shopping</string>
+    <string name="videos_found_others">%d found in Others</string>
+
+    <string name="videos_creators_you_save">Creators you save</string>
+    <plurals name="videos_creator_count">
+        <item quantity="one">%d creator</item>
+        <item quantity="other">%d creators</item>
+    </plurals>
+    <string name="videos_creator_unknown">Creator not known</string>
+    <string name="videos_creator_unknown_help">To add a name, open a video\'s menu, choose Edit name and tags, and type who made it.</string>
+    <string name="videos_sort_saved">Most saved</string>
+    <string name="videos_sort_followers">Most followers</string>
+    <string name="videos_sort_name">Name A to Z</string>
+    <string name="videos_all_apps">All apps</string>
+    <string name="videos_creators_error">Creators could not be loaded.</string>
+    <string name="videos_creator_error">This creator could not be loaded.</string>
+    <string name="videos_creator_gone">Creator not found</string>
+    <string name="videos_creator_gone_body">Go back and choose another creator.</string>
+    <plurals name="videos_stat_videos">
+        <item quantity="one">video</item>
+        <item quantity="other">videos</item>
+    </plurals>
+    <string name="videos_stat_not_watched">not watched</string>
+    <plurals name="videos_stat_favourites">
+        <item quantity="one">favourite</item>
+        <item quantity="other">favourites</item>
+    </plurals>
+    <string name="videos_app_followers">%1$s · %2$s followers</string>
+    <string name="videos_app_subscribers">%1$s · %2$s subscribers</string>
+    <string name="videos_open_profile">Open profile</string>
+    <string name="videos_you_save">You save: %1$s</string>
+    <string name="videos_more_on">More on %1$s</string>
+    <string name="videos_share">Share</string>
+    <string name="videos_tab_all_videos">All videos</string>
+    <string name="videos_tab_not_watched">Not watched</string>
+    <string name="videos_none_here">No videos here</string>
+    <string name="videos_none_here_body">Try another tab or topic.</string>
+    <string name="videos_none_saved_body">Videos you save from this creator show up here.</string>
+</resources>
