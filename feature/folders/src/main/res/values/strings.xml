@@ -3,6 +3,11 @@
     <string name="folders_title">Folders</string>
     <string name="folders_new">New folder</string>
     <string name="folders_tidy">Tidy up all links</string>
+    <string name="folders_more">Sharing and collections</string>
+    <string name="folders_share_all">Share all links</string>
+    <string name="folders_new_collection">New collection</string>
+    <string name="folders_my_collections">My collections</string>
+    <string name="folders_received_collections">Received collections</string>
     <string name="folders_back">Back</string>
     <string name="folders_sorting">Sorting %1$d of %2$d links</string>
 

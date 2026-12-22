@@ -50,6 +50,12 @@ internal class FoldersViewModel(private val services: AppServices) : ViewModel()
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** How many collections the person has made: decides which menu entries show. */
+    val collections: StateFlow<Int> = services.profiles.observeMine()
+        .map { it.size }
+        .catch { emit(0) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     /** For the screens: which folders are creator folders, and the sibling names for the name dialogs. */
     val tree: StateFlow<FolderTree?> = source.observeTree()
         .catch { }

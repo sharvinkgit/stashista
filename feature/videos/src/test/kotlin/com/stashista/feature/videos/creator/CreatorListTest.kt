@@ -3,6 +3,7 @@ package com.stashista.feature.videos.creator
 import com.stashista.core.model.Creator
 import com.stashista.core.model.LinkCategory
 import com.stashista.core.model.LinkItem
+import com.stashista.feature.videos.all.matching
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -35,6 +36,15 @@ class CreatorListTest {
         assertEquals(listOf("busy", "Anu", "big", "?"), names(sortPeople(all, CreatorSort.SAVED)))
         assertEquals(listOf("big", "busy", "Anu", "?"), names(sortPeople(all, CreatorSort.FOLLOWERS)))
         assertEquals(listOf("Anu", "big", "busy", "?"), names(sortPeople(all, CreatorSort.NAME)))
+    }
+
+    // Restored from CreatorSortTest (commit 3e9cbe3): search by handle or name, without case.
+    @Test fun searchMatchesHandleOrName_i07() {
+        val named = people(listOf(video(big)), listOf(big.copy(displayName = "Big Rao")))
+        assertEquals(listOf("Big Rao"), names(matching(named, " RAO ")))
+        assertEquals(listOf("Big Rao"), names(matching(named, "BIG")))
+        assertEquals(listOf("busy"), names(matching(all, "BU")))
+        assertEquals(emptyList<String>(), names(matching(all, "  ")))
     }
 
     @Test fun followers() {

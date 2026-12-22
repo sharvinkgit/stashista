@@ -396,7 +396,7 @@ private fun CreatorChips(state: CreatorsState, onSheet: (Sheet) -> Unit) {
     }
 }
 
-private fun matching(people: List<Person>, query: String): List<Person> {
+internal fun matching(people: List<Person>, query: String): List<Person> {
     val text = query.trim()
     if (text.isEmpty()) return emptyList()
     return people.filter { p ->
