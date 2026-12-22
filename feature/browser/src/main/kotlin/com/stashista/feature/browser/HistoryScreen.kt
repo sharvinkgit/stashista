@@ -14,14 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.stashista.core.designsystem.ScaledText
 import com.stashista.core.designsystem.Spacing
 import com.stashista.core.designsystem.StashistaIcons
 import com.stashista.core.designsystem.StashistaTheme
@@ -41,6 +40,11 @@ import com.stashista.core.model.HistoryEntry
 import com.stashista.core.model.Load
 import com.stashista.core.ui.EmptyState
 import com.stashista.core.ui.LoadContent
+import com.stashista.core.ui.shell.AppSheet
+import com.stashista.core.ui.shell.OutlineButton
+import com.stashista.core.ui.shell.RowBox
+import com.stashista.core.ui.shell.SectionLabel
+import com.stashista.core.ui.shell.TitleBar
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -76,20 +80,8 @@ internal fun HistoryContent(
     var confirmClear by remember { mutableStateOf(false) }
     val entries = (history as? Load.Ready)?.value.orEmpty()
     Column(modifier.fillMaxSize().background(colors.background)) {
-        Row(
-            Modifier.fillMaxWidth().padding(end = Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onBack, Modifier.size(Spacing.touchTarget)) {
-                Icon(StashistaIcons.Back, stringResource(R.string.history_close), tint = colors.text)
-            }
-            Text(
-                stringResource(R.string.history_title), Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall, color = colors.text,
-            )
-            TextButton({ confirmClear = true }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget), enabled = entries.isNotEmpty()) {
-                Text(stringResource(R.string.history_clear))
-            }
+        TitleBar(stringResource(R.string.history_title), onBack) {
+            OutlineButton(stringResource(R.string.history_clear), { confirmClear = true }, enabled = entries.isNotEmpty(), small = true)
         }
         LoadContent(
             history, onRetry, stringResource(R.string.history_error),
@@ -106,12 +98,7 @@ internal fun HistoryContent(
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.l)) {
                 days.forEach { day ->
                     item(key = "day_${day.day}") {
-                        Text(
-                            dayLabel(day.day, today),
-                            Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, top = Spacing.l, bottom = Spacing.xs)
-                                .semantics { heading() },
-                            style = MaterialTheme.typography.titleSmall, color = colors.primary,
-                        )
+                        SectionLabel(dayLabel(day.day, today), Modifier.padding(horizontal = Spacing.screenEdge))
                     }
                     items(day.entries, key = { it.id }) { entry ->
                         HistoryRow(entry, zone, { onOpen(entry.url) }, { onCopy(entry.url) }, { onDelete(entry.id) })
@@ -126,21 +113,17 @@ internal fun HistoryContent(
 /** The question before Clear history. It says that websites opened here are signed out too. */
 @Composable
 internal fun ClearHistoryDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.history_clear_title)) },
-        text = { Text(stringResource(R.string.history_clear_body)) },
-        confirmButton = {
-            TextButton(onConfirm, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                Text(stringResource(R.string.history_clear_confirm), color = StashistaTheme.colors.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onDismiss, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                Text(stringResource(android.R.string.cancel))
-            }
-        },
-    )
+    AppSheet(stringResource(R.string.history_clear_title), onDismiss) {
+        Text(
+            stringResource(R.string.history_clear_body), Modifier.padding(vertical = Spacing.s),
+            style = MaterialTheme.typography.bodyMedium, color = StashistaTheme.colors.text2,
+        )
+        OutlineButton(stringResource(android.R.string.cancel), onDismiss, Modifier.fillMaxWidth())
+        OutlineButton(
+            stringResource(R.string.history_clear_confirm), onConfirm,
+            Modifier.fillMaxWidth().padding(top = Spacing.s), danger = true,
+        )
+    }
 }
 
 @Composable
@@ -164,30 +147,34 @@ private fun HistoryRow(entry: HistoryEntry, zone: ZoneId, onOpen: () -> Unit, on
             .format(DateTimeFormatter.ofPattern("HH:mm", locale))
     }
     val moreLabel = stringResource(R.string.history_more)
-    Box {
-        Row(
-            Modifier.fillMaxWidth()
-                .combinedClickable(onClick = onOpen, onLongClick = { menuOpen = true }, onLongClickLabel = moreLabel)
-                .padding(start = Spacing.screenEdge, top = Spacing.s, bottom = Spacing.s, end = Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(entry.url, style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text(time, Modifier.padding(start = Spacing.s), style = MaterialTheme.typography.labelSmall, color = colors.text2)
-            IconButton(onDelete, Modifier.size(Spacing.touchTarget)) {
-                Icon(StashistaIcons.Close, stringResource(R.string.history_remove), tint = colors.text2)
+    Box(Modifier.padding(start = Spacing.screenEdge, end = Spacing.screenEdge, bottom = Spacing.gridGap)) {
+        RowBox {
+            Row(
+                Modifier.fillMaxWidth()
+                    .combinedClickable(onClick = onOpen, onLongClick = { menuOpen = true }, onLongClickLabel = moreLabel)
+                    .padding(start = Spacing.m, top = Spacing.s, bottom = Spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(entry.url, style = MaterialTheme.typography.bodySmall, color = colors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(time, Modifier.padding(start = Spacing.s), style = MaterialTheme.typography.labelSmall, color = colors.text2)
+                IconButton(onDelete, Modifier.size(Spacing.touchTarget)) {
+                    Icon(StashistaIcons.Close, stringResource(R.string.history_remove), tint = colors.text2)
+                }
             }
         }
-        DropdownMenu(menuOpen, { menuOpen = false }, shape = StashistaTheme.shapes.menu) {
-            DropdownMenuItem({ Text(stringResource(R.string.history_open)) }, { menuOpen = false; onOpen() })
-            DropdownMenuItem({ Text(stringResource(R.string.history_copy)) }, { menuOpen = false; onCopy() })
-            DropdownMenuItem(
-                { Text(stringResource(R.string.history_delete), color = colors.error) },
-                { menuOpen = false; onDelete() },
-                leadingIcon = { Icon(StashistaIcons.Delete, null, tint = colors.error) },
-            )
+        DropdownMenu(menuOpen, { menuOpen = false }, shape = StashistaTheme.shapes.menu, containerColor = colors.surface) {
+            ScaledText {
+                DropdownMenuItem({ Text(stringResource(R.string.history_open)) }, { menuOpen = false; onOpen() })
+                DropdownMenuItem({ Text(stringResource(R.string.history_copy)) }, { menuOpen = false; onCopy() })
+                DropdownMenuItem(
+                    { Text(stringResource(R.string.history_delete), color = colors.error) },
+                    { menuOpen = false; onDelete() },
+                    leadingIcon = { Icon(StashistaIcons.Delete, null, tint = colors.error) },
+                )
+            }
         }
     }
 }
