@@ -3,12 +3,12 @@ package com.stashista.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AppServices
+import com.stashista.core.model.AppSettings
 import com.stashista.core.model.Failure
 import com.stashista.core.model.Load
 import com.stashista.core.model.Outcome
 import com.stashista.core.model.ProcessingState
 import com.stashista.core.model.RefreshState
-import com.stashista.core.model.ThemeMode
 import com.stashista.core.ui.asLoad
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -26,12 +26,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 
 internal data class SettingsState(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val settings: AppSettings = AppSettings(),
     val stats: Load<LibraryStats> = Load.Loading,
     val refresh: RefreshState = RefreshState(),
     val processing: ProcessingState = ProcessingState(),
     val rechecking: Boolean = false,
-    val aiOn: Boolean = false,
 )
 
 /** One short message after a tool was tapped. The screen turns it into words. */
@@ -42,10 +41,11 @@ internal sealed interface SettingsNotice {
     data class ProcessingStarted(val pending: Int) : SettingsNotice
     data class RecheckDone(val fixed: Int) : SettingsNotice
     data class RecheckFailed(val reason: Failure) : SettingsNotice
+    data object SaveFailed : SettingsNotice
 }
 
 internal interface SettingsActions {
-    fun setThemeMode(mode: ThemeMode)
+    fun change(edit: (AppSettings) -> AppSettings)
     fun retry()
     fun refreshPrices()
     fun recheck()
@@ -77,11 +77,19 @@ internal class SettingsViewModel(private val services: AppServices) : ViewModel(
     val state: StateFlow<SettingsState> = combine(
         stats, services.settings.settings, services.prices.state, services.pipeline.state, rechecking,
     ) { stats, settings, refresh, processing, busy ->
-        SettingsState(settings?.themeMode ?: ThemeMode.SYSTEM, stats, refresh, processing, busy, settings?.aiOn ?: false)
+        SettingsState(settings ?: AppSettings(), stats, refresh, processing, busy)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
-    override fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { services.settings.update { it.copy(themeMode = mode) } }
+    override fun change(edit: (AppSettings) -> AppSettings) {
+        viewModelScope.launch {
+            try {
+                services.settings.update(edit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notice.value = SettingsNotice.SaveFailed
+            }
+        }
     }
 
     override fun retry() { reload.update { it + 1 } }

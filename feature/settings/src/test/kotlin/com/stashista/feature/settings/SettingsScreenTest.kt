@@ -1,8 +1,8 @@
 package com.stashista.feature.settings
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,7 +13,6 @@ import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppSettings
 import com.stashista.core.model.Failure
 import com.stashista.core.model.Load
-import com.stashista.core.model.MainTab
 import com.stashista.core.model.Outcome
 import com.stashista.core.model.ProcessingState
 import com.stashista.core.model.RefreshState
@@ -54,65 +53,79 @@ class SettingsScreenTest {
         }
     }
 
-    @Test fun statsShowEachCount() {
+    private fun open(row: String) = rule.onNodeWithText(row).performScrollTo().performClick()
+
+    @Test fun theTreasureCardShowsEveryNumber() {
         show()
-        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription("Links: 6").fetchSemanticsNodes().isNotEmpty() }
-        listOf("Products: 2", "Websites: 1", "Social: 2", "In cart: 1", "Orders: 1", "Pending: 0").forEach {
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("product", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Your treasure").performClick()
+        listOf("All saved links: 6", "In cart: 1", "Orders: 1", "Waiting to be read: 0").forEach {
             rule.onNodeWithContentDescription(it).assertExists()
         }
     }
 
-    @Test fun shortcutsOpenTheirPlaces() {
+    @Test fun rowsOpenTheirPlaces() {
         show()
-        rule.onNodeWithText("Cart").performClick()
-        rule.onNodeWithText("Orders").performClick()
-        rule.onNodeWithText("Manage folders").performClick()
-        rule.onNodeWithText("Browser history").performClick()
-        rule.onNodeWithText("Open browser").performClick()
-        assertEquals(
-            listOf("openCart", "openOrders", "openTab(${MainTab.FOLDERS})", "openBrowser(null, true)", "openBrowser(null, false)"),
-            nav.calls,
-        )
+        open("Recently removed")
+        open("Edit profile")
+        assertEquals(listOf("openRemoved", "openProfilePage"), nav.calls)
     }
 
-    @Test fun themeChoiceIsSavedAndMarked() {
+    @Test fun switchesAndChoicesAreSaved() {
         show()
-        rule.onNodeWithText("System default").assertIsSelected()
-        rule.onNodeWithText("Dark").performScrollTo().performClick()
-        rule.waitUntil(5_000) { settings.settings.value?.themeMode == ThemeMode.DARK }
-        rule.onNodeWithText("Dark").assertIsSelected()
+        open("Dark mode")
+        open("Ask before removing")
+        open("Items in each row")
+        rule.onNodeWithText("2 (bigger pictures)").performClick()
+        rule.waitUntil(5_000) { settings.settings.value?.itemsPerRow == 2 }
+        val saved = settings.settings.value!!
+        assertEquals(ThemeMode.DARK, saved.themeMode)
+        assertEquals(false, saved.askBeforeRemoving)
     }
 
-    @Test fun duplicateProtectionIsExplained() {
+    @Test fun formDetailsOpenAndBackReturns() {
         show()
-        rule.onNodeWithText("Duplicate protection is on").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test fun personalDetailsOpensItsPageAndBackReturns() {
-        show()
-        rule.onNodeWithText("Personal details").performScrollTo().performClick()
+        open("My details for forms")
         rule.onNodeWithText("No personal details yet").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Back to settings").performClick()
-        rule.onNodeWithText("Your library").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.onNodeWithText("Your treasure").assertExists()
+    }
+
+    @Test fun theKeyPageOpensFromTheVersionWithSevenTapsOrTheTalkBackAction() {
+        show()
+        open("About")
+        val version = rule.onNodeWithText("Version", substring = true)
+        repeat(6) { version.performClick() }
+        rule.onNodeWithText("1 more tap for the key page").assertExists()
+        version.performClick()
+        rule.onNodeWithText("AI keys").assertExists()
+        rule.onNodeWithContentDescription("Back").performClick() // back to About
+        val action = version.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        assertEquals("Open the key page", action.label)
+        rule.runOnUiThread { action.action() }
+        rule.onNodeWithText("AI keys").assertExists()
     }
 
     @Test fun priceToolReportsMissingPricesAndStarts() {
         show()
+        open("Tidy up")
         rule.waitUntil(5_000) { rule.onAllNodesWithText("1 product without a price").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Refresh missing prices").performScrollTo().performClick()
+        rule.onNodeWithText("Refresh missing prices").performClick()
         assertEquals(listOf<Collection<Long>?>(null), prices.refreshed)
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Looking up 1 price").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun priceToolShowsProgressWhileRunning() {
         show()
+        open("Tidy up")
         prices.state.value = RefreshState(running = true, done = 1, total = 4)
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Checking 1 of 4 products").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun recheckSaysAllGoodOrHowManyWereFixedOrWhyItFailed() {
         show()
-        rule.onNodeWithText("Re-check classification").performScrollTo().performClick()
+        open("Tidy up")
+        open("Re-check classification")
         rule.waitUntil(5_000) { rule.onAllNodesWithText("All links are correctly classified").fetchSemanticsNodes().isNotEmpty() }
         tools.result = Outcome.Ok(2)
         rule.waitUntil(8_000) { rule.onAllNodesWithText("All links are correctly classified").fetchSemanticsNodes().isEmpty() }
@@ -123,19 +136,22 @@ class SettingsScreenTest {
     @Test fun recheckFailureUsesTheSharedWording() {
         tools.result = Outcome.Failed(Failure.STORAGE)
         show()
-        rule.onNodeWithText("Re-check classification").performScrollTo().performClick()
+        open("Tidy up")
+        open("Re-check classification")
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Re-check failed.", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun processPendingStartsAndSaysWhenBusy() {
         show()
-        rule.onNodeWithText("Process pending now").performScrollTo().performClick()
+        open("Tidy up")
+        open("Process pending now")
         assertEquals(1, pipeline.processNowCalls)
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Nothing pending, queue checked").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun processPendingShowsProgressWhileRunning() {
         show()
+        open("Tidy up")
         pipeline.state.value = ProcessingState(running = true, current = 2, total = 5)
         rule.waitUntil(5_000) { rule.onAllNodesWithText("Saving 2 of 5").fetchSemanticsNodes().isNotEmpty() }
     }

@@ -3,49 +3,146 @@
     <string name="settings_title">Settings</string>
     <string name="settings_error">Settings could not be loaded.</string>
 
-    <string name="settings_stats">Your library</string>
-    <string name="settings_stat_links">Links</string>
+    <string name="settings_treasure">Your treasure</string>
+    <string name="settings_treasure_counting">Counting…</string>
+    <string name="settings_treasure_counts">%1$s, %2$s, %3$s</string>
+    <plurals name="settings_videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="settings_products">
+        <item quantity="one">%d product</item>
+        <item quantity="other">%d products</item>
+    </plurals>
+    <plurals name="settings_others">
+        <item quantity="one">%d other</item>
+        <item quantity="other">%d others</item>
+    </plurals>
+    <string name="settings_stat_links">All saved links</string>
+    <string name="settings_stat_videos">Videos</string>
     <string name="settings_stat_products">Products</string>
-    <string name="settings_stat_websites">Websites</string>
-    <string name="settings_stat_social">Social</string>
-    <string name="settings_stat_pending">Pending</string>
+    <string name="settings_stat_others">Others</string>
+    <string name="settings_stat_folders">Folders</string>
+    <string name="settings_stat_pending">Waiting to be read</string>
     <string name="settings_stat_cart">In cart</string>
     <string name="settings_stat_orders">Orders</string>
-    <string name="settings_stat_folders">Folders</string>
     <string name="settings_stat_spoken">%1$s: %2$d</string>
 
-    <string name="settings_shortcuts">Shortcuts</string>
-    <string name="settings_cart">Cart</string>
-    <string name="settings_cart_empty">Your cart is empty</string>
-    <plurals name="settings_cart_items">
-        <item quantity="one">%d item waiting</item>
-        <item quantity="other">%d items waiting</item>
+    <string name="settings_see">Easier to see</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_text_normal">Normal</string>
+    <string name="settings_text_big">Big</string>
+    <string name="settings_text_biggest">Biggest</string>
+    <string name="settings_text_sample">How to tie a tie knot</string>
+    <string name="settings_text_sample_note">This is how your list will read.</string>
+    <string name="settings_done">Done</string>
+    <string name="settings_per_row">Items in each row</string>
+    <string name="settings_per_row_two">2 (bigger pictures)</string>
+    <string name="settings_theme_phone">Same as the phone</string>
+    <string name="settings_dark">Dark mode</string>
+    <string name="settings_motion">Less motion</string>
+
+    <string name="settings_saving">Saving</string>
+    <string name="settings_how">How to save from other apps</string>
+    <string name="settings_start">Open %1$s on</string>
+    <string name="settings_start_home">Home</string>
+    <string name="settings_start_videos">Videos</string>
+    <string name="settings_start_shopping">Shopping</string>
+    <string name="settings_start_others">Others</string>
+    <string name="settings_video">Video preferences</string>
+    <string name="settings_video_hint">Your favourite apps and sorting</string>
+    <string name="settings_ai_title">AI sorting</string>
+    <string name="settings_ai_off">Off. Links are sorted by rules on this phone.</string>
+    <string name="settings_ai_on">On</string>
+    <string name="settings_details">My details for forms</string>
+    <string name="settings_details_hint">Used by Fill in the browser</string>
+    <string name="settings_tidy">Tidy up</string>
+    <string name="settings_tidy_hint">Prices, link types and waiting links</string>
+
+    <string name="settings_safe">Keep your links safe</string>
+    <string name="settings_ask">Ask before removing</string>
+    <string name="settings_removed">Recently removed</string>
+
+    <string name="settings_help_privacy">Help and privacy</string>
+    <string name="settings_help">Get help</string>
+    <string name="settings_privacy">Your privacy</string>
+    <string name="settings_about">About</string>
+    <string name="settings_you">You</string>
+    <string name="settings_profile">Edit profile</string>
+
+    <string name="settings_duplicates_title">The same link is never kept twice</string>
+    <string name="settings_duplicates_body">A page, post or video is recognised even with extra tracking text or a short link. Two different products of one shop are never treated as the same.</string>
+
+    <string name="video_apps">Favourite apps</string>
+    <string name="video_apps_hint">Ticked apps come first on the Videos page.</string>
+    <string name="video_sort">Sort videos by</string>
+    <string name="video_open">Open videos in their own app</string>
+
+    <string name="how_step1_title">Open a video or product</string>
+    <string name="how_step1_body">In YouTube, Instagram, a shop or any other app.</string>
+    <string name="how_step2_title">Tap Share</string>
+    <string name="how_step2_body">It is often an arrow or a paper plane.</string>
+    <string name="how_step3_title">Choose %1$s</string>
+    <string name="how_step3_body">If you cannot see it, tap More.</string>
+    <string name="how_note">Your link then shows up in your list.</string>
+
+    <string name="help_save_q">How do I save something?</string>
+    <string name="help_save_a">Open it in its own app, tap Share, then choose %1$s.</string>
+    <string name="help_remove_q">How do I remove something?</string>
+    <string name="help_remove_a">Press and hold it, then tap Remove.</string>
+    <string name="help_find_q">How do I find something?</string>
+    <string name="help_find_a">Type a word in the search box, such as food or saree.</string>
+    <string name="help_small_q">The words are too small</string>
+    <string name="help_small_a">Go back to Settings and tap Text size.</string>
+
+    <string name="privacy_where_q">Where are my links kept?</string>
+    <string name="privacy_where_a">On this phone. There is no account and no server of ours.</string>
+    <string name="privacy_visit_q">What do websites see?</string>
+    <string name="privacy_visit_a">To fill in names, pictures and prices, the app reads pages and pictures from their websites. Those websites see your internet address, as when you open them yourself.</string>
+    <string name="privacy_ai_q">What does AI sorting send?</string>
+    <string name="privacy_ai_a">Nothing while it is off. When it is on: the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders. It goes only to the AI companies you agreed to. The AI sorting page names them.</string>
+    <string name="privacy_secret_q">What about my details and keys?</string>
+    <string name="privacy_secret_a">Your details for forms and any AI key you add are kept locked on this phone.</string>
+    <string name="privacy_delete_q">What if I uninstall the app?</string>
+    <string name="privacy_delete_a">Everything it keeps on this phone is deleted with it.</string>
+
+    <string name="about_version">Version %1$s</string>
+    <string name="about_made_by">Made by Kandregula Sharvin</string>
+    <string name="about_licences">Licences</string>
+    <string name="about_open_keys">Open the key page</string>
+    <plurals name="about_taps_left">
+        <item quantity="one">%d more tap for the key page</item>
+        <item quantity="other">%d more taps for the key page</item>
     </plurals>
-    <string name="settings_orders">Orders</string>
-    <string name="settings_orders_empty">No orders yet</string>
-    <plurals name="settings_orders_count">
-        <item quantity="one">%d order</item>
-        <item quantity="other">%d orders</item>
-    </plurals>
-    <string name="settings_folders">Manage folders</string>
-    <string name="settings_folders_hint">Create, rename, delete and organize folders</string>
-    <string name="settings_personal">Personal details</string>
-    <string name="settings_personal_hint">Details used by Fill in the browser</string>
-    <string name="settings_history">Browser history</string>
-    <string name="settings_history_hint">Pages visited in the browser</string>
-    <string name="settings_browser">Open browser</string>
-    <string name="settings_browser_hint">Browse and save pages straight to your stash</string>
 
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme_system">System default</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_dark">Dark</string>
+    <string name="ai_title">AI sorting</string>
+    <string name="ai_on">Use AI</string>
+    <string name="ai_status_resting_all">AI is resting. Your links are sorted on this phone for now.</string>
+    <string name="ai_also">Also use %1$s</string>
+    <string name="ai_consent_title">Use more AI companies?</string>
+    <string name="ai_consent_body">AI can also use %1$s. To sort your links, the app would send them the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders. If you say no, nothing is sent to them.</string>
+    <string name="ai_consent_yes">Allow</string>
+    <string name="ai_consent_no">Not now</string>
 
-    <string name="settings_duplicates">Duplicate protection</string>
-    <string name="settings_duplicates_title">Duplicate protection is on</string>
-    <string name="settings_duplicates_body">Every link is reduced to a canonical key, so the same post, video or page is found even with tracking parameters or a short link. Different products of the same shop are never treated as duplicates.</string>
+    <string name="keys_title">AI keys</string>
+    <string name="keys_add">Add a key</string>
+    <string name="keys_replace">Replace the key of %1$s</string>
+    <string name="keys_replace_button">Replace</string>
+    <string name="keys_replace_spoken">Replace %1$s</string>
+    <string name="keys_saved">%1$s key · saved</string>
+    <string name="keys_not_allowed">Not used until you allow %1$s</string>
+    <string name="keys_allow">Allow</string>
+    <string name="keys_company">Which company is this key from?</string>
+    <string name="keys_company_found">This is a %1$s key.</string>
+    <string name="keys_company_missing">Choose the company</string>
+    <string name="keys_account">Account ID</string>
+    <string name="keys_account_missing">Enter the account ID, only letters and numbers</string>
+    <string name="keys_send_title">Send links to %1$s?</string>
+    <string name="ai_add_privacy">After saving, the key is never shown again.</string>
+    <string name="ai_test_rejected">The key was not accepted. Check that the whole key was pasted and that the company is right.</string>
 
-    <string name="settings_tools">Tidy-up tools</string>
+    <string name="personal_title">My details for forms</string>
+
     <string name="settings_tool_prices">Refresh missing prices</string>
     <string name="settings_tool_prices_none">Every product has a price</string>
     <string name="settings_tool_prices_checking">Checking prices</string>
@@ -64,7 +161,6 @@
         <item quantity="one">%d link waiting</item>
         <item quantity="other">%d links waiting</item>
     </plurals>
-
     <string name="settings_notice_prices_busy">Already refreshing prices</string>
     <string name="settings_notice_prices_none">Checking products</string>
     <plurals name="settings_notice_prices_started">
@@ -80,9 +176,6 @@
         <item quantity="other">Fixed %d links</item>
     </plurals>
     <string name="settings_notice_recheck_failed">Re-check failed. %1$s</string>
-
-    <string name="personal_title">Personal details</string>
-    <string name="personal_back">Back to settings</string>
     <string name="personal_add">Add field</string>
     <string name="personal_edit_title">Edit field</string>
     <string name="personal_add_title">Add field</string>
@@ -112,16 +205,7 @@
     <string name="personal_delete_title">Delete %1$s?</string>
     <string name="personal_delete_body">This value will no longer be used to fill forms.</string>
     <string name="personal_delete">Delete</string>
-
-    <string name="settings_ai">AI</string>
-    <string name="settings_ai_title">AI sorting</string>
-    <string name="settings_ai_off">Off. Links are sorted by built-in rules.</string>
-    <string name="settings_ai_on">On</string>
-
-    <string name="ai_title">AI sorting</string>
-    <string name="ai_back">Back</string>
     <string name="ai_sorting">AI sorting</string>
-    <string name="ai_on">AI mode</string>
     <string name="ai_on_hint">Use AI to write short titles and pick the best folder for each link. When off, links are sorted on this phone with built-in rules.</string>
     <string name="ai_disclosure">AI sends the page title, the link address (without anything after ? or #), a short part of its text and the names of your folders to %1$s.</string>
     <string name="ai_built_in">AI works without your own key for up to %1$d links a day on this phone. If you add a key, it is used first and has no such limit.</string>
@@ -130,12 +214,8 @@
     <string name="ai_reels">Auto-sort Instagram Reels</string>
     <string name="ai_reels_hint">Files reels into topic folders under Social, Instagram, Reels.</string>
     <string name="ai_status_off">AI is off. Nothing is sent anywhere.</string>
-    <string name="ai_status_no_key">Add a working API key to use AI.</string>
     <string name="ai_status_ready">AI is on. %1$d of %2$d requests used today.</string>
-
-    <string name="ai_keys">API keys</string>
     <string name="ai_keys_empty">No keys yet. Paste one below. Keys are kept encrypted on this phone.</string>
-    <string name="ai_key_ends">Ends in %1$s</string>
     <string name="ai_key_enabled">Use %1$s</string>
     <string name="ai_key_test">Test</string>
     <string name="ai_key_up">Move %1$s up</string>
@@ -146,24 +226,19 @@
     <string name="ai_status_unreadable">Can\'t be read. Remove it and enter it again.</string>
     <string name="ai_status_key_off">Switched off</string>
     <string name="ai_status_resting">Resting until %1$s</string>
-
-    <string name="ai_add_title">Add a key</string>
     <string name="ai_add_name">Name (optional)</string>
     <string name="ai_add_key">API key</string>
     <string name="ai_add_save">Save key</string>
     <string name="ai_add_show">Show</string>
     <string name="ai_add_hide">Hide</string>
     <string name="ai_add_get">Get a key</string>
-    <string name="ai_add_privacy">After saving, only the last 4 characters are shown.</string>
     <string name="ai_problem_empty">Paste your API key first</string>
     <string name="ai_problem_spaces">An API key can\'t contain spaces</string>
     <string name="ai_problem_short">That key looks too short. Paste the whole key.</string>
-
     <string name="ai_delete_title">Remove %1$s?</string>
     <string name="ai_delete_body">The key is deleted from this phone. Links that were already sorted stay as they are.</string>
     <string name="ai_delete">Remove</string>
     <string name="ai_cancel">Cancel</string>
-
     <string name="ai_models">Models</string>
     <string name="ai_models_title">Model choice</string>
     <string name="ai_models_count">%1$d models available</string>
@@ -180,9 +255,7 @@
         <item quantity="other">%d models available</item>
     </plurals>
     <string name="ai_notice_models_failed">Could not check the models. %1$s</string>
-
     <string name="ai_test_works">Connected. Model %1$s replied.</string>
-    <string name="ai_test_rejected">The key was not accepted. Check that the whole gsk_ key was pasted.</string>
     <string name="ai_test_no_key">Enter or save an API key first.</string>
     <string name="ai_test_failed">The test could not run. Try again.</string>
     <string name="ai_test_unavailable">Model %1$s is not available to your key, using %2$s</string>

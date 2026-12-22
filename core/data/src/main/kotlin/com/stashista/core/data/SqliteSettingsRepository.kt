@@ -80,6 +80,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
             videoApps = r["video_apps"]?.lines()?.filter { it.isNotBlank() }?.toSet() ?: d.videoApps,
             videoSort = ShelfSort.entries.firstOrNull { it.name == r["video_sort"] } ?: d.videoSort,
             language = r["language"]?.takeIf { it.isNotBlank() },
+            aiCompanies = r["ai_companies"]?.lines()?.filter { it.isNotBlank() }?.toSet() ?: d.aiCompanies,
         )
     }
 
@@ -106,6 +107,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
         put("video_apps", s.videoApps.joinToString("\n"))
         put("video_sort", s.videoSort.name)
         s.language?.let { put("language", it) }
+        put("ai_companies", s.aiCompanies.joinToString("\n"))
     }
 
     private companion object {
@@ -114,7 +116,7 @@ class SqliteSettingsRepository(private val db: StashistaDatabase, scope: Corouti
             "username", "photo_file", "avatar", "theme_mode", "text_scale",
             "reduce_motion", "ai_on", "ai_auto_sort", "ai_sort_reels", "ai_provider", "ai_daily_limit",
             "open_links_in_apps", "app_lock", "hide_in_recents",
-            "items_per_row", "start_tab", "ask_before_removing", "video_apps", "video_sort", "language",
+            "items_per_row", "start_tab", "ask_before_removing", "video_apps", "video_sort", "language", "ai_companies",
         ) + AiJob.entries.map { MODEL + it.name }
     }
 }

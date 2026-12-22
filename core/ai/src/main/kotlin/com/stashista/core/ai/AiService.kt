@@ -20,6 +20,7 @@ enum class AiService(
     val maxTokensField: String = "max_completion_tokens",
     val extraBody: String = "{}",
     val keyPrefix: String? = null, // only a prefix the company itself documents
+    val consentNote: String? = null, // shown when asking to send links there, e.g. that the text may be read or trained on
 ) {
     GROQ(
         "groq", listOf("Groq"), "api.groq.com", "/openai/v1", "https://console.groq.com/keys",

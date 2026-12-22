@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stashista.core.model.AiJob
+import com.stashista.core.model.AiKeyChoice
 import com.stashista.core.model.AiReach
 import com.stashista.core.model.AiSettingsState
 import com.stashista.core.model.AiStop
@@ -20,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +42,7 @@ internal data class AiSettingsUi(
     val refreshingModels: Boolean = false,
     val adding: Boolean = false,
     val reach: AiReach = AiReach(listOf("Groq")), // who links may be sent to, and the daily links without an own key
+    val choices: List<AiKeyChoice> = emptyList(), // the companies a person's own key can be from
 )
 
 internal sealed interface AiNotice {
@@ -55,10 +58,15 @@ internal interface AiSettingsActions {
     fun setAiOn(on: Boolean)
     fun setAutoSort(on: Boolean)
     fun setSortReels(on: Boolean)
-    /** [defaultName] makes "Key n" in the phone's language; it is used when [nickname] is blank. */
-    fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit)
+    /** The person said yes (or no longer) to sending links to these companies. */
+    fun allowCompanies(companies: Collection<String>, allowed: Boolean)
+    /**
+     * [defaultName] makes "Key n" in the phone's language; it is used when [nickname] is blank. [secret] is
+     * `AiKeyChoice.secret`, [provider] its id. [replaces] is removed once the new key is stored, which takes its place.
+     */
+    fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, provider: String = "groq", replaces: Long? = null, onAdded: () -> Unit)
     /** Tests a typed, unsaved key (v1.2). The key is only an argument: it is not kept. */
-    fun testSecret(secret: String)
+    fun testSecret(secret: String, company: String = "groq")
     fun setKeyEnabled(id: Long, enabled: Boolean)
     fun move(id: Long, up: Boolean)
     fun askDelete(id: Long?)
@@ -72,7 +80,7 @@ internal interface AiSettingsActions {
 }
 
 /**
- * Settings → AI over [AppServices]. The key text never reaches this class's state: [addKey] gets it as an argument, hands it to the
+ * Settings → AI sorting and the hidden key page, over [AppServices]. The key text never reaches this class's state: [addKey] gets it as an argument, hands it to the
  * repository and forgets it. Only "models section open" and "which key is being deleted" are kept in [saved] (not secret).
  * [today] is the day of the request counter, in the phone's time zone.
  */
@@ -112,6 +120,7 @@ internal class AiSettingsViewModel(
         AiSettingsUi(
             (values[0] as AiSettingsState).copy(testingKey = values[1] as Long?, testResult = result?.second),
             result?.first, values[3] as Long?, values[4] as Boolean, values[5] as Boolean, values[6] as AiReach,
+            services.ai.keyChoices,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiSettingsUi())
 
@@ -122,20 +131,26 @@ internal class AiSettingsViewModel(
     override fun setAiOn(on: Boolean) = update { it.copy(aiOn = on) }
     override fun setAutoSort(on: Boolean) = update { it.copy(aiAutoSort = on) }
     override fun setSortReels(on: Boolean) = update { it.copy(aiSortReels = on) }
+    override fun allowCompanies(companies: Collection<String>, allowed: Boolean) =
+        update { it.copy(aiCompanies = if (allowed) it.aiCompanies + companies else it.aiCompanies - companies.toSet()) }
 
     override fun setModel(job: AiJob, model: String?) = update { s ->
         s.copy(aiModels = if (model == null) s.aiModels - job else s.aiModels + (job to model))
     }
 
     /** The key is checked here and again by the repository. [onAdded] runs after it was stored, so the screen can clear the field. */
-    override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, onAdded: () -> Unit) {
+    override fun addKey(nickname: String, secret: String, defaultName: (Int) -> String, provider: String, replaces: Long?, onAdded: () -> Unit) {
         keyProblem(secret)?.let { notice.value = AiNotice.KeyProblemFound(it); return }
         if (!adding.compareAndSet(false, true)) return // a second tap on Save while the first is working
         viewModelScope.launch {
             try {
                 val name = nickname.trim().ifEmpty { nextKeyName(ui.value.state.keys.map { it.nickname }, defaultName) }
                 when (val r = services.aiKeys.add(provider, name, secret.trim())) {
-                    is Outcome.Ok -> { notice.value = AiNotice.KeySaved; onAdded() }
+                    is Outcome.Ok -> {
+                        if (replaces != null) takePlace(r.value, replaces)
+                        notice.value = AiNotice.KeySaved
+                        onAdded()
+                    }
                     is Outcome.Failed -> notice.value = when (r.reason) {
                         Failure.EMPTY_NAME -> AiNotice.KeyProblemFound(KeyProblem.EMPTY)
                         Failure.INVALID_NAME -> AiNotice.KeyProblemFound(KeyProblem.TOO_SHORT)
@@ -150,6 +165,14 @@ internal class AiSettingsViewModel(
                 adding.value = false
             }
         }
+    }
+
+    /** The new key moves to where the old one was, and the old one is removed. */
+    private suspend fun takePlace(new: Long, old: Long) {
+        val order = services.aiKeys.observeAll().first().map { it.id }.filter { it != new }.map { if (it == old) new else it }
+        services.aiKeys.delete(old)
+        if (result.value?.first == old) result.value = null
+        services.aiKeys.reorder(order)
     }
 
     override fun setKeyEnabled(id: Long, enabled: Boolean) = launchSafely { services.aiKeys.setEnabled(id, enabled) }
@@ -173,10 +196,10 @@ internal class AiSettingsViewModel(
 
     override fun testKey(id: Long) = runTest(id) { services.ai.testKey(id) }
 
-    override fun testSecret(secret: String) {
+    override fun testSecret(secret: String, company: String) {
         keyProblem(secret)?.let { notice.value = AiNotice.KeyProblemFound(it); return }
         val key = secret.trim() // only held by this call
-        runTest(ENTERED) { services.ai.testSecret(key) }
+        runTest(ENTERED) { services.ai.testSecret(company, key) }
     }
 
     private fun runTest(target: Long, call: suspend () -> KeyTest) {
