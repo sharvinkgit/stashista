@@ -1,5 +1,6 @@
 package com.stashista.feature.you
 
+import com.stashista.core.ui.consentNoteRes
 import android.content.Context
 import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.Column
@@ -112,7 +113,7 @@ fun FirstStartScreen(services: AppServices, onDone: () -> Unit) {
         RowBox {
             ToggleRow(stringResource(R.string.you_ai_use), useAi, { useAi = it }, icon = StashistaIcons.Spark)
             Body(stringResource(R.string.you_ai_sent, ListFormatter.getInstance().format(companies)))
-            choices.mapNotNull { it.consentNote }.forEach { Body(it) }
+            choices.forEach { choice -> (consentNoteRes(choice)?.let { stringResource(it) } ?: choice.consentNote)?.let { Body(it) } }
             Body(stringResource(R.string.you_ai_later))
         }
 

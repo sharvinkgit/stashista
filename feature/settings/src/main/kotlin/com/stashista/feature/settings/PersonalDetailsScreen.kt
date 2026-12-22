@@ -1,5 +1,7 @@
 package com.stashista.feature.settings
 
+import com.stashista.core.ui.fieldTypeRes
+import com.stashista.core.ui.shownLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -143,7 +145,7 @@ internal fun PersonalDetailsPage(
 
     deleting?.let { field ->
         ConfirmDialog(
-            title = stringResource(R.string.personal_delete_title, field.label),
+            title = stringResource(R.string.personal_delete_title, shownLabel(field.label)),
             body = stringResource(R.string.personal_delete_body),
             yes = stringResource(R.string.personal_delete),
             no = stringResource(R.string.personal_cancel),
@@ -170,21 +172,21 @@ private fun PersonalFieldRow(field: PersonalField, revealed: Boolean, onToggle: 
         ) {
             Icon(fieldIcon(field.type), null, tint = colors.text2)
             Column(Modifier.weight(1f)) {
-                Text(field.label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(shownLabel(field.label), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(if (revealed) field.value else MASK, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             TextButton(onToggle, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) {
-                val spoken = stringResource(if (revealed) R.string.personal_hide_field else R.string.personal_show_field, field.label)
+                val spoken = stringResource(if (revealed) R.string.personal_hide_field else R.string.personal_show_field, shownLabel(field.label))
                 Text(
                     stringResource(if (revealed) R.string.personal_hide else R.string.personal_show),
                     Modifier.semantics { contentDescription = spoken },
                 )
             }
             IconButton(onEdit, Modifier.defaultMinSize(Spacing.touchTarget, Spacing.touchTarget)) {
-                Icon(StashistaIcons.Edit, stringResource(R.string.personal_edit_field, field.label))
+                Icon(StashistaIcons.Edit, stringResource(R.string.personal_edit_field, shownLabel(field.label)))
             }
             IconButton(onDelete, Modifier.defaultMinSize(Spacing.touchTarget, Spacing.touchTarget)) {
-                Icon(StashistaIcons.Delete, stringResource(R.string.personal_delete_field, field.label), tint = colors.error)
+                Icon(StashistaIcons.Delete, stringResource(R.string.personal_delete_field, shownLabel(field.label)), tint = colors.error)
             }
         }
     }
@@ -215,13 +217,13 @@ internal fun PersonalFieldEditor(initial: PersonalField, onSave: (PersonalField)
                     shape = StashistaTheme.shapes.button,
                 ) {
                     Icon(fieldIcon(type), null)
-                    Text(stringResource(R.string.personal_type) + ": " + type.label, Modifier.weight(1f).padding(start = Spacing.s))
+                    Text(stringResource(R.string.personal_type) + ": " + stringResource(fieldTypeRes(type)), Modifier.weight(1f).padding(start = Spacing.s))
                     Icon(StashistaIcons.ChevronDown, null)
                 }
                 DropdownMenu(typeMenu, { typeMenu = false }, shape = StashistaTheme.shapes.menu) {
                     FieldType.entries.forEach { option ->
                         DropdownMenuItem(
-                            { Text(option.label) },
+                            { Text(stringResource(fieldTypeRes(option))) },
                             {
                                 label = labelAfterTypeChange(label, type, option)
                                 type = option
@@ -235,7 +237,7 @@ internal fun PersonalFieldEditor(initial: PersonalField, onSave: (PersonalField)
             OutlinedTextField(
                 label, { label = it }, Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.personal_label)) },
-                placeholder = { Text(if (type == FieldType.TEXT) stringResource(R.string.personal_label_example) else type.label) },
+                placeholder = { Text(if (type == FieldType.TEXT) stringResource(R.string.personal_label_example) else stringResource(fieldTypeRes(type))) },
                 singleLine = true,
                 isError = FieldProblem.LABEL_MISSING in problems,
                 supportingText = if (FieldProblem.LABEL_MISSING in problems) {

@@ -46,8 +46,9 @@ import com.stashista.core.model.Load
 import com.stashista.core.model.MainTab
 import com.stashista.core.model.PlainImport
 import com.stashista.core.model.ThemeMode
+import com.stashista.core.ui.AppLanguage
 import com.stashista.core.ui.ErrorState
-import com.stashista.core.ui.failureText
+import com.stashista.core.ui.failureRes
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.BoxDivider
 import com.stashista.core.ui.shell.BoxRow
@@ -139,7 +140,7 @@ fun SettingsScreen(
     }
 }
 
-private enum class Sheet { TEXT_SIZE, PER_ROW, START, NUMBERS }
+private enum class Sheet { LANGUAGE, TEXT_SIZE, PER_ROW, START, NUMBERS }
 
 /** One row of the main list; [title] and [words] are what the search looks in. */
 private class Entry(val title: String, val words: String = "", val row: @Composable () -> Unit)
@@ -169,10 +170,16 @@ internal fun SettingsContent(
         ThemeMode.LIGHT -> false
     }
     val appName = stringResource(UiR.string.app_name)
+    val context = LocalContext.current
+    val language = AppLanguage.chosen(context)
 
     val start = stringResource(R.string.settings_start, appName)
     val sections = listOf(
         R.string.settings_see to listOf(
+            link(
+                R.string.settings_language, StashistaIcons.Device, second = stringResource(languageName(language)),
+                words = R.string.settings_words_language,
+            ) { sheet = Sheet.LANGUAGE },
             link(R.string.settings_text_size, StashistaIcons.TextSize, value = stringResource(textSizeName(textSizeOf(settings.textScale)))) {
                 sheet = Sheet.TEXT_SIZE
             },
@@ -264,6 +271,19 @@ internal fun SettingsContent(
 
     val close = { sheet = null }
     when (sheet) {
+        Sheet.LANGUAGE -> AppSheet(stringResource(R.string.settings_language), close) {
+            (listOf<String?>(null) + AppLanguage.TAGS).forEach { tag ->
+                SheetChoice(
+                    stringResource(languageName(tag)),
+                    {
+                        close()
+                        actions.change { it.copy(language = tag) }
+                        AppLanguage.set(context, tag)
+                    },
+                    selected = language == tag,
+                )
+            }
+        }
         Sheet.TEXT_SIZE -> AppSheet(stringResource(R.string.settings_text_size), close) {
             RowBox(Modifier.padding(bottom = Spacing.s)) {
                 Column(Modifier.padding(Spacing.m)) {
@@ -374,6 +394,13 @@ private fun Numbers(stats: LibraryStats) {
     }
 }
 
+private fun languageName(tag: String?) = when (tag) {
+    "en" -> R.string.settings_language_en
+    "hi" -> R.string.settings_language_hi
+    "mr" -> R.string.settings_language_mr
+    else -> R.string.settings_language_phone
+}
+
 private fun textSizeName(scale: Float) = when (scale) {
     1f -> R.string.settings_text_normal
     textScales[1] -> R.string.settings_text_big
@@ -398,6 +425,6 @@ internal fun noticeText(r: Resources, notice: SettingsNotice): String = when (no
     is SettingsNotice.RecheckDone ->
         if (notice.fixed == 0) r.getString(R.string.settings_notice_recheck_ok)
         else r.getQuantityString(R.plurals.settings_notice_recheck_fixed, notice.fixed, notice.fixed)
-    is SettingsNotice.RecheckFailed -> r.getString(R.string.settings_notice_recheck_failed, failureText(notice.reason))
-    SettingsNotice.SaveFailed -> failureText(com.stashista.core.model.Failure.STORAGE)
+    is SettingsNotice.RecheckFailed -> r.getString(R.string.settings_notice_recheck_failed, r.getString(failureRes(notice.reason)))
+    SettingsNotice.SaveFailed -> r.getString(failureRes(com.stashista.core.model.Failure.STORAGE))
 }

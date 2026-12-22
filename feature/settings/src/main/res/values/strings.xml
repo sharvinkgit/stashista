@@ -5,7 +5,7 @@
 
     <string name="settings_treasure">Your nest</string>
     <string name="settings_treasure_counting">Counting…</string>
-    <string name="settings_treasure_counts">%1$s, %2$s, %3$s</string>
+    <string name="settings_treasure_counts" translatable="false">%1$s, %2$s, %3$s</string>
     <plurals name="settings_videos">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
@@ -26,9 +26,15 @@
     <string name="settings_stat_pending">Waiting to be read</string>
     <string name="settings_stat_cart">In cart</string>
     <string name="settings_stat_orders">Orders</string>
-    <string name="settings_stat_spoken">%1$s: %2$d</string>
+    <string name="settings_stat_spoken" translatable="false">%1$s: %2$d</string>
 
     <string name="settings_see">Easier to see</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_phone">Same as the phone</string>
+    <string name="settings_language_en" translatable="false">English</string>
+    <string name="settings_language_hi" translatable="false">हिन्दी</string>
+    <string name="settings_language_mr" translatable="false">मराठी</string>
+    <string name="settings_words_language" translatable="false">language भाषा</string>
     <string name="settings_text_size">Text size</string>
     <string name="settings_text_normal">Normal</string>
     <string name="settings_text_big">Big</string>
@@ -265,7 +271,7 @@
     <string name="ai_test_offline">No internet connection.</string>
     <string name="ai_test_provider">The provider had a problem. Try again later.</string>
     <string name="ai_key_default">Key %1$d</string>
-    <string name="ai_job_choice">%1$s: %2$s</string>
+    <string name="ai_job_choice" translatable="false">%1$s: %2$s</string>
     <string name="ai_add_test">Test</string>
     <string name="ai_testing_entered">Testing the entered key…</string>
     <string name="ai_testing_saved">Testing the saved key…</string>

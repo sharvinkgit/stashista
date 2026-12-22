@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="links_title">लिंक अंदर लाएँ या बाहर भेजें</string>
+    <string name="links_words">बुकमार्क ब्राउज़र Chrome Firefox टेबल CSV HTML फ़ाइल नया फ़ोन bookmarks export import</string>
+    <string name="links_export">बाहर भेजें</string>
+    <string name="links_export_warning">फ़ाइल पर कोई ताला नहीं है। जिसके पास यह हो, वह आपके लिंक पढ़ सकता है।</string>
+    <plurals name="links_export_count">
+        <item quantity="one">%d वेब लिंक नाम और टैग के साथ फ़ाइल में होगा।</item>
+        <item quantity="other">%d वेब लिंक नाम और टैग के साथ फ़ाइल में होंगे।</item>
+    </plurals>
+    <plurals name="links_left_out">
+        <item quantity="one">%d चीज़ छोड़ी गई क्योंकि वह वेब लिंक नहीं है।</item>
+        <item quantity="other">%d चीज़ें छोड़ी गईं क्योंकि वे वेब लिंक नहीं हैं।</item>
+    </plurals>
+    <plurals name="links_private">
+        <item quantity="one">%d पते में कोई निजी कोड हो सकता है। फ़ाइल दूसरों को न दें:</item>
+        <item quantity="other">%d पतों में कोई निजी कोड हो सकता है। फ़ाइल दूसरों को न दें:</item>
+    </plurals>
+    <string name="links_more">और %d</string>
+    <string name="links_save_html">बुकमार्क फ़ाइल बनाकर सेव करें</string>
+    <string name="links_save_csv">टेबल (CSV) बनाकर सेव करें</string>
+    <string name="links_saved">फ़ाइल सेव हो गई</string>
+    <string name="links_save_failed">फ़ाइल सेव नहीं हो सकी। दूसरी जगह चुनें।</string>
+    <string name="links_import">अंदर लाएँ</string>
+    <string name="links_import_hint">अपने ब्राउज़र की बुकमार्क फ़ाइल या टेबल (CSV) चुनें। 5 MB और 5,000 लिंक तक। कुछ भी जुड़ने से पहले आप देख लेंगे कि उसमें क्या है।</string>
+    <string name="links_choose">फ़ाइल चुनें</string>
+    <string name="links_reading">फ़ाइल पढ़ी जा रही है…</string>
+    <string name="links_nothing_yet">अभी कुछ नहीं जुड़ा। फ़ाइल में यह है।</string>
+    <string name="links_new">नए लिंक: %d</string>
+    <string name="links_already">पहले से सेव या दो बार लिखे: %d</string>
+    <string name="links_refused">नहीं लिए, वेब लिंक नहीं हैं: %d</string>
+    <string name="links_add">नए लिंक जोड़ें</string>
+    <string name="links_adding">लिंक जुड़ रहे हैं: %2$d में से %1$d</string>
+    <string name="links_adding_hint">आप यह पेज छोड़ सकते हैं। काम पूरा होने तक ऐप खुला रखें।</string>
+    <string name="links_done">जुड़े: %d। उनके पेज एक-एक करके पढ़े जाते हैं, इसलिए नाम और तस्वीर आने में थोड़ा समय लग सकता है।</string>
+    <string name="links_failed">नहीं जुड़ सके: %d</string>
+    <string name="links_error_large">यह फ़ाइल बहुत बड़ी है। सीमा 5 MB और 5,000 लिंक है।</string>
+    <string name="links_error_damaged">यह फ़ाइल खराब है।</string>
+    <string name="links_error_nothing">इस फ़ाइल में कोई लिंक नहीं मिला।</string>
+    <string name="links_error_read">फ़ाइल पढ़ी नहीं जा सकी।</string>
+</resources>

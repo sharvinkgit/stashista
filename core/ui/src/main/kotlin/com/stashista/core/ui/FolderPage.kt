@@ -1,5 +1,6 @@
 package com.stashista.core.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -368,8 +369,9 @@ fun Breadcrumb(path: String, onOpen: (String?) -> Unit, modifier: Modifier = Mod
     LaunchedEffect(path) { scroll.scrollTo(scroll.maxValue) }
     val parts = path.split('/')
     Row(modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-        TextButton({ onOpen(null) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text("Folders", maxLines = 1) }
-        parts.forEachIndexed { i, name ->
+        TextButton({ onOpen(null) }, Modifier.defaultMinSize(minHeight = Spacing.touchTarget)) { Text(stringResource(R.string.browse_folders), maxLines = 1) }
+        parts.forEachIndexed { i, part ->
+            val name = shownFolderName(parts.take(i + 1).joinToString("/"), part)
             Icon(StashistaIcons.ChevronRight, null, Modifier.size(16.dp), tint = colors.text2)
             if (i == parts.lastIndex) {
                 Text(name, Modifier.padding(horizontal = Spacing.s).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = colors.text, maxLines = 1)

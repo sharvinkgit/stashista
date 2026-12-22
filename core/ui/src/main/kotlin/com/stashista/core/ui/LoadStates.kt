@@ -1,5 +1,6 @@
 package com.stashista.core.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,9 +62,10 @@ fun LoadingBlocks(modifier: Modifier = Modifier, delayMillis: Long = 150) {
         }
     }
     val colors = StashistaTheme.colors
+    val loading = stringResource(R.string.state_loading)
     AnimatedVisibility(shown, modifier) {
         Column(
-            Modifier.fillMaxWidth().padding(Spacing.screenEdge).semantics { contentDescription = "Loading" },
+            Modifier.fillMaxWidth().padding(Spacing.screenEdge).semantics { contentDescription = loading },
             verticalArrangement = Arrangement.spacedBy(Spacing.gridGap),
         ) {
             repeat(2) {
@@ -96,5 +98,5 @@ fun ErrorState(
     reason: Failure,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    retryLabel: String = "Try again",
+    retryLabel: String = stringResource(R.string.state_retry),
 ) = StateMessage(title, failureText(reason), modifier.fillMaxSize(), retryLabel, onRetry, announce = true)

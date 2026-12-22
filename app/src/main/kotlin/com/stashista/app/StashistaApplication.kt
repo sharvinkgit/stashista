@@ -1,9 +1,13 @@
 package com.stashista.app
 
 import android.app.Application
+import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.res.Resources
+import android.os.Build
 import android.os.StrictMode
 import com.stashista.core.model.SafeLog
+import com.stashista.core.ui.AppLanguage
 
 class StashistaApplication : Application() {
     lateinit var container: AppContainer
@@ -12,6 +16,23 @@ class StashistaApplication : Application() {
     /** The saved data is newer than this app: there is no [container], only the screen that says to update. */
     var newerData = false
         private set
+
+    /** The language choice is read here, before the debug rules below forbid disk reads. */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        AppLanguage.wrap(base)
+    }
+
+    private var localized: Pair<String, Resources>? = null
+
+    /** Below Android 13, words asked of the app itself (toasts, workers) follow the chosen language, also after a change. */
+    override fun getResources(): Resources {
+        val own = super.getResources()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return own
+        val tag = AppLanguage.chosen(baseContext) ?: return own
+        localized?.let { if (it.first == tag) return it.second }
+        return AppLanguage.wrap(baseContext).resources.also { localized = tag to it }
+    }
 
     override fun onCreate() {
         super.onCreate()

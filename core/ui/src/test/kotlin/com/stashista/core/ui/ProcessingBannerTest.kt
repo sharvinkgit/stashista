@@ -64,7 +64,7 @@ class ProcessingBannerTest {
 
     @Test fun stoppedUsesTheFailureText() {
         show(ProcessingState(notice = ProcessingNotice.Stopped(1, Failure.OFFLINE)))
-        rule.onNodeWithText("Processing stopped: " + failureText(Failure.OFFLINE)).assertExists()
+        rule.onNodeWithText("Processing stopped: " + org.robolectric.RuntimeEnvironment.getApplication().getString(failureRes(Failure.OFFLINE))).assertExists()
     }
 
     @Test fun aNoticeTimesOutAfter4500ms() {

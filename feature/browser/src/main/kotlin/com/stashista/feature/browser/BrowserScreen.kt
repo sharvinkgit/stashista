@@ -1,5 +1,6 @@
 package com.stashista.feature.browser
 
+import com.stashista.core.ui.shownLabel
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -106,7 +107,7 @@ import com.stashista.core.model.AppServices
 import com.stashista.core.model.HistoryEntry
 import com.stashista.core.ui.SecureFlag
 import com.stashista.core.ui.SecureWindow
-import com.stashista.core.ui.failureText
+import com.stashista.core.ui.failureRes
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.BoxDivider
 import com.stashista.core.ui.shell.IconTouch
@@ -380,7 +381,7 @@ private fun noticeText(context: Context, n: BrowserNotice): String = when (n) {
     BrowserNotice.DownloadBad -> context.getString(R.string.browser_download_bad)
     BrowserNotice.NoFilePicker -> context.getString(R.string.browser_no_picker)
     BrowserNotice.PageCrashed -> context.getString(R.string.browser_page_crashed)
-    is BrowserNotice.Problem -> failureText(n.reason)
+    is BrowserNotice.Problem -> context.getString(failureRes(n.reason))
 }
 
 /**
@@ -407,7 +408,7 @@ internal fun FillPreviewDialog(preview: FillPreview, onTick: (Int, Boolean) -> U
                 ) {
                     Checkbox(item.ticked, null)
                     Column(Modifier.weight(1f).padding(start = Spacing.s)) {
-                        Text(item.detailLabel, style = MaterialTheme.typography.labelLarge, color = colors.text, fontWeight = FontWeight.SemiBold)
+                        Text(shownLabel(item.detailLabel), style = MaterialTheme.typography.labelLarge, color = colors.text, fontWeight = FontWeight.SemiBold)
                         Text(item.value, style = MaterialTheme.typography.bodyMedium, color = colors.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Text(
                             stringResource(R.string.browser_fill_field, item.pageLabel),

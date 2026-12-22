@@ -20,7 +20,7 @@
     <string name="links_more">and %d more</string>
     <string name="links_save_html">Save as bookmarks file</string>
     <string name="links_save_csv">Save as table (CSV)</string>
-    <string name="links_file_name">my-links</string>
+    <string name="links_file_name" translatable="false">my-links</string>
     <string name="links_saved">File saved</string>
     <string name="links_save_failed">The file could not be saved. Try another place.</string>
 

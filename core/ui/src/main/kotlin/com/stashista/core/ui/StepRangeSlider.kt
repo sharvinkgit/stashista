@@ -1,5 +1,6 @@
 package com.stashista.core.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -207,10 +208,20 @@ fun StepRangeSlider(
             haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
         }
     }
-    val names = if (kind == RangeKind.PRICE) "Lowest price" to "Highest price" else "Fewest followers" to "Most followers"
+    val names = if (kind == RangeKind.PRICE) {
+        stringResource(R.string.range_low_price) to stringResource(R.string.range_high_price)
+    } else {
+        stringResource(R.string.range_low_followers) to stringResource(R.string.range_high_followers)
+    }
 
     // Material's own thumb semantics speak a raw number and cannot be overridden from the thumb, so the slider is
     // hidden from TalkBack and two empty boxes over the handles carry the name, value and actions instead.
+    val words_range_up = stringResource(R.string.range_up)
+    val words_range_down = stringResource(R.string.range_down)
+    val words_range_up_big = stringResource(R.string.range_up_big)
+    val words_range_down_big = stringResource(R.string.range_down_big)
+    val words_range_reset = stringResource(R.string.range_reset)
+
     @Composable
     fun Speaker(name: String, index: Int, by: (Int) -> Unit) {
         Box(
@@ -220,11 +231,11 @@ fun StepRangeSlider(
                 progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..last.toFloat(), last - 1)
                 setProgress { by(it.roundToInt() - index); true }
                 customActions = listOf(
-                    CustomAccessibilityAction("Move up one stop") { by(1); true },
-                    CustomAccessibilityAction("Move down one stop") { by(-1); true },
-                    CustomAccessibilityAction("Move by five steps up") { by(BIG_STEP); true },
-                    CustomAccessibilityAction("Move by five steps down") { by(-BIG_STEP); true },
-                    CustomAccessibilityAction("Reset") { onReset(); true },
+                    CustomAccessibilityAction(words_range_up) { by(1); true },
+                    CustomAccessibilityAction(words_range_down) { by(-1); true },
+                    CustomAccessibilityAction(words_range_up_big) { by(BIG_STEP); true },
+                    CustomAccessibilityAction(words_range_down_big) { by(-BIG_STEP); true },
+                    CustomAccessibilityAction(words_range_reset) { onReset(); true },
                 )
             },
         )
