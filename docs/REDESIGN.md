@@ -44,6 +44,19 @@ Work starts with the proposal. An answer that differs changes only the task name
 
 ---
 
+### Answers (user, 22 Dec 2026): these replace the proposals above
+
+1. **AI for testers:** keys are built into the app and it switches to the next one on an error or a reached limit (T5-30). One account per AI
+   company, never several accounts at one company to get around its limits. Keys come from `~/.stashista/ai-keys.properties` at build time,
+   outside the repo, like the signing key. The user knows that anyone can extract keys from an APK. No AI account may have billing on.
+   Each phone gets a daily AI limit. A user's own key is still supported and is used first.
+2. **No login.** A profile is only a name (and picture) kept on the phone. No Log in, Log out, Saved online or Delete my account.
+3. **No ads** and no ad spaces.
+4. **Name:** a new short Marathi word, easy to spell: **Potli** (a small pouch for precious things). It replaces "Theva" in every visible text;
+   keep it in one string resource. The tree logo, application id, signing key and web address stay.
+5. to 7. (colours, saved files, Hindi and Marathi): as proposed.
+8. **Phases:** 5 and 6 are one phase, **final**, on branch `phase/final`. Task numbers stay. One merge into develop at the end, then a signed APK.
+
 ## 2. Look: tokens
 
 Code names stay `Stashista…` (theme, icons, package). Only text people see changes. Renaming classes would touch every file for no gain.
