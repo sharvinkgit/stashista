@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Link Nest">
+<meta property="og:description" content="Someone shared a link with you.">
+<title>Link Nest</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/l.css">
+<script src="/l.js" defer></script>
+</head>
+<body>
+<header>
+  <img src="/logo.png" alt="" width="48" height="48">
+  <span>Link Nest</span>
+</header>
+<main>
+  <p id="message" role="status">Reading the link…</p>
+  <noscript><p>This page needs JavaScript to read the link.</p></noscript>
+  <section id="link" hidden>
+    <h1 id="title" dir="auto">A shared link</h1>
+    <p id="description" dir="auto"></p>
+    <div class="target">
+      <p class="small">This link goes to</p>
+      <p id="host"></p>
+      <details>
+        <summary>Show the full address</summary>
+        <p id="address"></p>
+      </details>
+    </div>
+    <p id="local" class="warning" hidden><strong>Be careful.</strong> This address is on your own device or your own network, not on the internet. Open it only if you know what it is.</p>
+    <p class="small">Someone shared this link. Link Nest has not checked it.</p>
+    <a id="open" class="button main" rel="noopener noreferrer nofollow">Open the link</a>
+  </section>
+  <section id="app" hidden>
+    <a id="open-app" class="button">Open in Link Nest</a>
+    <p class="small">For Android phones with the Link Nest app.</p>
+  </section>
+</main>
+</body>
+</html>

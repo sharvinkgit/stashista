@@ -514,7 +514,7 @@ First start (T5-20) asks about AI: companies named one by one, with `consentNote
 | T6-02 | core:share | `.stashista` files, staging, planner (P4-03). Things that are not web links are left out and counted | T6-01 | opus | as PHASE4_DESIGN 6 |
 | T6-03 | feature:profiles | Collections, share page, link and file previews (P4-08) in Theva look | T6-02 | sonnet +review | `PreviewLoadsNothingTest`, `ImportPreviewTest`; 3 × S |
 | T6-04 | feature:videos, then feature:folders | Join, separate, "Same creator?", creator websites; Folders menu: Share all, New collection, My and Received collections (P4-09) | – | sonnet | question answered once |
-| T6-05 | web repo | Link page in Theva look, `assetlinks.json` (P4-10) | T6-01 | opus | golden file in the browser |
+| T6-05 | `website/` (built, not online yet: `website/README.md`) | Link page in Theva look, `assetlinks.json` (P4-10) | T6-01 | opus | golden file in the browser |
 | T6-06 | core:domain | AI gives creator and shop range (P4-13b) | – | sonnet +review | as PHASE4_DESIGN 15 |
 | T6-07 | core:model | Names strip hidden characters in every folder source (P3-03 follow-up); look-alike hosts decided | – | haiku | `FolderNormalizerTest` |
 | T6-08 | core:data | `BackupContent` for every table and version 2 column, removed links too; write gate; `ShredTarget` (P5-01) | – | sonnet +review | `BackupContentTest`, `BackupMergeTest` |
