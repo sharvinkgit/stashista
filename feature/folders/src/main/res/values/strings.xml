@@ -8,7 +8,6 @@
     <string name="folders_new_collection">New collection</string>
     <string name="folders_my_collections">My collections</string>
     <string name="folders_received_collections">Received collections</string>
-    <string name="folders_back">Back</string>
     <string name="folders_sorting">Sorting %1$d of %2$d links</string>
 
     <string name="folders_notice_created">Created “%1$s”</string>
@@ -39,7 +38,6 @@
     <string name="folders_move_confirm">Move</string>
     <string name="folders_move_top">Move to the top level</string>
     <string name="folders_cancel">Cancel</string>
-    <string name="folders_error">Links could not be loaded.</string>
 
     <string name="folders_menu">Folder menu</string>
     <string name="folders_menu_organize">Organize / Tidy up</string>
