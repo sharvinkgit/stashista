@@ -8,10 +8,8 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -35,10 +33,6 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
  */
 object Motion {
     const val PRESS = 100
-    const val MENU_IN = 200
-    const val MENU_OUT = 150
-    const val PANEL_IN = 250
-    const val PANEL_OUT = 200
     const val TAB = 200
     const val FOLDER = 300
     const val FILTER_OUT = 150
@@ -65,7 +59,6 @@ object Motion {
     val SheetRise = 12.dp
 
     val Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-    val MenuRise = 6.dp
     val FolderShift = 30.dp
     val FilterShift = 12.dp
 
@@ -77,29 +70,6 @@ object Motion {
 
     /** Press, switch and select: a short linear colour change, kept with reduced motion because nothing moves. */
     fun <T> press(): FiniteAnimationSpec<T> = tween(PRESS, easing = LinearEasing)
-
-    @Composable
-    fun menuEnter(): EnterTransition {
-        if (LocalReduceMotion.current) return EnterTransition.None
-        val rise = MenuRise.px()
-        return fadeIn(tween(MENU_IN, easing = Easing)) + slideInVertically(tween(MENU_IN, easing = Easing)) { rise }
-    }
-
-    @Composable
-    @ReadOnlyComposable
-    fun menuExit(): ExitTransition =
-        if (LocalReduceMotion.current) ExitTransition.None else fadeOut(tween(MENU_OUT, easing = Easing))
-
-    /** Price panel and model section: height. */
-    @Composable
-    @ReadOnlyComposable
-    fun panelEnter(): EnterTransition =
-        if (LocalReduceMotion.current) EnterTransition.None else expandVertically(tween(PANEL_IN, easing = Easing))
-
-    @Composable
-    @ReadOnlyComposable
-    fun panelExit(): ExitTransition =
-        if (LocalReduceMotion.current) ExitTransition.None else shrinkVertically(tween(PANEL_OUT, easing = Easing))
 
     /** Changing tab: fade through, the old screen leaves before the new one arrives. */
     @Composable

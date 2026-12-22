@@ -433,18 +433,3 @@ fun folderPageActionsFor(abilities: Set<SourceAbility>): List<FolderPageAction> 
     if (SourceAbility.ORGANIZE in abilities) { add(FolderPageAction.ORGANIZE); add(FolderPageAction.SEND_TO_AI) }
     if (SourceAbility.EDIT_FOLDERS in abilities) { add(FolderPageAction.NEW_SUBFOLDER); add(FolderPageAction.RENAME); add(FolderPageAction.DELETE) }
 }
-
-@Composable
-fun FolderPageMenu(abilities: Set<SourceAbility>, onAction: (FolderPageAction) -> Unit, modifier: Modifier = Modifier) {
-    val items = folderPageActionsFor(abilities)
-    if (items.isEmpty()) return
-    var open by remember { mutableStateOf(false) }
-    Box(modifier) {
-        IconButton({ open = true }, Modifier.size(Spacing.touchTarget)) { Icon(StashistaIcons.More, "Folder menu", tint = StashistaTheme.colors.text) }
-        DropdownMenu(open, { open = false }, shape = StashistaTheme.shapes.menu) {
-            ScaledText {
-                items.forEach { a -> MenuTextRow(a.label, a == FolderPageAction.DELETE) { open = false; onAction(a) } }
-            }
-        }
-    }
-}
