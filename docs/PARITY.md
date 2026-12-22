@@ -17,6 +17,10 @@ are tracked as tasks in [PLAN.md](PLAN.md).
 - *Status*: `todo`, `doing`, `done`, `dropped (user agreed)`.
 - Old text says "vault", new text says "stash". Regular has no decorative emoji; Girly may keep the old playful text.
 
+**Theva redesign (22 Dec 2026, user decision):** [REDESIGN.md](REDESIGN.md) section 3 gives every feature its new place. No row is dropped, except what the user
+agrees to in its section 1 (L04 and the palettes). Rows whose behaviour changes on purpose: E03 (Remove can be undone), F01 (Home shows prices), F02, F04, F12, F15, F19, D30, L03.
+Owners such as `P5-06` or `P4-11` now mean the T5 or T6 task that names them there. Each task updates its rows when it is built.
+
 ## A. Entry points and saving
 
 | ID | Feature / behaviour | Source | Module | Test | Status |
