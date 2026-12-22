@@ -2,13 +2,17 @@ package com.stashista.app
 
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -18,11 +22,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.AppSettings
+import com.stashista.core.model.Failure
+import com.stashista.core.model.ItemDraft
+import com.stashista.core.model.LinkKind
 import com.stashista.core.model.SafeLog
 import com.stashista.core.model.SaveExtras
-import com.stashista.core.model.SaveRequest
 import com.stashista.core.model.SaveResult
 import com.stashista.core.model.SaveSource
+import com.stashista.core.model.ShareConfig
 import com.stashista.core.model.SiteNames
 import com.stashista.core.model.UrlUtils
 import com.stashista.core.model.shelf.Detected
@@ -34,6 +41,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import com.stashista.feature.add.R as AddR
 
 /**
  * The small card over the other app after Share (REDESIGN 4.7, SECURITY_PLAN 7). What arrives is untrusted: only the text
@@ -43,7 +52,7 @@ import kotlinx.coroutines.launch
 class ShareCardActivity : ComponentActivity() {
     private val app get() = application as StashistaApplication
     private val model by viewModels<ShareCardModel> {
-        viewModelFactory { initializer { ShareCardModel(app.container.services, app.container.scope) } }
+        viewModelFactory { initializer { ShareCardModel(app.container.services, app.container.scope, app.container.incoming) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,11 +74,26 @@ class ShareCardActivity : ComponentActivity() {
             val share = model.share ?: return@setContent
             // Nothing is drawn before the settings are read, so the wrong theme never flashes.
             if (settings == null && share.step == ShareStep.SAVING) return@setContent
+            if (share.step == ShareStep.OPEN) {
+                LaunchedEffect(share) { openPreview(share.url) }
+                return@setContent
+            }
             val look = settings ?: AppSettings()
             StashistaTheme(look.isDark(), look.textScale, look.itemsPerRow, look.reduceMotion) {
-                ShareCardScreen(share, cardIsLocked(settings), model::toggle, onClose = ::finish)
+                ShareCardScreen(
+                    share, cardIsLocked(settings), model::toggle,
+                    // Not while it is saving: the right to read a shared file ends with this screen.
+                    onClose = { if (model.share?.step != ShareStep.SAVING) finish() },
+                    app.container.incoming.extras, onAnswer = { keep -> app.container.incoming.answer(keep); finish() },
+                )
             }
         }
+    }
+
+    /** One of our own links was shared: its preview is in the app. A new intent of ours, with the checked payload only. */
+    private fun openPreview(payload: String) {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ShareConfig.LINK_PREFIX + payload), this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -92,7 +116,7 @@ class ShareCardActivity : ComponentActivity() {
 /** T6-13: the one place that decides if the card may show names and tags. Unknown settings count as locked. */
 internal fun cardIsLocked(settings: AppSettings?): Boolean = settings?.appLock != false
 
-internal enum class ShareStep { SAVING, SAVED, HAVE, NO_LINK, FAILED, UPDATE }
+internal enum class ShareStep { SAVING, SAVED, HAVE, NO_LINK, FAILED, UPDATE, OPEN }
 
 /** One share. A new share is a new object, so a slow earlier one can never change what the card shows now. */
 internal class Share(step: ShareStep = ShareStep.SAVING) {
@@ -103,14 +127,21 @@ internal class Share(step: ShareStep = ShareStep.SAVING) {
     var tags by mutableStateOf(emptyList<String>())
     var chosen by mutableStateOf(emptySet<String>())
 
-    /** What was saved, for [ShareCardModel.keepTags]. */
+    /** The words for FAILED. */
+    var problem by mutableIntStateOf(R.string.incoming_failed)
+
+    /** What was saved, for [ShareCardModel.keepTags]; for OPEN the payload. */
     @Volatile var url = ""
     @Volatile var since = 0L
     var tagsKept = false
 }
 
 /** [scope] is the app's: closing or rotating the card never stops a save. */
-internal class ShareCardModel(private val services: AppServices, private val scope: CoroutineScope) : ViewModel() {
+internal class ShareCardModel(
+    private val services: AppServices,
+    private val scope: CoroutineScope,
+    private val box: IncomingBox,
+) : ViewModel() {
     var share by mutableStateOf<Share?>(null)
         private set
 
@@ -132,12 +163,60 @@ internal class ShareCardModel(private val services: AppServices, private val sco
         }
     }
 
-    private suspend fun save(share: Share, intent: Intent?): ShareStep {
-        val incoming = IncomingIntentParser.parse(intent) as? Incoming.SaveUrl
-        if (incoming == null || incoming.source != SaveSource.SHARE) return ShareStep.NO_LINK
+    private suspend fun save(share: Share, intent: Intent?): ShareStep = when (val incoming = IncomingIntentParser.parse(intent)) {
+        is Incoming.SaveUrl -> if (incoming.source == SaveSource.SHARE) saveLink(share, incoming) else ShareStep.NO_LINK
+        is Incoming.KeepFile -> keepFile(share, incoming.source)
+        is Incoming.PreviewLink -> {
+            share.url = incoming.payload
+            ShareStep.OPEN
+        }
+        is Incoming.PreviewFile, Incoming.NoLink, Incoming.Ignore -> ShareStep.NO_LINK
+    }
+
+    /** A picture or PDF: the app keeps its own copy. The name and type come from the other app, so they are looked at once it is here. */
+    private suspend fun keepFile(share: Share, source: String): ShareStep {
+        share.problem = AddR.string.add_save_failed
+        if (!box.files.admit()) {
+            share.problem = R.string.card_many_files
+            return ShareStep.FAILED
+        }
+        // The database answers only after an erase that was cut off is finished; a copy made earlier would be erased with the old files.
+        withTimeoutOrNull(MAX_WAIT_MS) { services.settings.settings.filterNotNull().first() } ?: return ShareStep.FAILED
+        share.since = System.currentTimeMillis()
+        val result = services.pipeline.saveItem(ItemDraft(LinkKind.FILE, title = "", detail = "", tags = emptyList(), fileSource = source))
+        val id = when (result) {
+            is SaveResult.Saved -> result.linkId
+            is SaveResult.AlreadySaved -> result.linkId
+            else -> {
+                when ((result as? SaveResult.Failed)?.reason) {
+                    Failure.TOO_LARGE -> share.problem = AddR.string.add_too_large
+                    Failure.STORAGE_FULL -> share.problem = AddR.string.add_no_room
+                    else -> Unit
+                }
+                return ShareStep.FAILED
+            }
+        }
+        val row = services.links.get(id) ?: return ShareStep.FAILED
+        if (result is SaveResult.Saved && !isPictureOrPdf(row.title)) {
+            services.pipeline.cancel(row.url, share.since)
+            share.problem = R.string.card_wrong_file
+            return ShareStep.FAILED
+        }
+        share.url = row.url
+        share.name = row.title
+        return if (result is SaveResult.Saved) ShareStep.SAVED else ShareStep.HAVE
+    }
+
+    /** By the ending, which decides how the file opens later. One that Android does not know opens nothing. */
+    private fun isPictureOrPdf(name: String): Boolean {
+        val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase()) ?: return true
+        return type.startsWith("image/") || type == "application/pdf"
+    }
+
+    private suspend fun saveLink(share: Share, incoming: Incoming.SaveUrl): ShareStep {
         share.url = incoming.url
         share.since = System.currentTimeMillis()
-        val result = services.pipeline.submit(SaveRequest(incoming.url, incoming.source, incoming.title))
+        val result = box.submit(incoming, share.since)
         val link = SmartInput.detect(incoming.url).firstOrNull() as? Detected.Link
         share.shelf = link?.shelf ?: Shelf.OTHERS
         share.links = incoming.links
@@ -184,5 +263,9 @@ internal class ShareCardModel(private val services: AppServices, private val sco
                 SafeLog.w("share", "tags not written")
             }
         }
+    }
+
+    private companion object {
+        const val MAX_WAIT_MS = 15_000L
     }
 }

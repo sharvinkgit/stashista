@@ -1,6 +1,7 @@
 package com.stashista.app
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.stashista.core.data.AppFileKeeper
@@ -63,7 +64,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * first use, on its own threads. [scope] belongs to the app and lives as long as the process.
  *
  * shortcut: backup and shred are not wired; they stay the in-memory fakes from `:core:model` test fixtures, and each task
- * that builds one swaps it in below. Sending says it is not available ([NotReadySender]).
+ * that builds one swaps it in below.
  */
 class AppContainer(
     context: Context,
@@ -105,8 +106,7 @@ class AppContainer(
     private val planner = DefaultSharePlanner(
         sources, profiles, settings,
         outDir = { File(appContext.cacheDir, "share_out") },
-        // shortcut: no FileProvider before T6-12, and [NotReadySender] never opens this address.
-        toContentUri = { "content://${appContext.packageName}.share/${it.name}" },
+        toContentUri = { FileProvider.getUriForFile(appContext, shareAuthority(appContext), it).toString() },
         photos = { photosDir },
     )
 
@@ -164,10 +164,13 @@ class AppContainer(
         profiles = profiles,
         sharing = planner,
         imports = inbox,
-        sender = NotReadySender(appContext),
+        sender = AndroidShareSender(appContext, files),
         photos = AndroidPhotoSanitizer(appContext, { photosDir }),
         linkCodec = DefaultLinkPayloadCodec(),
     )
+
+    /** Links and files from other apps. */
+    val incoming = IncomingBox(appContext, scope, services.pipeline)
 
     private val started = AtomicBoolean()
 

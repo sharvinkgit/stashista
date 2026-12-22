@@ -114,6 +114,13 @@ class FakeShareSender(override var hasWhatsApp: Boolean = true) : ShareSender {
         files += contentUri to target
         return result
     }
+
+    val kept = mutableListOf<String>()
+
+    override suspend fun sendKept(id: String): Outcome<Unit> {
+        kept += id
+        return result
+    }
 }
 
 /** Every step succeeds with [counts], unless [error] is set. */
