@@ -36,5 +36,7 @@ include(
     ":feature:browser",
     ":feature:cart",
     ":feature:settings",
-    ":feature:onboarding",
+    ":feature:videos",
+    ":feature:add",
+    ":feature:you",
 )
