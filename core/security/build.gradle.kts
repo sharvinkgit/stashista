@@ -15,11 +15,13 @@ dependencies {
     implementation(project(":core:model"))
     implementation(libs.coroutines.core)
 
+    testImplementation(testFixtures(project(":core:model")))
     testImplementation(libs.coroutines.test)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.junit)
 
     // SecretStoreTest needs the real Android Keystore, so it runs on an emulator or phone.
+    androidTestImplementation(testFixtures(project(":core:model")))
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -157,7 +157,7 @@ class SqliteBackupContent(
             return table(name, "SELECT ${columns.joinToString()} FROM $name WHERE $where ORDER BY $order", photo)
         }
 
-        val names = SqliteSettingsRepository.KNOWN.joinToString { "'$it'" }
+        val names = SqliteSettingsRepository.IN_BACKUP.joinToString { "'$it'" }
         d.rawQuery("SELECT name, value FROM settings WHERE name IN ($names) ORDER BY name", null).use { c ->
             while (c.moveToNext()) {
                 val row = row(c)
@@ -374,7 +374,7 @@ class SqliteBackupContent(
                 null,
             ).use { c -> while (c.moveToNext()) if (!c.isNull(0)) oldPhotos += c.getString(0) }
             CLEARED.forEach { d.delete(it, null, null) }
-            SqliteSettingsRepository.KNOWN.forEach { d.delete("settings", "name = ?", arrayOf(it)) }
+            SqliteSettingsRepository.IN_BACKUP.forEach { d.delete("settings", "name = ?", arrayOf(it)) }
         }
 
         private fun forgetStillUsed(d: SQLiteDatabase) {
@@ -521,7 +521,7 @@ class SqliteBackupContent(
         /** A merge only fills in what is not set here; a replace starts from an empty table. */
         private fun setting(d: SQLiteDatabase, o: JSONObject) {
             val name = o.getString("name")
-            if (name !in SqliteSettingsRepository.KNOWN || exists(d, "settings", "name = ?", name)) return
+            if (name !in SqliteSettingsRepository.IN_BACKUP || exists(d, "settings", "name = ?", name)) return
             val value = if (name == PHOTO_SETTING) newPhoto(o) ?: return else cleanLines(o.getString("value"))
             insert(d, "settings", values("name" to name, "value" to value))
         }

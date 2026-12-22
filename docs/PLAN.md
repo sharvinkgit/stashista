@@ -633,11 +633,13 @@ sealed interface BackupResult<out T> {
     data class Ok<out T>(val value: T) : BackupResult<T>
     data class Failed(val error: BackupError) : BackupResult<Nothing>
 }
-interface BackupService {                   // addresses are content:// strings from the system file picker
-    suspend fun export(target: String, password: CharArray): BackupResult<DataCounts>
+object BackupPassword { const val MIN_LENGTH = 10; fun isWeak(password: CharArray): Boolean }     // for the screen, before the file picker
+interface BackupService {                   // addresses are content:// strings from the system file picker; passwords are overwritten
+    suspend fun export(target: String, password: CharArray): BackupResult<DataCounts>   // Ok = read back and checked; sets AppSettings.lastBackupAt
     suspend fun check(source: String): BackupResult<String>                           // before the password; returns a token
     suspend fun preview(token: String, password: CharArray): BackupResult<DataCounts>   // what would be added
-    suspend fun import(token: String): BackupResult<DataCounts>
+    suspend fun import(token: String): BackupResult<DataCounts>                       // after a preview; merges
+    suspend fun discard(token: String)                                                // left before importing
 }
 class BackupContentException(val error: BackupError) : IOException(error.name)   // nothing was changed
 /** Implemented in :core:data, used by BackupService. Plain JSON, streamed; [read] and [replace] are one transaction each. */

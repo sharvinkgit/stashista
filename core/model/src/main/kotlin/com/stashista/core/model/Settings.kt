@@ -37,6 +37,7 @@ data class AppSettings(
     val videoSort: ShelfSort = ShelfSort.NEWEST,
     val language: String? = null, // language tag; null = same as the phone
     val aiCompanies: Set<String> = emptySet(), // AI companies the person said yes to by name
+    val lastBackupAt: Long? = null, // last backup that was written and read back; not itself part of a backup
 )
 
 /**
