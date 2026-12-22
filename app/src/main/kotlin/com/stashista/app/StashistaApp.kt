@@ -1,7 +1,6 @@
 package com.stashista.app
 
 import android.graphics.Color
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -25,8 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -41,6 +38,7 @@ import com.stashista.core.model.AppNavigator
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.AppSettings
 import com.stashista.core.model.FolderSourceRef
+import com.stashista.core.model.FolderSourceRefs
 import com.stashista.core.model.MainTab
 import com.stashista.core.model.SettingsGroup
 import com.stashista.core.model.ThemeMode
@@ -69,6 +67,11 @@ import com.stashista.feature.home.HomeRoute
 import com.stashista.feature.home.homeGraph
 import com.stashista.feature.products.ProductsRoute
 import com.stashista.feature.products.productsGraph
+import com.stashista.feature.profiles.EditProfileRoute
+import com.stashista.feature.profiles.ProfilesRoute
+import com.stashista.feature.profiles.ShareRoute
+import com.stashista.feature.profiles.SourceFoldersRoute
+import com.stashista.feature.profiles.profilesGraph
 import com.stashista.feature.settings.SettingsRoute
 import com.stashista.feature.settings.settingsGraph
 import com.stashista.feature.videos.VideoCreatorRoute
@@ -175,15 +178,12 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpen
     var addText by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    val context = LocalContext.current
-    val soon = stringResource(R.string.collections_not_ready)
     val navigator = remember(controller) {
         ControllerNavigator(
             controller,
             start,
             onAdd = { addText = it?.take(MAX_ADD_TEXT); adding = true },
             onEdit = { editing = it },
-            onNoPage = { Toast.makeText(context, soon, Toast.LENGTH_SHORT).show() },
         )
     }
     DisposableEffect(controller) {
@@ -230,6 +230,7 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpen
             youGraph(services, navigator)
             cartGraph(services, navigator)
             browserGraph(services, navigator)
+            profilesGraph(services, navigator)
         }
     }
     if (adding) {
@@ -243,13 +244,11 @@ private fun AppScaffold(services: AppServices, startTab: MainTab, setBrowserOpen
 
 private const val MAX_ADD_TEXT = 10_000
 
-/** shortcut: collections (profiles and sharing) have no page before T6-03; [onNoPage] says so. */
 internal class ControllerNavigator(
     private val controller: NavController,
     private val start: BarTab = BarTab.HOME,
     private val onAdd: (String?) -> Unit = {},
     private val onEdit: (Long) -> Unit = {},
-    private val onNoPage: () -> Unit = {},
 ) : AppNavigator {
     private fun page(route: Any) = controller.navigate(route) { launchSingleTop = true }
 
@@ -265,7 +264,7 @@ internal class ControllerNavigator(
         }
     }
     override fun openFolders(source: FolderSourceRef, path: String?) {
-        if (source != FolderSourceRef.Library) return onNoPage()
+        if (source != FolderSourceRef.Library) return page(SourceFoldersRoute(FolderSourceRefs.encode(source), path))
         if (path == null) openTab(MainTab.FOLDERS) else page(FolderPageRoute(path))
     }
     override fun openCreators(platform: String) {
@@ -283,9 +282,9 @@ internal class ControllerNavigator(
     override fun openCart() = page(CartRoute)
     override fun openOrders() = page(OrdersRoute)
     override fun openBrowser(url: String?, showHistory: Boolean) = page(BrowserRoute(url, showHistory))
-    override fun openProfiles(saved: Boolean) = onNoPage()
-    override fun editProfile(id: Long?) = onNoPage()
-    override fun openShare(ref: FolderSourceRef) = onNoPage()
+    override fun openProfiles(saved: Boolean) = page(ProfilesRoute(saved))
+    override fun editProfile(id: Long?) = page(EditProfileRoute(id))
+    override fun openShare(ref: FolderSourceRef) = page(ShareRoute(FolderSourceRefs.encode(ref)))
     override fun openSettings(group: SettingsGroup?) = page(SettingsRoute(personal = group == SettingsGroup.PERSONAL_DETAILS))
     override fun openAdd(text: String?) = onAdd(text)
     override fun editItem(id: Long) = onEdit(id)

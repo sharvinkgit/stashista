@@ -25,6 +25,7 @@ import androidx.navigation.toRoute
 import com.stashista.core.designsystem.StashistaTheme
 import com.stashista.core.model.AppSettings
 import com.stashista.core.model.FolderSourceRef
+import com.stashista.core.model.FolderSourceRefs
 import com.stashista.core.model.MainTab
 import com.stashista.core.model.SettingsGroup
 import com.stashista.core.model.fake.FakeAppServices
@@ -37,6 +38,10 @@ import com.stashista.feature.folders.FolderPageRoute
 import com.stashista.feature.folders.FoldersRoute
 import com.stashista.feature.home.HomeRoute
 import com.stashista.feature.products.ProductsRoute
+import com.stashista.feature.profiles.EditProfileRoute
+import com.stashista.feature.profiles.ProfilesRoute
+import com.stashista.feature.profiles.ShareRoute
+import com.stashista.feature.profiles.SourceFoldersRoute
 import com.stashista.feature.settings.SettingsRoute
 import com.stashista.feature.videos.VideoCreatorRoute
 import com.stashista.feature.videos.VideosRoute
@@ -163,7 +168,7 @@ class NavigatorRoutesTest {
         rule.setContent {
             StashistaTheme {
                 controller = rememberNavController()
-                nav = ControllerNavigator(controller, from, onAdd = { said += "add $it" }, onEdit = { said += "edit $it" }, onNoPage = { said += "none" })
+                nav = ControllerNavigator(controller, from, onAdd = { said += "add $it" }, onEdit = { said += "edit $it" })
                 NavHost(controller, HomeRoute, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
                     composable<HomeRoute> {
                         val asked = it.savedStateHandle.getStateFlow<Any?>("shelf.open", null).collectAsState().value
@@ -176,6 +181,10 @@ class NavigatorRoutesTest {
                     composable<FoldersRoute> { Text("folders") }
                     composable<FolderPageRoute> { Text("folder ${it.toRoute<FolderPageRoute>().path}") }
                     composable<VideoCreatorRoute> { Text("creator ${it.toRoute<VideoCreatorRoute>().creatorId}") }
+                    composable<ProfilesRoute> { Text("collections ${it.toRoute<ProfilesRoute>().saved}") }
+                    composable<EditProfileRoute> { Text("edit collection ${it.toRoute<EditProfileRoute>().id}") }
+                    composable<ShareRoute> { Text("share ${it.toRoute<ShareRoute>().ref}") }
+                    composable<SourceFoldersRoute> { Text("source ${it.toRoute<SourceFoldersRoute>().ref}") }
                     composable<BrowserRoute> { Text("browser ${it.toRoute<BrowserRoute>().url}") }
                 }
             }
@@ -198,12 +207,16 @@ class NavigatorRoutesTest {
         go({ nav.openSettings(SettingsGroup.PERSONAL_DETAILS) }, "settings true false")
         go({ nav.openHowToSave() }, "settings false true")
         go({ nav.openTab(MainTab.PRODUCTS) }, "shopping")
+        go({ nav.openProfiles(saved = true) }, "collections true")
+        go({ nav.editProfile(4) }, "edit collection 4")
+        go({ nav.openShare(FolderSourceRef.Library) }, "share ${FolderSourceRefs.encode(FolderSourceRef.Library)}")
+        val mine = FolderSourceRef.MyProfile(2)
+        go({ nav.openFolders(mine) }, "source ${FolderSourceRefs.encode(mine)}")
         rule.runOnUiThread {
             nav.openAdd("x")
             nav.editItem(3)
-            nav.openProfiles(saved = true)
         }
-        assertEquals(listOf("add x", "edit 3", "none"), said)
+        assertEquals(listOf("add x", "edit 3"), said)
     }
 
     @Test fun aListAskedForFromHomeShowsOnHomeAndFromElsewhereOnItsTab() {
