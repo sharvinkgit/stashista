@@ -1,5 +1,6 @@
 package com.stashista.core.model
 
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
@@ -48,11 +49,19 @@ interface BackupService { // addresses are content:// strings from the system fi
     suspend fun import(token: String): BackupResult<DataCounts>
 }
 
-/** Implemented in :core:data, used by BackupService. Plain JSON, streamed; [read] is one transaction. */
+/** Thrown by [BackupContent]; nothing was changed. */
+class BackupContentException(val error: BackupError) : IOException(error.name)
+
+/**
+ * Implemented in :core:data, used by BackupService. Plain JSON, streamed. [read] and [replace] are one transaction each and
+ * read [input] to its end before they commit, so an [IOException] from it (a damaged last piece) changes nothing.
+ * The streams are not closed.
+ */
 interface BackupContent {
     suspend fun write(out: OutputStream): DataCounts
-    suspend fun count(input: InputStream): DataCounts
-    suspend fun read(input: InputStream): DataCounts
+    suspend fun count(input: InputStream): DataCounts // what [read] would add; nothing is changed
+    suspend fun read(input: InputStream): DataCounts // merge: nothing is deleted
+    suspend fun replace(input: InputStream): DataCounts // what was here goes, the backup's content comes
 }
 
 enum class ShredPart { LINKS, PROFILES, API_KEYS, PERSONAL_DETAILS, HISTORY, IMAGE_CACHE }

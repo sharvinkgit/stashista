@@ -639,11 +639,13 @@ interface BackupService {                   // addresses are content:// strings 
     suspend fun preview(token: String, password: CharArray): BackupResult<DataCounts>   // what would be added
     suspend fun import(token: String): BackupResult<DataCounts>
 }
-/** Implemented in :core:data, used by BackupService. Plain JSON, streamed; [read] is one transaction. */
+class BackupContentException(val error: BackupError) : IOException(error.name)   // nothing was changed
+/** Implemented in :core:data, used by BackupService. Plain JSON, streamed; [read] and [replace] are one transaction each. */
 interface BackupContent {
     suspend fun write(out: OutputStream): DataCounts
     suspend fun count(input: InputStream): DataCounts
     suspend fun read(input: InputStream): DataCounts
+    suspend fun replace(input: InputStream): DataCounts
 }
 
 enum class ShredPart { LINKS, PROFILES, API_KEYS, PERSONAL_DETAILS, HISTORY, IMAGE_CACHE }

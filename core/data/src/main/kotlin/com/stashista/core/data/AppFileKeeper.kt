@@ -84,6 +84,9 @@ class AppFileKeeper(context: Context) : FileKeeper {
         withContext(Dispatchers.IO) { folderOf(id)?.deleteRecursively() }
     }
 
+    /** For a shred: every copy, also one that no row names any more. False = something is left. */
+    internal suspend fun deleteAll(): Boolean = withContext(Dispatchers.IO) { !dir.exists() || dir.deleteRecursively() }
+
     override fun find(id: String): KeptFileRef? {
         val file = folderOf(id)?.listFiles()?.singleOrNull() ?: return null
         return KeptFileRef(file.name, mimeOf(file.name), FileProvider.getUriForFile(context, "${context.packageName}.kept", file).toString())
