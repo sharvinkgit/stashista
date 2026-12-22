@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_label">Link Nest मध्ये सेव्ह करा</string>
+    <string name="open_with_label">Link Nest मध्ये लिंक सेव्ह करा</string>
+    <string name="open_in_label">Link Nest मध्ये उघडा</string>
+    <string name="incoming_saving">लिंक सेव्ह होत आहे</string>
+    <string name="incoming_already_saved">आधीच सेव्ह आहे: %1$s</string>
+    <string name="incoming_already_waiting">आधीच सेव्ह होण्याची वाट पाहत आहे</string>
+    <string name="incoming_no_link">लिंक सापडली नाही</string>
+    <string name="incoming_failed">ही लिंक सेव्ह करता आली नाही</string>
+    <string name="card_saved">%1$s मध्ये सेव्ह केलं</string>
+    <plurals name="card_links">
+        <item quantity="one">%d लिंक सापडली.</item>
+        <item quantity="other">%d लिंक सापडल्या. फक्त पहिली सेव्ह केली आहे.</item>
+    </plurals>
+    <string name="card_tags">टॅग जोडायचा?</string>
+    <string name="card_done">झालं</string>
+    <string name="card_done_video">झालं, माझ्या व्हिडिओकडे परत</string>
+    <string name="card_many_files">एकाच वेळी खूप फाइल्स आल्या. ही पुन्हा शेअर करा.</string>
+    <string name="card_wrong_file">शेअर मधून फक्त फोटो आणि PDF फाइल सेव्ह होतात.</string>
+    <string name="flood_title">एकदम खूप लिंक</string>
+    <plurals name="flood_body">
+        <item quantity="one">दुसऱ्या अॅपने खूप लिंक पाठवल्या. बाकीची %d ठेवायची?</item>
+        <item quantity="other">दुसऱ्या अॅपने खूप लिंक पाठवल्या. बाकीच्या %d ठेवायच्या?</item>
+    </plurals>
+    <string name="flood_keep">ठेवा</string>
+    <string name="flood_drop">ठेवू नका</string>
+    <string name="too_new_title">कृपया %1$s अपडेट करा</string>
+    <string name="too_new_body">तुमच्या लिंक या अॅपच्या नवीन व्हर्जनने सेव्ह केल्या होत्या. काहीही बदललं किंवा डिलीट झालं नाही. त्या पाहण्यासाठी सर्वात नवीन व्हर्जन इन्स्टॉल करा.</string>
+</resources>

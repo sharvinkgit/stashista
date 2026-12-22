@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="coll_mine">माझी कलेक्शन</string>
+    <string name="coll_received">आलेली कलेक्शन</string>
+    <string name="coll_new">नवीन कलेक्शन</string>
+    <string name="coll_edit">कलेक्शन बदला</string>
+    <string name="coll_none_title">अजून कलेक्शन नाही</string>
+    <string name="coll_none_body">कलेक्शन म्हणजे तुमच्या लिंकचा एक संच, जो तुम्ही शेअर करू शकता. तुम्ही 3 ठेवू शकता.</string>
+    <string name="coll_received_none_title">अजून काही आलेलं नाही</string>
+    <string name="coll_received_none_body">कोणी तुम्हाला कलेक्शनची फाइल पाठवली आणि तुम्ही सेव्ह केली, की ती इथे दिसते.</string>
+    <string name="coll_from">%1$s कडून, %2$s</string>
+    <string name="coll_options">%1$s साठी पर्याय</string>
+    <string name="coll_share">शेअर</string>
+    <string name="coll_edit_action">बदला</string>
+    <string name="coll_delete">डिलीट</string>
+    <string name="coll_delete_title">हे कलेक्शन डिलीट करायचं?</string>
+    <string name="coll_delete_mine">\"%1$s\" डिलीट होईल. तुमच्या लिंक सेव्ह राहतील.</string>
+    <string name="coll_delete_received">\"%1$s\" डिलीट होईल. तुम्ही कॉपी केलेल्या लिंक सेव्ह राहतील.</string>
+    <string name="coll_keep">ठेवा</string>
+    <string name="coll_failed">ते झालं नाही. पुन्हा करा.</string>
+
+    <string name="coll_name">नाव</string>
+    <string name="coll_about">माहिती (हवी असल्यास)</string>
+    <string name="coll_picture_choose">फोटो निवडा</string>
+    <string name="coll_picture_remove">फोटो काढा</string>
+    <string name="coll_save">सेव्ह करा</string>
+
+    <plurals name="coll_links">
+        <item quantity="one">%d लिंक</item>
+        <item quantity="other">%d लिंक</item>
+    </plurals>
+    <plurals name="coll_folders">
+        <item quantity="one">%d फोल्डर</item>
+        <item quantity="other">%d फोल्डर</item>
+    </plurals>
+    <string name="coll_by">%1$s कडून, %2$s ला सेव्ह केलं</string>
+    <string name="coll_from_only">%1$s कडून</string>
+    <string name="coll_read_only">फक्त वाचण्यासाठी</string>
+    <string name="coll_not_saved">अजून सेव्ह नाही</string>
+    <string name="coll_add_links">लिंक जोडा</string>
+    <string name="coll_all_folders">सगळे फोल्डर</string>
+    <string name="coll_leave_folder">%1$s फोल्डरमधून बाहेर या</string>
+    <string name="coll_folder_count">%1$s (%2$d)</string>
+    <string name="coll_empty_title">इथे लिंक नाहीत</string>
+    <string name="coll_empty_body">तुमच्या सेव्ह केलेल्या काही लिंक या कलेक्शनमध्ये जोडा.</string>
+    <string name="coll_load_pictures">फोटो दाखवा</string>
+    <string name="coll_load_pictures_note">फोटो इंटरनेटवरून येतात. पाठवणाऱ्याला ते कळू शकतं.</string>
+    <string name="coll_tick">%1$s निवडा</string>
+    <string name="coll_share_link">%1$s शेअर करा</string>
+    <string name="coll_copy_all">सगळ्या माझ्या लिंकमध्ये सेव्ह करा</string>
+    <string name="coll_copy_some">%1$d माझ्या लिंकमध्ये सेव्ह करा</string>
+    <string name="coll_copy_where">कुठे सेव्ह करायचं</string>
+    <string name="coll_copy_sort">माझ्यासाठी लावून द्या</string>
+    <string name="coll_copy_choose">फोल्डर निवडा</string>
+    <string name="coll_copy_note">5 पेक्षा खोल फोल्डर 5 व्या पातळीवर जोडले जातात.</string>
+    <string name="coll_copied_title">तुमच्या लिंकमध्ये सेव्ह झालं</string>
+    <string name="coll_copied">जोडल्या: %1$d. आधीच सेव्ह: %2$d.</string>
+    <string name="coll_to_collection">कलेक्शनमध्ये जोडा</string>
+    <string name="coll_done">झालं</string>
+    <string name="coll_search">तुमच्या लिंक शोधा</string>
+    <string name="coll_add_none">जोडायला आणखी वेब लिंक नाहीत.</string>
+    <string name="coll_add_some">%1$d जोडा</string>
+
+    <string name="share_title">शेअर करा</string>
+    <string name="share_sends">%1$s आणि %2$s पाठवले जातील.</string>
+    <plurals name="share_left_out">
+        <item quantity="one">%d गोष्ट वगळली, कारण ती वेब लिंक नाही.</item>
+        <item quantity="other">%d गोष्टी वगळल्या, कारण त्या वेब लिंक नाहीत.</item>
+    </plurals>
+    <string name="share_not_locked">फाइलला कुलूप नाही: ज्याला मिळेल तो वाचू शकतो.</string>
+    <string name="share_also">हे पण पाठवलं जाईल</string>
+    <string name="share_your_name">तुमचं नाव: %1$s</string>
+    <string name="share_maker">बनवणारे: %1$s</string>
+    <string name="share_collection_name">कलेक्शनचं नाव: %1$s</string>
+    <string name="share_about">माहिती: %1$s</string>
+    <string name="share_photo">फोटो पण पाठवा</string>
+    <string name="share_folders">फोल्डर</string>
+    <string name="share_no_folder">फोल्डर नसलेल्या लिंक</string>
+    <string name="share_private">आधी हे तपासा</string>
+    <string name="share_private_note">तुम्ही टिक केल्याशिवाय हे पाठवले जात नाहीत.</string>
+    <string name="share_warn_secret">यात खाजगी कोड असू शकतो.</string>
+    <string name="share_warn_local">तुमच्या स्वतःच्या नेटवर्कवरच्या डिव्हाइसकडे जाते.</string>
+    <string name="share_whatsapp">WhatsApp वर फाइल पाठवा</string>
+    <string name="share_more">दुसऱ्या अॅपने फाइल पाठवा</string>
+    <string name="share_one_link">एक लिंक म्हणून पाठवा</string>
+    <string name="share_making">फाइल बनत आहे</string>
+    <string name="share_nothing">काही निवडलेलं नाही, किंवा कलेक्शन आता नाही.</string>
+    <string name="share_too_big">शेअर करायला हे खूप मोठं आहे. काही फोल्डरची टिक काढा.</string>
+    <string name="share_no_app">हे पाठवू शकेल असं अॅप या फोनमध्ये नाही.</string>
+    <string name="share_name_title">तुमचं नाव</string>
+    <string name="share_name_body">तुमच्या लिंक मिळणाऱ्यांना हे नाव दिसतं.</string>
+    <string name="share_name_rule">3 ते 20 अक्षरं, अंक, टिंब किंवा अंडरलाइन.</string>
+    <string name="share_name_save">सेव्ह करून पाठवा</string>
+
+    <string name="import_title">आलेली लिंक</string>
+    <string name="import_unchecked">कोणीतरी ही लिंक शेअर केली. %1$s ने ती तपासलेली नाही.</string>
+    <string name="import_folder">फोल्डर: %1$s</string>
+    <string name="import_create">\"%1$s\" बनवा</string>
+    <string name="import_choose">माझा एक फोल्डर निवडा</string>
+    <string name="import_save">सेव्ह करा</string>
+    <string name="import_cancel">सेव्ह करू नका</string>
+    <string name="import_added">जोडली</string>
+    <string name="import_added_body">ती तुमच्या लिंकमध्ये आहे.</string>
+    <string name="import_queued_body">सेव्ह झाली. आता पान वाचलं जाईल.</string>
+    <string name="import_already">ही लिंक तुमच्याकडे आधीच आहे.</string>
+    <string name="import_waiting">ही लिंक आधीच वाचली जाण्याची वाट पाहत आहे.</string>
+    <string name="import_failed">ही लिंक सेव्ह करता आली नाही.</string>
+    <string name="import_bad_title">हे उघडता येत नाही</string>
+
+    <string name="file_title">आलेली फाइल</string>
+    <string name="file_reading">फाइल उघडत आहे</string>
+    <string name="file_gone">फाइल पुन्हा उघडा.</string>
+    <string name="file_library">%1$s कडून लिंक</string>
+    <string name="file_picture">यात फोटो आहे. सेव्ह केल्यावर दिसेल.</string>
+    <string name="file_contains">%1$s आणि %2$s</string>
+    <plurals name="file_skipped">
+        <item quantity="one">%d लिंक सोडली, कारण ती वेब लिंक नाही.</item>
+        <item quantity="other">%d लिंक सोडल्या, कारण त्या वेब लिंक नाहीत.</item>
+    </plurals>
+    <string name="file_look">लिंक पहा आणि काही निवडा</string>
+    <string name="file_save">\"%1$s\" म्हणून सेव्ह करा</string>
+    <string name="file_discard">टाकून द्या</string>
+    <string name="file_added_body">\"%1$s\" तुमच्या आलेल्या कलेक्शनमध्ये आहे.</string>
+    <string name="file_open">उघडा</string>
+</resources>

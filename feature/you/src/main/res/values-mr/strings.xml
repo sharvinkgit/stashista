@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="you_title">प्रोफाइल</string>
+    <string name="you_no_name">तुमचं नाव</string>
+    <string name="you_on_phone">या फोनवर</string>
+    <string name="you_edit">प्रोफाइल बदला</string>
+    <string name="you_favourites">आवडते</string>
+    <string name="you_unwatched">अजून न पाहिलेले</string>
+    <string name="you_removed">नुकत्याच काढलेल्या</string>
+    <string name="you_copy">माझ्या लिंकची कॉपी ठेवा</string>
+    <string name="you_copy_none">अजून बनवली नाही</string>
+    <string name="you_settings">सेटिंग्ज</string>
+    <string name="you_folders">फोल्डर</string>
+    <string name="you_my_collections">माझी कलेक्शन</string>
+    <string name="you_received">आलेली कलेक्शन</string>
+    <string name="you_cart">कार्ट</string>
+    <string name="you_orders">ऑर्डर</string>
+    <string name="you_browser">ब्राउझर</string>
+
+    <string name="you_name">तुमचं नाव</string>
+    <string name="you_name_rule">3 ते 20 अक्षरं, अंक, टिंब किंवा अंडरलाइन वापरा, जागा न सोडता.</string>
+    <string name="you_save">सेव्ह करा</string>
+    <string name="you_picture_choose">फोटो निवडा</string>
+    <string name="you_picture_draw">चित्र बनवा</string>
+    <string name="you_picture_remove">फोटो काढा</string>
+    <string name="you_picture_link">किंवा तुमच्या प्रोफाइल पानाची लिंक</string>
+    <string name="you_picture_get">आणा</string>
+    <string name="you_working">फोटो आणत आहे</string>
+
+    <string name="you_welcome">%1$s मध्ये तुमचं स्वागत</string>
+    <string name="you_how_title">इतर अॅपमधून सेव्ह कसं करायचं</string>
+    <string name="you_how_body">1. कोणत्याही अॅपमध्ये व्हिडिओ, वस्तू किंवा पान उघडा.\n2. शेअर दाबा. %1$s दिसत नसेल तर आणखी (More) दाबा.\n3. %1$s निवडा.</string>
+    <string name="you_ai_title">AI ने लावणं</string>
+    <string name="you_ai_use">AI वापरा</string>
+    <string name="you_ai_sent">AI छोटी नावं लिहितं आणि फोल्डर निवडतं. त्यासाठी अॅप पानाचं नाव, लिंकचा पत्ता (? किंवा # नंतरचं सोडून), त्यातला थोडा मजकूर आणि तुमच्या फोल्डरची नावं या कंपन्यांना पाठवतं: %1$s. तुम्ही हे बंद ठेवलं तर त्यांना काहीही पाठवलं जात नाही.</string>
+    <string name="you_ai_later">हे तुम्ही नंतर सेटिंग्जमध्ये, AI ने लावणं खाली बदलू शकता.</string>
+    <string name="you_continue">पुढे चला</string>
+    <string name="you_later">नंतर</string>
+
+    <string name="you_videos">व्हिडिओ</string>
+    <string name="you_shopping">खरेदी</string>
+    <string name="you_others">इतर</string>
+    <string name="you_fav_empty_title">अजून आवडते नाहीत</string>
+    <string name="you_fav_empty_body">आवडलेल्या कोणत्याही गोष्टीवर हार्ट दाबा. ती इथे दिसेल.</string>
+
+    <string name="you_removed_note">काढलेल्या गोष्टी तुम्ही डिलीट करेपर्यंत इथे राहतात.</string>
+    <string name="you_removed_empty_title">काहीही काढलेलं नाही</string>
+    <string name="you_empty">रिकामं करा</string>
+    <string name="you_bring_back">परत आणा</string>
+    <string name="you_bring_back_of">%1$s परत आणा</string>
+    <string name="you_brought_back">परत आणलं</string>
+    <string name="you_delete">कायमचं डिलीट करा</string>
+    <string name="you_delete_of">%1$s कायमचं डिलीट करा</string>
+    <string name="you_ask_one">हे कायमचं डिलीट करायचं?</string>
+    <string name="you_ask_all">हे सगळं कायमचं डिलीट करायचं?</string>
+    <string name="you_ask_body">यानंतर ते परत मिळणार नाही.</string>
+    <string name="you_keep">ठेवा</string>
+</resources>

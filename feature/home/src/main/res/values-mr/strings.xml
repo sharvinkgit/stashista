@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_search">सेव्ह केलेलं सगळं शोधा</string>
+    <string name="home_videos">व्हिडिओ</string>
+    <string name="home_shopping">खरेदी</string>
+    <string name="home_others">इतर</string>
+    <string name="home_source_all">सगळे</string>
+
+    <string name="home_type_maps">नकाशे</string>
+    <string name="home_type_phones">फोन नंबर</string>
+    <string name="home_type_websites">वेबसाइट</string>
+    <string name="home_type_emails">ईमेल</string>
+    <string name="home_type_files">फाइल</string>
+
+    <string name="home_unwatched">न पाहिलेले</string>
+    <string name="home_short">छोटे व्हिडिओ</string>
+    <string name="home_favourites">आवडते</string>
+    <string name="home_remove_tag">%1$s टॅग काढा</string>
+
+    <string name="home_price">किंमत</string>
+    <string name="home_price_any">कोणतीही किंमत</string>
+    <string name="home_price_under">%1$s पेक्षा कमी</string>
+    <string name="home_price_from">%1$s आणि जास्त</string>
+    <string name="home_price_note">किंमती तुम्ही सेव्ह केल्या किंवा शेवटच्या तपासल्या त्या दिवसाच्या आहेत.</string>
+    <plurals name="home_other_currency">
+        <item quantity="one">दुसऱ्या चलनातली %d लपवली</item>
+        <item quantity="other">दुसऱ्या चलनातल्या %d लपवल्या</item>
+    </plurals>
+
+    <string name="home_all_videos">सगळे व्हिडिओ</string>
+    <string name="home_all_shopping">सगळी खरेदी</string>
+    <string name="home_all_others">बाकी सगळं</string>
+    <plurals name="home_count">
+        <item quantity="one">%d गोष्ट</item>
+        <item quantity="other">%d गोष्टी</item>
+    </plurals>
+    <string name="home_length_unknown">लांबी माहीत नाही</string>
+    <string name="home_price_unknown">किंमत माहीत नाही</string>
+
+    <string name="home_empty_title">अजून काही सेव्ह नाही.</string>
+    <string name="home_empty_body">कोणत्याही अॅपमध्ये शेअर दाबा आणि %1$s निवडा.</string>
+    <string name="home_empty_action">सेव्ह कसं करायचं</string>
+    <string name="home_shelf_empty_title">इथे अजून काही नाही</string>
+    <string name="home_shelf_empty_body">तुम्ही सेव्ह केलेल्या गोष्टी इथे दिसतात.</string>
+    <string name="home_no_matches">काही सापडलं नाही</string>
+    <string name="home_no_matches_word">दुसरा शब्द टाकून पहा.</string>
+    <string name="home_no_matches_filters">आणखी पाहायला काही फिल्टर काढा.</string>
+    <string name="home_found_videos">व्हिडिओमध्ये %1$d सापडले</string>
+    <string name="home_found_shopping">खरेदीमध्ये %1$d सापडले</string>
+    <string name="home_found_others">इतरमध्ये %1$d सापडले</string>
+    <string name="home_error">तुमच्या लिंक लोड झाल्या नाहीत.</string>
+    <string name="home_try_again">पुन्हा करा</string>
+</resources>
