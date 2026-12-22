@@ -360,6 +360,18 @@ A factory reset, another user profile, or an app signed with another key also lo
 - Hide in recent apps: `setRecentsScreenshotEnabled(false)` on Android 13+, `FLAG_SECURE` below. Always use
   `FLAG_SECURE` on the API key, personal details and backup password screens.
 
+As built (T6-13), in `AppLock.kt`:
+- **The check** is the system's own screen (`KeyguardManager.createConfirmDeviceCredentialIntent`), as on the Delete page, not AndroidX
+  Biometric: it needs no new library and works from Android 8. Switching app lock on or off needs one passed check.
+- **When:** a new process starts locked. After that the app locks when it was out of sight for 60 seconds or more (this plan named no
+  number). The time counts from the start of the phone, so the clock does not matter. Turning the phone and split screen do not lock.
+- **While locked** the pages are not composed at all. Links are saved, files and own links wait; the lock screen says only that something was
+  sent. A picked file or photo waits too and reaches its page after unlocking. A web page that was open loads again.
+- **Share card:** with app lock on it is always neutral, also while the app itself is open, and a link that was there already looks new.
+- **App lock also hides the picture in recents**, whatever the other switch says: that picture would show what the lock hides. Below
+  Android 13 this blocks screenshots too.
+- The page that finishes a cut-off erase comes before the lock. It names only the kinds of data, and that erase was confirmed already.
+
 ### 6.3 Manifest and logging
 
 - `allowBackup="false"` **and** `dataExtractionRules`. From Android 12 the first alone does **not** stop
@@ -461,8 +473,9 @@ has a short list of exactly those and fails on anything new.
   starts nothing it received, and closes when another app or the home screen covers it. The text is parsed off the main thread. Several links in one
   text: only the first is saved and the card says how many there were. Ticked tags are written when the card goes away.
 - **Share card and app lock:** `cardIsLocked` is the one place that decides. Locked, or settings not read yet = no name and no tags,
-  and the library is not read for tags. "You already have this" is still shown. T6-13 connects it to the real lock.
-- While the card is the newest screen, Android still shows it in recents with the shared name on it; it is gone once the card closes.
+  and the library is not read for tags. "You already have this" is not shown either: the card says "Saved" (6.2).
+- While the card is the newest screen, Android still shows it in recents with the shared name on it, unless app lock or Hide in recent apps is
+  on; it is gone once the card closes.
 - Text and file shares never save before a check. Files never save without a tap.
 - **Flood limit:** more than 20 outside links in 10 seconds: all go into the waiting queue, and the card or the app asks once if the extra
   ones stay (`IncomingBox`). "Do not keep them" removes only those. Without an answer, or when the app ends, they stay.

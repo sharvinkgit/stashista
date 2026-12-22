@@ -9,8 +9,11 @@
     <string name="settings_words_about">वर्शन लाइसेंस version</string>
     <string name="settings_applock">ऐप पर ताला</string>
     <string name="settings_applock_hint">ऐप खुलने पर फ़िंगरप्रिंट या PIN पूछता है</string>
+    <string name="settings_applock_on">ऐप पर ताला लगाएँ</string>
+    <string name="settings_applock_off">ऐप का ताला हटाएँ</string>
+    <string name="settings_applock_none">पहले फ़ोन की सेटिंग में PIN या फ़िंगरप्रिंट लगाएँ।</string>
     <string name="settings_hide_recents">हाल के ऐप में छिपाएँ</string>
-    <string name="settings_hide_recents_hint">खुले ऐप की लिस्ट में यह ऐप नहीं दिखता</string>
+    <string name="settings_hide_recents_hint">खुले ऐप की लिस्ट में इस ऐप के अंदर का कुछ नहीं दिखता</string>
     <string name="settings_delete">डिलीट</string>
     <string name="backup_title">कॉपी रखें</string>
     <string name="backup_warning">यह कॉपी सिर्फ़ इसी फ़ोन पर, इसी पासवर्ड से खुलती है। नया फ़ोन, फ़ैक्टरी रीसेट या भूला पासवर्ड इसे बेकार कर देता है। सेव की हुई फ़ाइलें कॉपी में नहीं होतीं, सिर्फ़ उनके नाम।</string>

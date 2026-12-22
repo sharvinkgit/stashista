@@ -49,6 +49,7 @@ import com.stashista.core.model.ThemeMode
 import com.stashista.core.ui.AppLanguage
 import com.stashista.core.ui.ErrorState
 import com.stashista.core.ui.failureRes
+import com.stashista.core.ui.rememberPhoneCheck
 import com.stashista.core.ui.shell.AppSheet
 import com.stashista.core.ui.shell.BoxDivider
 import com.stashista.core.ui.shell.BoxRow
@@ -96,6 +97,16 @@ fun SettingsScreen(
     val toast = remember(notice) { notice?.let { ToastMessage(noticeText(resources, it)) } } // a new object restarts its timer
     val plain = services.plainLinks.state.collectAsStateWithLifecycle().value
 
+    // Both ways need the phone's own check. A phone without a screen lock cannot switch it on, and may always switch it off.
+    val locks = state.settings.appLock
+    val switchLock = { vm.change { it.copy(appLock = !it.appLock) } }
+    val check = rememberPhoneCheck(stringResource(if (locks) R.string.settings_applock_off else R.string.settings_applock_on), switchLock)
+    val onAppLock = {
+        if (!check()) {
+            if (locks) switchLock() else vm.notice.value = SettingsNotice.NoScreenLock
+        }
+    }
+
     when (page) {
         Page.MAIN -> SettingsContent(
             state, toast, vm,
@@ -103,7 +114,7 @@ fun SettingsScreen(
             onPage = { page = it },
             onRemoved = nav::openRemoved,
             onProfile = nav::openProfilePage,
-            appLockReady = appLockReady,
+            onAppLock = if (appLockReady) onAppLock else null,
             adding = plain as? PlainImport.Adding,
         )
         Page.LINKS -> LinksPage(services.plainLinks, back)
@@ -155,7 +166,8 @@ internal fun SettingsContent(
     onPage: (Page) -> Unit,
     onRemoved: () -> Unit,
     onProfile: () -> Unit,
-    appLockReady: Boolean = false,
+    /** Null = the two rows are not shown. */
+    onAppLock: (() -> Unit)? = null,
     adding: PlainImport.Adding? = null,
 ) {
     var query by rememberSaveable { mutableStateOf<String?>(null) } // null = the search is closed
@@ -224,10 +236,10 @@ internal fun SettingsContent(
                 actions.change { it.copy(askBeforeRemoving = on) }
             },
             link(R.string.settings_removed, StashistaIcons.Undo, onClick = onRemoved),
-            if (!appLockReady) null else switch(
+            if (onAppLock == null) null else switch(
                 R.string.settings_applock, StashistaIcons.Lock, settings.appLock, stringResource(R.string.settings_applock_hint),
-            ) { on -> actions.change { it.copy(appLock = on) } },
-            if (!appLockReady) null else switch(
+            ) { onAppLock() },
+            if (onAppLock == null) null else switch(
                 R.string.settings_hide_recents, StashistaIcons.Shield, settings.hideInRecents,
                 stringResource(R.string.settings_hide_recents_hint),
             ) { on -> actions.change { it.copy(hideInRecents = on) } },
@@ -427,4 +439,5 @@ internal fun noticeText(r: Resources, notice: SettingsNotice): String = when (no
         else r.getQuantityString(R.plurals.settings_notice_recheck_fixed, notice.fixed, notice.fixed)
     is SettingsNotice.RecheckFailed -> r.getString(R.string.settings_notice_recheck_failed, r.getString(failureRes(notice.reason)))
     SettingsNotice.SaveFailed -> r.getString(failureRes(com.stashista.core.model.Failure.STORAGE))
+    SettingsNotice.NoScreenLock -> r.getString(R.string.settings_applock_none)
 }

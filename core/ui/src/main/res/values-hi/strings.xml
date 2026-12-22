@@ -137,4 +137,5 @@
     <string name="import_file_too_large">यह फ़ाइल इतनी बड़ी है कि इसे खोलना ठीक नहीं।</string>
     <string name="import_file_damaged">यह फ़ाइल खराब है। भेजने वाले से दोबारा शेयर करने को कहें।</string>
     <string name="import_file_nothing">इस फ़ाइल में ऐप के खोलने लायक कोई लिंक नहीं है।</string>
+    <string name="ai_can_be_wrong">AI से गलती हो सकती है। Link Nest की ज़िम्मेदारी AI कंपनियों की नहीं है।</string>
 </resources>

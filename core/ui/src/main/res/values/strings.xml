@@ -159,4 +159,5 @@
     <string name="import_file_too_large">This file is too large to open safely.</string>
     <string name="import_file_damaged">This file is damaged. Ask the sender to share it again.</string>
     <string name="import_file_nothing">This file has no links the app can open.</string>
+    <string name="ai_can_be_wrong">AI can be wrong. The AI companies are not responsible for Link Nest.</string>
 </resources>

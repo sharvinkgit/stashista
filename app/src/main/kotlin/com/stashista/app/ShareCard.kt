@@ -51,7 +51,7 @@ import com.stashista.feature.add.TagChips
 import com.stashista.core.ui.R as UiR
 import com.stashista.feature.add.R as AddR
 
-/** The share card at the bottom of a see-through page; a tap beside it closes it. [locked] = no names and no tags. */
+/** The share card at the bottom of a see-through page; a tap beside it closes it. [locked] = nothing about the library: no names, no tags, and what was there already looks like new. */
 @Composable
 internal fun ShareCardScreen(
     share: Share,
@@ -92,7 +92,7 @@ private fun Card(
     val title = when (share.step) {
         ShareStep.SAVING, ShareStep.OPEN -> stringResource(R.string.incoming_saving)
         ShareStep.SAVED -> stringResource(R.string.card_saved, app)
-        ShareStep.HAVE -> stringResource(AddR.string.add_have_title)
+        ShareStep.HAVE -> if (locked) stringResource(R.string.card_saved, app) else stringResource(AddR.string.add_have_title)
         ShareStep.NO_LINK -> stringResource(R.string.incoming_no_link)
         ShareStep.FAILED -> stringResource(share.problem)
         ShareStep.UPDATE -> stringResource(R.string.too_new_title, app)

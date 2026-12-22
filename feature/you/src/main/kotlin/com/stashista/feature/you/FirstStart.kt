@@ -114,6 +114,7 @@ fun FirstStartScreen(services: AppServices, onDone: () -> Unit) {
             ToggleRow(stringResource(R.string.you_ai_use), useAi, { useAi = it }, icon = StashistaIcons.Spark)
             Body(stringResource(R.string.you_ai_sent, ListFormatter.getInstance().format(companies)))
             choices.forEach { choice -> (consentNoteRes(choice)?.let { stringResource(it) } ?: choice.consentNote)?.let { Body(it) } }
+            Body(stringResource(CoreR.string.ai_can_be_wrong))
             Body(stringResource(R.string.you_ai_later))
         }
 

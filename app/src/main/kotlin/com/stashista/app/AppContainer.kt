@@ -43,6 +43,7 @@ import com.stashista.core.model.AiJob
 import com.stashista.core.model.AppServices
 import com.stashista.core.model.KeyState
 import com.stashista.core.model.LinkCategory
+import com.stashista.core.model.SafeLog
 import com.stashista.core.model.ShredPart
 import com.stashista.core.model.ShredResult
 import com.stashista.core.model.ShredTarget
@@ -57,7 +58,9 @@ import com.stashista.core.share.DefaultPlainLinks
 import com.stashista.core.share.DefaultSharePlanner
 import com.stashista.core.share.DefaultStashistaFileReader
 import com.stashista.core.share.previewSource
+import com.stashista.core.ui.shell.ToastMessage
 import com.stashista.feature.browser.WebShredTarget
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -216,6 +219,19 @@ class AppContainer(
 
     /** Links and files from other apps. */
     val incoming = IncomingBox(appContext, scope, services.pipeline)
+
+    val appLock = AppLock {
+        incoming.toast = ToastMessage(appContext.getString(R.string.lock_off), appContext.getString(R.string.card_done)) // a button keeps it up longer
+        scope.launch {
+            try {
+                settings.update { it.copy(appLock = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SafeLog.w("lock", "not switched off") // the next start tries again
+            }
+        }
+    }
 
     private val started = AtomicBoolean()
     private val ready = Job()

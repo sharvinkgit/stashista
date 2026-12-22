@@ -25,6 +25,11 @@
     </plurals>
     <string name="flood_keep">ठेवा</string>
     <string name="flood_drop">ठेवू नका</string>
+    <string name="lock_title">%1$s लॉक आहे</string>
+    <string name="lock_ask">%1$s उघडा</string>
+    <string name="lock_open">लॉक उघडा</string>
+    <string name="lock_waiting">या ॲपमध्ये काहीतरी पाठवलं आहे. बघायला लॉक उघडा.</string>
+    <string name="lock_off">ॲप लॉक काढलं आहे, कारण या फोनला आता स्क्रीन लॉक नाही.</string>
     <string name="too_new_title">कृपया %1$s अपडेट करा</string>
     <string name="too_new_body">तुमच्या लिंक या ॲपच्या नवीन व्हर्जनने सेव्ह केल्या होत्या. काहीही बदललं किंवा डिलीट झालं नाही. त्या पाहण्यासाठी सर्वात नवीन व्हर्जन इन्स्टॉल करा.</string>
 </resources>

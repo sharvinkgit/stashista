@@ -25,6 +25,11 @@
     </plurals>
     <string name="flood_keep">Keep them</string>
     <string name="flood_drop">Do not keep them</string>
+    <string name="lock_title">%1$s is locked</string>
+    <string name="lock_ask">Open %1$s</string>
+    <string name="lock_open">Unlock</string>
+    <string name="lock_waiting">Something was sent to this app. Unlock to see it.</string>
+    <string name="lock_off">App lock is off, because this phone has no screen lock now.</string>
     <string name="too_new_title">Please update %1$s</string>
     <string name="too_new_body">Your links were saved by a newer version of this app. Nothing was changed or deleted. Install the newest version to see them.</string>
 </resources>

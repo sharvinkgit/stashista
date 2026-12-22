@@ -123,6 +123,7 @@ internal fun AiSettingsContent(ui: AiSettingsUi, now: Long, notice: AiNotice?, a
             Modifier.fillMaxWidth().padding(top = Spacing.s),
         )
         Note(stringResource(R.string.ai_disclosure, names.format(ui.reach.companies.filter { settings.mayUseAi(listOf(it)) })))
+        Note(stringResource(com.stashista.core.ui.R.string.ai_can_be_wrong))
         ui.reach.builtInLinksADay?.let { Note(stringResource(R.string.ai_built_in, it)) }
     }
 
