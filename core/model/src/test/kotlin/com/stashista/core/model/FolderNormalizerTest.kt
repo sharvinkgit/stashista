@@ -99,6 +99,24 @@ class FolderNormalizerTest {
     }
 
     @Test
+    fun hiddenCharactersAreStrippedAndIndicJoinersStay() {
+        path("Shoes", "Sh\u200Boes\uFEFF")
+        path("Shoes", "\u202Eshoes\u2066\u200E\u00AD\u0085")
+        path("Shoes", "sh\u200Does\u200C")
+        path("Social/Instagram", "In\u200Bsta")
+        path("", "\u200B/\u200D")
+        path("", ".\u200B.")
+        path("A B", "a\u2028b")
+        path("\u0915\u094D\u200D\u0937", "\u0915\u094D\u200D\u0937") // half form
+        path("\u0930\u094D\u200D\u092F", "\u0930\u094D\u200D\u092F") // Marathi eyelash ra
+        path("\u0915\u094D\u200C\u0937", "\u0915\u094D\u200C\u0937")
+        path("\uD83D\uDC68\u200D\uD83D\uDC69", "\uD83D\uDC68\u200D\uD83D\uDC69") // emoji family
+        assertEquals("Ab", FolderNormalizer.normalizeSegment("a\u200Bb"))
+        val cut = FolderNormalizer.normalizePath("a".repeat(37) + "\u0915\u094D\u200D\u0937")
+        assertEquals(cut, FolderNormalizer.normalizePath(cut))
+    }
+
+    @Test
     fun depthAndLengthLimits_d03() {
         path("A/B/C/D/E", "a/b/c/d/e/f")
         path("Social/Instagram/A/B/C", "instagram/a/b/c/d") // the Social prefix counts: the last level is lost (FIX-19 is about telling the user)
